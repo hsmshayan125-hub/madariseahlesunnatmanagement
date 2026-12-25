@@ -1,0 +1,138 @@
+// Gtech AI ka panel (likh kar ya bol kar) + forms par duplicate ki rok
+window.guard = (t, o) => {
+  const same = (a, b) => String(a ?? '').trim().toLowerCase() === String(b ?? '').trim().toLowerCase();
+  let msg = '';
+  if (t === 'accounts') {
+    const m = o.type === 'Fees' && o.sid ? (/\d{4}-\d{2}/.exec(o.desc || '')?.[0] || String(o.date || '').slice(0, 7)) : '';
+    if (m && DB.accounts.some(a => a.type === 'Fees' && a.sid == o.sid && (String(a.desc || '').includes(m) || String(a.date || '').startsWith(m)))) msg = `Is talib ki ${m} ki fees pehle se darj hai.`;
+    else if (DB.accounts.some(a => same(a.type, o.type) && a.amount == o.amount && same(a.desc, o.desc) && same(a.date, o.date))) msg = 'Aisa hi record pehle se mojood hai.';
+    msg = (msg ? msg + '\n' : '') + `${o.kind} ${o.type}: Rs. ${o.amount}\nSave karein? (OK = Haan, Cancel = Nahin)`;
+  } else if (t === 'expenses') {
+    const dup = DB.expenses.some(a => same(a.c, o.c) && a.a == o.a && same(a.d, o.d));
+    msg = (dup ? 'Aisa hi kharcha pehle se mojood hai.\n' : '') + `Kharcha Rs. ${o.a}\nSave karein? (OK = Haan, Cancel = Nahin)`;
+  } else if (t === 'salaries') {
+    const dup = DB.salaries.some(a => same(a.name, o.name) && a.month === o.month);
+    msg = (dup ? 'Is maah ki salary pehle se darj hai.\n' : '') + `${o.name}: Rs. ${o.total}\nSave karein? (OK = Haan, Cancel = Nahin)`;
+  } else if (t === 'students' && DB.students.some(a => same(a.name, o.name) && same(a.father, o.father)))
+    msg = 'Isi naam aur walid ka talib pehle se dakhil hai. Phir bhi dakhla karein?';
+  if (msg && !confirm(msg)) throw new Error('User ne Nahin kaha');
+};
+(() => {
+  const css = document.createElement('style');
+  css.textContent = `
+#mg-btn{position:fixed;right:14px;bottom:154px;z-index:99990;width:50px;height:50px;border-radius:50%;border:2px solid transparent;cursor:pointer;color:#fff;font-size:22px;
+ background:linear-gradient(#10201b,#10201b) padding-box,conic-gradient(from var(--mg-a,0deg),#e6c36a,#1f7a5c,#e6c36a) border-box;animation:mg-spin 4s linear infinite}
+@property --mg-a{syntax:'<angle>';initial-value:0deg;inherits:false}
+@keyframes mg-spin{to{--mg-a:360deg}}
+@keyframes mg-in{from{opacity:0;transform:translateY(8px);filter:blur(4px)}}
+#mg{width:min(94vw,440px);max-height:84vh;padding:0;border:1px solid #ffffff22;border-radius:20px;background:#0f1614;color:#f4f1e8;font:15px system-ui;box-shadow:0 24px 70px #000a}
+#mg[open]{display:flex;flex-direction:column;animation:mg-in .25s ease-out}
+#mg::backdrop{background:#000a;backdrop-filter:blur(3px)}
+#mg header{display:flex;justify-content:space-between;align-items:center;padding:14px 16px;background:radial-gradient(240px circle at var(--x,20%) 0,#e6c36a33,transparent 70%)}
+#mg button{font:inherit;border:1px solid #ffffff2a;border-radius:10px;padding:9px 14px;background:#1a2622;color:inherit;cursor:pointer}
+#mg-tools{display:flex;gap:6px}
+#mg-mic.on{background:#c5221f;animation:mg-pulse 1s ease-in-out infinite}
+@keyframes mg-pulse{50%{box-shadow:0 0 0 7px #c5221f33}}
+#mg-log{overflow:auto;padding:0 14px;flex:1;min-height:120px}
+.mg-m{margin:8px 0;padding:10px 12px;border-radius:14px;background:#1a2622;white-space:pre-wrap;animation:mg-in .3s ease-out}
+.mg-u{background:#1f5c47;margin-left:18%}
+.mg-m table{width:100%;border-collapse:collapse;margin-top:6px;font-size:13px}
+.mg-m td{padding:4px 6px 4px 0;border-top:1px solid #ffffff1c}
+.mg-w{color:#ffcf6b}
+#mg form{display:flex;gap:8px;padding:12px 14px}
+#mg input{flex:1;min-width:0;font:inherit;padding:10px 12px;border-radius:10px;border:1px solid #ffffff2a;background:#fff;color:#111}
+@media (prefers-reduced-motion:reduce){#mg-btn,#mg[open],.mg-m,#mg-mic.on{animation:none}}`;
+  const btn = document.createElement('button'), box = document.createElement('dialog');
+  btn.id = 'mg-btn'; btn.textContent = '✦'; btn.title = 'Gtech AI'; box.id = 'mg';
+  box.innerHTML = `<header><b>Gtech AI</b><span id="mg-tools"><button type="button" id="mg-vol" title="Awaz">🔊</button><button type="button" id="mg-x">Band</button></span></header><div id="mg-log" aria-live="polite"></div>
+    <form><button type="button" id="mg-mic" title="Bol kar batayein">🎤</button><input id="mg-in" autocomplete="off" maxlength="600" placeholder="Bolein ya likhein" dir="auto"><button>Bhejein</button></form>`;
+  document.head.append(css); document.body.append(btn, box);
+  const log = box.querySelector('#mg-log'), input = box.querySelector('#mg-in');
+  const el = (tag, text, cls) => { const e = document.createElement(tag); if (text !== undefined) e.textContent = text; if (cls) e.className = cls; return e; };
+  const add = (text, cls = '') => { const d = el('div', text, 'mg-m ' + cls); log.append(d); log.scrollTop = log.scrollHeight; return d; };
+  const post = async (url, body) => {
+    const r = await fetch(url, { method: 'POST', headers: { 'x-app': '1', 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    if (r.status === 401) { location.reload(); throw new Error('login'); }
+    if (!r.ok) throw new Error('server');
+    return r.json();
+  };
+  const mic = box.querySelector('#mg-mic'), vol = box.querySelector('#mg-vol');
+  const audio = new Audio(), SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  let voiceOn = true, rec = null, spoken = false, warned = false;
+  const stopAll = () => { audio.onended = null; audio.pause(); if (rec) rec.abort(); };
+
+  async function speak(text, after) {
+    if (!voiceOn) return after?.();
+    try {
+      const r = await fetch('/api/tts', { method: 'POST', headers: { 'x-app': '1', 'Content-Type': 'application/json' }, body: JSON.stringify({ text }) });
+      if (!r.ok) { if (!warned) { warned = true; add((await r.json()).error, 'mg-w'); } return; }
+      if (!box.open) return;
+      URL.revokeObjectURL(audio.src); audio.src = URL.createObjectURL(await r.blob()); audio.onended = () => after?.(); await audio.play();
+    } catch (e) { console.warn(e); }
+  }
+  function listen() {
+    if (!SR) return add('Is browser mein bolne ki sahulat nahin. Google Chrome istemaal karein.', 'mg-w');
+    if (rec) return rec.stop();
+    audio.pause();
+    rec = new SR(); rec.lang = SRV.me.ai ? 'ur-PK' : 'en-IN'; // AI ke baghair Roman chahiye rec.interimResults = true;
+    let final = '';
+    rec.onresult = e => { const all = [...e.results]; input.value = all.map(r => r[0].transcript).join(''); if (all.at(-1).isFinal) final = input.value.trim(); };
+    rec.onerror = e => { if (e.error !== 'aborted' && e.error !== 'no-speech') add(e.error === 'not-allowed' ? 'Mic ki ijazat dein (localhost ya https zaroori hai).' : 'Awaz sunai nahin di: ' + e.error, 'mg-w'); };
+    rec.onend = () => { rec = null; mic.classList.remove('on'); if (final && box.open) { spoken = true; send(final); } };
+    mic.classList.add('on'); rec.start();
+  }
+  function finish(out) {
+    add(out.text); if (out.saved) xSync();
+    speak(out.text);
+  }
+  function show(r) {
+    for (const a of r.actions || []) {
+      if (a.type === 'go') {
+        if (a.page === 'users' || a.page === 'audit') { if (SRV.me.role === 'principal') location.href = '/' + a.page; }
+        else if (can(a.page)) go(a.page); else add('Is page ki ijazat nahin.');
+      } else if (a.type === 'receipt') { box.close(); showRc(Number(a.id)); }
+    }
+    const d = add(r.text);
+    if (r.rows?.length) {
+      const t = el('table'); r.rows.forEach(row => { const tr = el('tr'); row.forEach(c => tr.append(el('td', c))); t.append(tr); }); d.append(t);
+    }
+    if (r.type === 'confirm') {
+      r.lines?.forEach(l => d.append(el('div', '• ' + l)));
+      if (r.warn) d.append(el('div', '⚠ ' + r.warn, 'mg-w'));
+      const bar = el('div'), buttons = ['Haan', 'Nahin'].map(label => el('button', label));
+      bar.className = 'mg-yn';
+      buttons.forEach((b, i) => { bar.append(b, ' '); b.onclick = async () => {
+        buttons.forEach(x => x.disabled = true); stopAll();
+        try { finish(await post('/api/confirm', { token: r.token, yes: i === 0 })); bar.remove(); }
+        catch { add('Server tak baat nahin pahunchi. Dobara dabayein, do dafa save nahin hoga.'); buttons.forEach(x => x.disabled = false); }
+      }; });
+      d.append(bar);
+    }
+    log.scrollTop = log.scrollHeight;
+    // bol kar baat ho rahi ho aur sawal poocha gaya ho to mic khud khul jaye
+    const talk = spoken && (r.type === 'confirm' || /[?؟]\s*$/.test(r.text));
+    speak(r.text, talk ? () => { if (box.open && !rec) listen(); } : null);
+  }
+  async function send(text) {
+    input.value = ''; add(text, 'mg-u');
+    log.querySelectorAll('.mg-yn').forEach(x => x.remove());
+    const wait = add('…');
+    try {
+      const r = await post('/api/ask', { text }); wait.remove();
+      if (r.type === 'go') { if (!can(r.page)) return add('Is page ki ijazat nahin.'); box.close(); return go(r.page); }
+      if (r.type === 'done') return finish(r);
+      show(r);
+    } catch { wait.remove(); add('Server / internet check karein.'); }
+  }
+  btn.onclick = () => { box.showModal(); input.focus(); };
+  box.querySelector('#mg-x').onclick = () => box.close();
+  box.onclose = stopAll;
+  mic.onclick = listen;
+  vol.onclick = () => { voiceOn = !voiceOn; vol.textContent = voiceOn ? '🔊' : '🔇'; if (!voiceOn) audio.pause(); };
+  box.querySelector('header').onpointermove = e => e.currentTarget.style.setProperty('--x', e.offsetX + 'px');
+  box.querySelector('form').onsubmit = e => {
+    e.preventDefault();
+    const text = input.value.trim(); if (!text) return;
+    spoken = false; stopAll(); send(text);
+  };
+})();
