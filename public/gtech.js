@@ -136,3 +136,28 @@ window.guard = (t, o) => {
     spoken = false; stopAll(); send(text);
   };
 })();
+
+// GTech logo ke baad poster: 5 second, Skip ke saath
+(() => {
+  const img = new Image(); img.src = '/poster.jpg';
+  const css = document.createElement('style');
+  css.textContent = `.iv-on #mg-btn,.iv-on button[title=Gmail]{visibility:hidden}
+#mp{position:fixed;inset:0;z-index:100000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:14px;background:radial-gradient(circle at 50% 30%,#0f6b4c,#01150f 75%);animation:mp-in .5s both}
+#mp img{max-width:100%;max-height:calc(100% - 90px);object-fit:contain;border-radius:14px;box-shadow:0 20px 60px #000a;border:1px solid #d9b45b88}
+#mp button{font:700 16px system-ui;padding:11px 34px;border-radius:30px;border:2px solid #d9b45b;background:#06392b;color:#fff;cursor:pointer}
+#mp i{display:block;width:min(70%,300px);height:4px;border-radius:4px;background:#ffffff26;overflow:hidden}
+#mp i b{display:block;height:100%;background:#d9b45b;transform-origin:left;transform:scaleX(0);animation:mp-bar 5s linear forwards}
+@keyframes mp-in{from{opacity:0}}@keyframes mp-bar{to{transform:scaleX(1)}}`;
+  document.head.append(css);
+  window.madPoster = next => {
+    const box = document.createElement('div'), bar = document.createElement('i'), skip = document.createElement('button');
+    box.id = 'mp'; img.alt = 'Madarsa Management'; skip.textContent = 'Skip';
+    let timer, done = false;
+    const close = () => { if (done) return; done = true; clearTimeout(timer); box.remove(); };
+    const start = () => { box.append(img, bar, skip); bar.innerHTML = '<b></b>'; skip.focus(); timer = setTimeout(close, 5000); };
+    skip.onclick = close;
+    document.body.append(box); next(); // app peeche tayyar hoti rahe
+    if (img.complete) img.naturalWidth ? start() : close();
+    else { const wait = setTimeout(close, 8000); img.onload = () => { clearTimeout(wait); if (!done) start(); }; img.onerror = close; }
+  };
+})();

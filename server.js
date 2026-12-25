@@ -132,8 +132,7 @@ const html = body => `<!doctype html><meta charset="utf-8"><meta name="viewport"
 <style>body{font:16px system-ui;background:#111;color:#fff;max-width:420px;margin:40px auto;padding:0 16px}form{display:grid;gap:10px;margin:12px 0}
 input,select,button{font:inherit;padding:12px;border-radius:10px;border:0}a{color:#e6c36a}</style>${body}`;
 const field = (n, ph, type = 'text', extra = 'required') => `<input name="${n}" type="${type}" placeholder="${ph}" ${extra}>`;
-const loginPage = setup => html(`<h2>Madarsa Server</h2><form method="post" action="/login">${field('name', 'Username', 'text', 'required value="' + (setup ? 'admin' : '') + '"')}
-${field('password', setup ? 'Naya password (kam az kam 8)' : 'Password', 'password')}<button>${setup ? 'Admin banayein' : 'Login'}</button></form>`);
+const loginPage = require('./login');
 function usersPage(me) {
   const passForm = `<h3>Apna password badlein</h3><form method="post" action="/password">${field('old', 'Purana password', 'password')}${field('password', 'Naya (kam az kam 8)', 'password', 'required minlength="8"')}<button>Badlein</button></form><a href="/">App par wapas</a>`;
   if (me.role !== 'principal') return html(passForm);
@@ -157,7 +156,7 @@ function appPage() {
     let h = fs.readFileSync(path.join(__dirname, 'public', 'index.html'), 'utf8');
     const first = h.indexOf("<script>try{sessionStorage.removeItem('ok')");
     if (first < 0) throw new Error('index.html badal gayi hai');
-    for (const [a, b] of [["const add=(t,o)=>{", "const add=(t,o)=>{if(window.guard)guard(t,o);"], ["const del=(t,id)=>{", "const del=(t,id)=>{if(!confirm('Pakka mitana hai? (OK = Haan)'))return;"]]) {
+    for (const [a, b] of [["removeEventListener('keydown',kd);gone()};", "removeEventListener('keydown',kd);window.madPoster?madPoster(gone):gone()};"], ["const add=(t,o)=>{", "const add=(t,o)=>{if(window.guard)guard(t,o);"], ["const del=(t,id)=>{", "const del=(t,id)=>{if(!confirm('Pakka mitana hai? (OK = Haan)'))return;"]]) {
       if (!h.includes(a)) throw new Error('index.html badal gayi hai');
       h = h.replace(a, b);
     }
@@ -190,21 +189,22 @@ http.createServer(async (req, res) => {
     if (url === '/login' && req.method === 'POST') {
       const f = await form(), name = (f.get('name') || '').trim(), pass = f.get('password') || '';
       const tag = name.toLowerCase() + '|' + ip, bad = fails.get(tag) || { n: 0, until: 0 };
-      if (Date.now() < bad.until) return text(429, 'Zyada ghalat koshishein. Ek minute baad try karein.');
+      const deny = (code, error) => page(loginPage({ setup: !count() && !env.RENDER, error }), code);
+      if (Date.now() < bad.until) return deny(429, 'Zyada ghalat koshishein. Ek minute baad try karein.');
       if (!count()) {
-        if (!local || pass.length < 8) return text(403, 'Online server par APP_PASSWORD set karein. Computer par kam az kam 8 harf ka password banayein.');
+        if (!local || pass.length < 8) return deny(403, 'Online server par APP_PASSWORD set karein. Computer par kam az kam 8 harf ka password banayein.');
         setAccount('admin', 'principal', '', pass);
       }
       const u = byName(name);
       const good = !!u && (same(hash(pass, u.salt), u.hash));
-      if (!good) { if (++bad.n >= 5) { bad.until = Date.now() + 60000; bad.n = 0; } bad.seen = Date.now(); fails.set(tag, bad); audit({ name: name.slice(0, 60) }, 'login-fail'); return text(401, 'Ghalat username ya password.'); }
+      if (!good) { if (++bad.n >= 5) { bad.until = Date.now() + 60000; bad.n = 0; } bad.seen = Date.now(); fails.set(tag, bad); audit({ name: name.slice(0, 60) }, 'login-fail'); return deny(401, 'Ghalat username ya password.'); }
       fails.delete(tag); audit(u, 'login'); const id = crypto.randomBytes(24).toString('hex'); sessions.set(id, { uid: u.id, exp: Date.now() + 12 * 3600e3 });
       const secure = req.headers['x-forwarded-proto'] === 'https' ? '; Secure' : '';
       return go('/', { 'Set-Cookie': `sid=${id}; HttpOnly; SameSite=Strict; Path=/${secure}` });
     }
     if (url === '/logout') { sessions.delete(sid); return page(`<script>['madarsa','madarsa_auth','madarsa_pay','srv_base','srv_user'].forEach(k=>localStorage.removeItem(k));sessionStorage.clear();location.replace('/')</script>`); }
     if (url === '/' || url === '/index.html') {
-      if (!me) return page(loginPage(!count()));
+      if (!me) return page(loginPage({ setup: !count() && !env.RENDER }));
       const p = appPage(), accept = String(req.headers['accept-encoding'] || '');
       const enc = /\bbr\b/.test(accept) ? 'br' : /\bgzip\b/.test(accept) ? 'gzip' : '';
       const head = { 'Cache-Control': 'private, no-cache', ETag: p.tag, Vary: 'Accept-Encoding, Cookie' };
@@ -212,6 +212,7 @@ http.createServer(async (req, res) => {
       return send(res, 200, enc === 'br' ? p.br : enc ? p.gz : p.raw, 'text/html', enc ? { ...head, 'Content-Encoding': enc } : head);
     }
     if (!me) return send(res, 401, { error: 'login' });
+    if (url === '/poster.jpg') return send(res, 200, fs.readFileSync(path.join(__dirname, 'public', 'poster.jpg')), 'image/jpeg', { 'Cache-Control': 'private, max-age=86400' });
     if (url === '/boot.js' || url === '/sync.js' || url === '/gtech.js') return send(res, 200, fs.readFileSync(path.join(__dirname, 'public', url.slice(1))), 'text/javascript');
     const mine = req.headers['x-app'] === '1';
     const who = { id: me.id, name: me.name, role: me.role, cls: me.cls, ai: !!env.ANTHROPIC_API_KEY };
