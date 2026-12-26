@@ -1,0 +1,8 @@
+Tareekh: 2026-12-26
+File ke jumle: 1000
+Pass: 1000   Fail: 0   (har jumla do dafa: Urdu aur English naamon ke saath, kul 2000 test)
+In mein se 17 jumle samajh liye, lekin woh hissa app mein bana hua nahin (hostel, budget waghera): 922, 924, 930, 932, 935, 941, 946, 951, 965, 966, 967, 974, 975, 986, 989, 995, 999
+Awaz mein hindse reh gaye: 0
+File se bahar ke jumle aur guftagu: 94   Fail: 0
+
+END

@@ -1,0 +1,8 @@
+1) SIRF DIKHANE KE LIYE (kuch install nahin karna):
+   Demo_Edge_Mein_Kholein.bat par double-click karein. Internet on rakhein. Data farzi hai.
+
+2) ASAL APP:
+   nodejs.org se Node.js (22.13 ya naya) install karein, phir Madarsa_Gtech_AI_v3 folder mein start.bat chalayein.
+   Purani app mein asal data ho to pehle backup lein.
+
+Zip ko pehle Extract karein, zip ke andar se na chalayein.

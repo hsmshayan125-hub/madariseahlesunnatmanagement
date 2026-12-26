@@ -30,11 +30,14 @@ App mein ✦ button, phir 🎤. `.env` mein (Render par Environment mein):
     ELEVENLABS_VOICE_ID=bfGb7JTLUnZebZRiFYyq
 
 - Mic sirf `localhost` ya `https` par chalta hai. Google Chrome behtar hai.
-- AI key na ho to bhi Roman Urdu / English jumlay samajhta hai (`madad` likhein). Talaba aur asatiza ke naam English huroof mein hone chahiye.
-- AI key ke baghair mic `en-IN` mein sunta hai; naam ghalat sunay to likh kar dein.
+- AI key ke BAGHAIR bhi Urdu, Roman Urdu aur English samajhta hai, aur Urdu mein jawab deta hai. Naam Urdu ya English, dono mein ho sakte hain (احمد = Ahmed).
+- AI key ho lekin credit ya internet khatam ho jaye to yehi apna dimagh khud kaam sambhal leta hai.
+- Mic hamesha Urdu (`ur-PK`) mein sunta hai.
+- Awaz: ElevenLabs key na ho to browser ki muft Urdu awaz bolti hai. Computer par Microsoft Edge mein kholein; Chrome (computer) mein Urdu awaz nahin hoti.
 - Likhne wala har kaam "Haan" ke baad hi save hota hai.
 - Qarz, peshgi aur bank ka hisaab sirf Gtech AI se nazar aata hai.
-- Jumlay test karne ke liye: `node test-ai.js 20` (report: test-report.txt). Is par AI ka kharch lagta hai.
+- 1000 jumlon ka muft test (bina key): `npm test` (report: tests/test-report.txt)
+- Asli AI par jumlay test karne ke liye: `node test-ai.js 20` (report: test-report.txt). Is par AI ka kharch lagta hai.
 
 ## Audit log
 `/audit` (sirf Mohtamim): kis ne, kab, kya badla.

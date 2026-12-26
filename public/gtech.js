@@ -39,17 +39,20 @@ window.guard = (t, o) => {
 .mg-m table{width:100%;border-collapse:collapse;margin-top:6px;font-size:13px}
 .mg-m td{padding:4px 6px 4px 0;border-top:1px solid #ffffff1c}
 .mg-w{color:#ffcf6b}
+.mg-m,.mg-c{font-family:'Noto Nastaliq Urdu','Jameel Noori Nastaleeq','Urdu Typesetting',system-ui;font-size:17px;line-height:2;text-align:start}
+.mg-yn{display:flex;gap:8px;margin-top:8px}.mg-yn button:first-child{background:#1f7a5c!important}
+.mg-c{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}.mg-c button{font-size:13px!important;padding:5px 11px!important;border-radius:16px!important}
 #mg form{display:flex;gap:8px;padding:12px 14px}
 #mg input{flex:1;min-width:0;font:inherit;padding:10px 12px;border-radius:10px;border:1px solid #ffffff2a;background:#fff;color:#111}
 @media (prefers-reduced-motion:reduce){#mg-btn,#mg[open],.mg-m,#mg-mic.on{animation:none}}`;
   const btn = document.createElement('button'), box = document.createElement('dialog');
   btn.id = 'mg-btn'; btn.textContent = '✦'; btn.title = 'Gtech AI'; box.id = 'mg';
-  box.innerHTML = `<header><b>Gtech AI</b><span id="mg-tools"><button type="button" id="mg-vol" title="Awaz">🔊</button><button type="button" id="mg-x">Band</button></span></header><div id="mg-log" aria-live="polite"></div>
-    <form><button type="button" id="mg-mic" title="Bol kar batayein">🎤</button><input id="mg-in" autocomplete="off" maxlength="600" placeholder="Bolein ya likhein" dir="auto"><button>Bhejein</button></form>`;
+  box.innerHTML = `<header><b>Gtech AI</b><span id="mg-tools"><button type="button" id="mg-vol" title="آواز">🔊</button><button type="button" id="mg-x">بند</button></span></header><div id="mg-log" aria-live="polite"></div>
+    <form><button type="button" id="mg-mic" title="بول کر بتائیں">🎤</button><input id="mg-in" autocomplete="off" maxlength="600" placeholder="بولیں یا لکھیں" dir="auto"><button>بھیجیں</button></form>`;
   document.head.append(css); document.body.append(btn, box);
   const log = box.querySelector('#mg-log'), input = box.querySelector('#mg-in');
   const el = (tag, text, cls) => { const e = document.createElement(tag); if (text !== undefined) e.textContent = text; if (cls) e.className = cls; return e; };
-  const add = (text, cls = '') => { const d = el('div', text, 'mg-m ' + cls); log.append(d); log.scrollTop = log.scrollHeight; return d; };
+  const add = (text, cls = '') => { const d = el('div', text, 'mg-m ' + cls); d.dir = 'auto'; log.append(d); log.scrollTop = log.scrollHeight; return d; };
   const post = async (url, body) => {
     const r = await fetch(url, { method: 'POST', headers: { 'x-app': '1', 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
     if (r.status === 401) { location.reload(); throw new Error('login'); }
@@ -58,38 +61,44 @@ window.guard = (t, o) => {
   };
   const mic = box.querySelector('#mg-mic'), vol = box.querySelector('#mg-vol');
   const audio = new Audio(), SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-  let voiceOn = true, rec = null, spoken = false, warned = false;
-  const stopAll = () => { audio.onended = null; audio.pause(); if (rec) rec.abort(); };
+  let voiceOn = true, rec = null, spoken = false, warned = false, noTts = false, voices = [];
+  const synth = window.speechSynthesis, loadVoices = () => { voices = synth ? synth.getVoices().filter(v => /^ur/i.test(v.lang)) : []; };
+  if (synth) { loadVoices(); synth.addEventListener?.('voiceschanged', loadVoices); }
+  const stopAll = () => { audio.onended = null; audio.pause(); synth?.cancel(); if (rec) rec.abort(); };
 
+  // pehle ElevenLabs (key ho to), warna browser ki Urdu awaz (Microsoft Edge aur Android mein mojood)
   async function speak(text, after) {
-    if (!voiceOn) return after?.();
-    try {
+    if (!voiceOn || !text) return after?.();
+    if (!noTts) try {
       const r = await fetch('/api/tts', { method: 'POST', headers: { 'x-app': '1', 'Content-Type': 'application/json' }, body: JSON.stringify({ text }) });
-      if (!r.ok) { if (!warned) { warned = true; add((await r.json()).error, 'mg-w'); } return; }
-      if (!box.open) return;
-      URL.revokeObjectURL(audio.src); audio.src = URL.createObjectURL(await r.blob()); audio.onended = () => after?.(); await audio.play();
+      if (r.ok) { URL.revokeObjectURL(audio.src); audio.src = URL.createObjectURL(await r.blob()); audio.onended = () => after?.(); await audio.play(); return; }
+      if (r.status === 503) noTts = true; else console.warn((await r.json()).error);
     } catch (e) { console.warn(e); }
+    if (!voices.length) loadVoices();
+    if (!voices.length) { if (!warned) { warned = true; add('اس براؤزر میں اردو آواز موجود نہیں ہے۔ Microsoft Edge میں کھولیں، یا ElevenLabs کی key لگائیں۔', 'mg-w'); } return after?.(); }
+    const u = new SpeechSynthesisUtterance(text); u.voice = voices.find(v => /PK/i.test(v.lang)) || voices[0]; u.lang = u.voice.lang; u.rate = .95; u.onend = () => after?.();
+    synth.cancel(); synth.speak(u);
   }
   function listen() {
-    if (!SR) return add('Is browser mein bolne ki sahulat nahin. Google Chrome istemaal karein.', 'mg-w');
+    if (!SR) return add('اس براؤزر میں بولنے کی سہولت نہیں ہے۔ گوگل کروم استعمال کریں، یا لکھ کر بتائیں۔', 'mg-w');
     if (rec) return rec.stop();
-    audio.pause();
-    rec = new SR(); rec.lang = SRV.me.ai ? 'ur-PK' : 'en-IN'; // AI ke baghair Roman chahiye rec.interimResults = true;
+    audio.onended = null; audio.pause(); synth?.cancel();
+    rec = new SR(); rec.lang = 'ur-PK'; rec.interimResults = true; // hamesha Urdu mein sunta hai
     let final = '';
     rec.onresult = e => { const all = [...e.results]; input.value = all.map(r => r[0].transcript).join(''); if (all.at(-1).isFinal) final = input.value.trim(); };
-    rec.onerror = e => { if (e.error !== 'aborted' && e.error !== 'no-speech') add(e.error === 'not-allowed' ? 'Mic ki ijazat dein (localhost ya https zaroori hai).' : 'Awaz sunai nahin di: ' + e.error, 'mg-w'); };
+    rec.onerror = e => { if (e.error !== 'aborted' && e.error !== 'no-speech') add(e.error === 'not-allowed' ? 'مائیک کی اجازت دیجیے۔' : e.error === 'network' ? 'آواز سمجھنے کے لیے انٹرنیٹ چاہیے۔' : 'آواز سنائی نہیں دی، دوبارہ بولیے۔', 'mg-w'); };
     rec.onend = () => { rec = null; mic.classList.remove('on'); if (final && box.open) { spoken = true; send(final); } };
     mic.classList.add('on'); rec.start();
   }
   function finish(out) {
     add(out.text); if (out.saved) xSync();
-    speak(out.text);
+    speak(out.say || out.text);
   }
   function show(r) {
     for (const a of r.actions || []) {
       if (a.type === 'go') {
         if (a.page === 'users' || a.page === 'audit') { if (SRV.me.role === 'principal') location.href = '/' + a.page; }
-        else if (can(a.page)) go(a.page); else add('Is page ki ijazat nahin.');
+        else if (can(a.page)) { go(a.page); box.close(); } else r = { ...r, text: 'آپ کو اس صفحے کی اجازت نہیں ہے۔', say: '' };
       } else if (a.type === 'receipt') { box.close(); showRc(Number(a.id)); }
     }
     const d = add(r.text);
@@ -99,19 +108,19 @@ window.guard = (t, o) => {
     if (r.type === 'confirm') {
       r.lines?.forEach(l => d.append(el('div', '• ' + l)));
       if (r.warn) d.append(el('div', '⚠ ' + r.warn, 'mg-w'));
-      const bar = el('div'), buttons = ['Haan', 'Nahin'].map(label => el('button', label));
+      const bar = el('div'), buttons = ['ہاں', 'نہیں'].map(label => el('button', label));
       bar.className = 'mg-yn';
       buttons.forEach((b, i) => { bar.append(b, ' '); b.onclick = async () => {
         buttons.forEach(x => x.disabled = true); stopAll();
         try { finish(await post('/api/confirm', { token: r.token, yes: i === 0 })); bar.remove(); }
-        catch { add('Server tak baat nahin pahunchi. Dobara dabayein, do dafa save nahin hoga.'); buttons.forEach(x => x.disabled = false); }
+        catch { add('سرور تک بات نہیں پہنچی۔ دوبارہ دبائیے، دو دفعہ محفوظ نہیں ہوگا۔'); buttons.forEach(x => x.disabled = false); }
       }; });
       d.append(bar);
     }
     log.scrollTop = log.scrollHeight;
     // bol kar baat ho rahi ho aur sawal poocha gaya ho to mic khud khul jaye
     const talk = spoken && (r.type === 'confirm' || /[?؟]\s*$/.test(r.text));
-    speak(r.text, talk ? () => { if (box.open && !rec) listen(); } : null);
+    speak(r.say || r.text, talk ? () => { if (box.open && !rec) listen(); } : null);
   }
   async function send(text) {
     input.value = ''; add(text, 'mg-u');
@@ -119,16 +128,21 @@ window.guard = (t, o) => {
     const wait = add('…');
     try {
       const r = await post('/api/ask', { text }); wait.remove();
-      if (r.type === 'go') { if (!can(r.page)) return add('Is page ki ijazat nahin.'); box.close(); return go(r.page); }
       if (r.type === 'done') return finish(r);
       show(r);
-    } catch { wait.remove(); add('Server / internet check karein.'); }
+    } catch { wait.remove(); add('سرور یا انٹرنیٹ چیک کیجیے۔'); }
   }
-  btn.onclick = () => { box.showModal(); input.focus(); };
-  box.querySelector('#mg-x').onclick = () => box.close();
-  box.onclose = stopAll;
+  const chips = () => { // pehli dafa: salam aur chand misalein
+    add('السلام علیکم! میں جی ٹیک اے آئی ہوں۔ اردو میں بولیں یا لکھیں، میں مدرسے کا کام کر دوں گا۔');
+    const c = el('div', undefined, 'mg-c'); c.dir = 'rtl';
+    for (const t of ['آج کا کل حساب اور بیلنس بتاؤ', 'کس کی فیس باقی ہے', 'آج کون نہیں آیا', '5 ہزار روپے راشن کا خرچہ لکھو', 'ایک نیا بچہ آیا ہے']) { const b = el('button', t); b.type = 'button'; b.onclick = () => { spoken = false; stopAll(); send(t); }; c.append(b); }
+    log.append(c);
+  };
+  btn.onclick = () => { if (!log.children.length) chips(); box.showModal(); input.focus(); };
+  box.querySelector('#mg-x').onclick = () => { stopAll(); box.close(); };
+  box.oncancel = stopAll; box.onclose = () => { if (rec) rec.abort(); }; // safha khulne par jawab poora sunai de
   mic.onclick = listen;
-  vol.onclick = () => { voiceOn = !voiceOn; vol.textContent = voiceOn ? '🔊' : '🔇'; if (!voiceOn) audio.pause(); };
+  vol.onclick = () => { voiceOn = !voiceOn; vol.textContent = voiceOn ? '🔊' : '🔇'; if (!voiceOn) { audio.pause(); synth?.cancel(); } };
   box.querySelector('header').onpointermove = e => e.currentTarget.style.setProperty('--x', e.offsetX + 'px');
   box.querySelector('form').onsubmit = e => {
     e.preventDefault();

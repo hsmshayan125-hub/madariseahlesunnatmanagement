@@ -10,8 +10,6 @@ const db = new DatabaseSync(path.join(DATA, 'madarsa.db'));
 db.exec(`CREATE TABLE IF NOT EXISTS store(rev INTEGER PRIMARY KEY, json TEXT NOT NULL, at TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS auth(id INTEGER PRIMARY KEY CHECK(id=1), salt TEXT, hash TEXT)`);
 const { view, apply, clean, ALL } = require('./access');
-const madadgar = require('./madadgar');
-const agent = require('./agent');
 const BK = path.join(DATA, 'backups'); fs.mkdirSync(BK, { recursive: true });
 function snapshot(name) {
   const f = path.join(BK, name + '.db');
@@ -81,29 +79,20 @@ function fromBackup(name) {
 
 const sessions = new Map(), fails = new Map();
 const VOICE = () => env.ELEVENLABS_VOICE_ID || 'bfGb7JTLUnZebZRiFYyq';
-const YES = /^(haan|han|haa|ha|ji|ok|haan ji|han ji|ji haan|yes|theek|theek hai|thik hai|kar do|han kar do|haan kar do|save|save kar do|save karo|ہاں|ہاں جی|جی ہاں|ٹھیک ہے|کر دو|ہاں کر دو|محفوظ کرو)$/;
-const NO = /^(nahin|nahi|nai|nhi|no|cancel|rehne do|mat karo|ji nahin|نہیں|رہنے دو|مت کرو|جی نہیں)$/;
-function newOp(me, changes, warns) {
-  db.prepare('DELETE FROM ops WHERE exp < ?').run(Date.now() - 86400e3);
-  const token = crypto.randomBytes(16).toString('hex');
-  db.prepare('INSERT INTO ops(token,uid,op,exp) VALUES(?,?,?,?)').run(token, me.id, JSON.stringify({ changes, warns }), Date.now() + 5 * 60e3);
-  return token;
-}
-const tr = (roman, urdu) => env.ANTHROPIC_API_KEY ? urdu : roman;
-function confirm(me, token, yes) {
-  const row = db.prepare('SELECT * FROM ops WHERE token=? AND uid=?').get(String(token), me.id);
-  if (!row) return { text: 'Yeh tasdeeq ab mojood nahin. Command dobara likhein.' };
-  if (row.result) return JSON.parse(row.result); // dobara "Haan": dobara nahin likhta
-  if (!yes) { db.prepare('DELETE FROM ops WHERE token=?').run(row.token); return { text: tr('Theek hai, kuch save nahin kiya.', 'ٹھیک ہے، کچھ محفوظ نہیں کیا۔') }; }
-  if (row.exp < Date.now()) return { text: 'Waqt guzar gaya. Command dobara likhein.' };
-  const op = JSON.parse(row.op), store = load(), b = agent.build(store, me, op.changes);
-  if (b.error || b.warns.some(w => !op.warns.includes(w))) return { text: (b.error || b.warns.join(' ')) + ' Command dobara likhein.' };
-  const r = apply(store, me, b.ch);
-  const rec = b.saved.find(x => x.table === 'accounts' && x.rec.rec)?.rec;
-  const result = { text: r.changed ? tr('Save ho gaya ✔', 'محفوظ ہو گیا ✔') + (rec ? tr(' Raseed: ', ' رسید: ') + rec.rec : '') : tr('Save nahin hua.', 'محفوظ نہیں ہوا۔'), saved: r.changed, receipt: rec?.id };
-  tx(() => { if (r.changed) commit(store, me, r.log); db.prepare('UPDATE ops SET result=? WHERE token=?').run(JSON.stringify(result), row.token); });
-  return result;
-}
+const getOp = (me, token) => { const r = db.prepare('SELECT * FROM ops WHERE token=? AND uid=?').get(token, me.id); return r && { ...r, op: JSON.parse(r.op), result: r.result && JSON.parse(r.result) }; };
+const gtech = require('./guftagu')({
+  load, env, audit: (me, said) => audit(me, 'ai', '', '', undefined, { said }),
+  ops: {
+    get: getOp, del: token => db.prepare('DELETE FROM ops WHERE token=? AND result IS NULL').run(token),
+    put(me, op) {
+      db.prepare('DELETE FROM ops WHERE exp < ?').run(Date.now() - 86400e3);
+      const token = crypto.randomBytes(16).toString('hex');
+      db.prepare('INSERT INTO ops(token,uid,op,exp) VALUES(?,?,?,?)').run(token, me.id, JSON.stringify(op), Date.now() + 5 * 60e3);
+      return token;
+    }
+  },
+  save: (store, me, log, token, result) => tx(() => { if (store) commit(store, me, log); db.prepare('UPDATE ops SET result=? WHERE token=?').run(JSON.stringify(result), token); })
+});
 setInterval(() => { const now = Date.now(); for (const [k, v] of sessions) if (v.exp < now) sessions.delete(k); for (const [k, v] of fails) if (v.seen < now - 3600e3) fails.delete(k); }, 600e3).unref();
 const kick = (uid, keep) => { for (const [k, v] of sessions) if (v.uid === uid && k !== keep) sessions.delete(k); };
 
@@ -234,53 +223,24 @@ http.createServer(async (req, res) => {
     }
     if (url === '/api/ask' && req.method === 'POST' && mine) {
       const { text } = JSON.parse(await read(req, 4000));
-      const said = String(text || '').trim().slice(0, 600), short = said.toLowerCase().replace(/[.!?۔؟،,]+/g, '').trim();
-      // "haan / nahin" AI ke paas nahin jata: sirf user ki apni haan se save hota hai
-      if (ses.pending) {
-        const token = ses.pending; ses.pending = '';
-        if (YES.test(short) || NO.test(short)) {
-          const r = confirm(me, token, YES.test(short));
-          ses.note = 'پچھلی تجویز: ' + r.text;
-          return json({ type: 'done', ...r });
-        }
-        db.prepare('DELETE FROM ops WHERE token=? AND result IS NULL').run(token);
-        ses.note = 'پچھلی تجویز محفوظ نہیں ہوئی۔ صارف نے نئی بات کہی ہے۔';
-      }
-      if (!env.ANTHROPIC_API_KEY) { // AI key ke baghair: Roman Urdu / English
-        const out = madadgar.parse(said, view(load(), me).db, me, ses);
-        if (out.type !== 'confirm') return json(out);
-        const b = agent.build(load(), me, out.changes);
-        if (b.error) return json({ type: 'answer', text: b.error });
-        return json({ type: 'confirm', text: out.text, warn: b.warns.join(' '), token: (ses.pending = newOp(me, out.changes, b.warns)) });
-      }
-      if (ses.busy) return json({ type: 'answer', text: 'ایک لمحہ، پچھلی بات پر کام ہو رہا ہے۔' });
-      ses.busy = true;
-      try {
-        const out = await agent.chat(ses, load(), me, said, env);
-        const reply = { type: 'answer', text: out.text || 'ٹھیک ہے۔', actions: out.actions };
-        if (out.changes.length) Object.assign(reply, { type: 'confirm', lines: out.lines, warn: out.warns.join(' '), token: (ses.pending = newOp(me, out.changes, out.warns)) });
-        audit(me, 'ai', '', '', undefined, { said });
-        return json(reply);
-      } catch (e) {
-        console.error(e.message);
-        const why = e.status === 401 ? 'AI key ghalat hai.' : e.status === 429 ? 'AI ki limit poori ho gayi, thora ruk kar.' : e.status === 400 ? 'AI request rad hui (account mein credit aur model ka naam check karein).' : 'AI tak baat nahin pahunchi, internet check karein.';
-        return json({ type: 'answer', text: why + ' Kuch save nahin hua.' });
-      } finally { ses.busy = false; }
+      return json(await gtech.ask(me, ses, text));
     }
     if (url === '/api/confirm' && req.method === 'POST' && mine) {
       const { token, yes } = JSON.parse(await read(req, 2000));
-      const r = confirm(me, token, !!yes);
+      const r = gtech.confirm(me, token, !!yes);
       if (ses.pending === token) ses.pending = '';
       ses.note = 'پچھلی تجویز: ' + r.text;
       return json(r);
     }
     if (url === '/api/tts' && req.method === 'POST' && mine) {
-      if (!env.ELEVENLABS_API_KEY) return send(res, 503, { error: 'Awaz ke liye .env mein ELEVENLABS_API_KEY daalein.' });
+      if (!env.ELEVENLABS_API_KEY) return send(res, 503, { error: 'ElevenLabs ki key nahin lagi.' });
       const { text } = JSON.parse(await read(req, 8000));
       try {
-        const r = await fetch(`${env.TTS_BASE_URL || 'https://api.elevenlabs.io'}/v1/text-to-speech/${encodeURIComponent(VOICE())}?output_format=mp3_44100_128`, {
+        const make = lang => fetch(`${env.TTS_BASE_URL || 'https://api.elevenlabs.io'}/v1/text-to-speech/${encodeURIComponent(VOICE())}?output_format=mp3_44100_128`, {
           method: 'POST', signal: AbortSignal.timeout(30000), headers: { 'content-type': 'application/json', 'xi-api-key': env.ELEVENLABS_API_KEY },
-          body: JSON.stringify({ text: String(text || '').slice(0, 1000), model_id: env.ELEVENLABS_MODEL || 'eleven_v3' }) });
+          body: JSON.stringify({ text: String(text || '').slice(0, 1000), model_id: env.ELEVENLABS_MODEL || 'eleven_v3', ...lang }) });
+        let r = await make({ language_code: 'ur' }); // saaf Urdu talaffuz
+        if (r.status === 400 || r.status === 422) r = await make({}); // jo model zaban ka code nahin leta
         if (!r.ok) {
           console.error('TTS', r.status, (await r.text()).slice(0, 300));
           return send(res, 502, { error: `Awaz nahin bani (ElevenLabs ${r.status}). Key, credit aur voice ID check karein.` });

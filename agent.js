@@ -1,6 +1,6 @@
 // Gtech AI: AI model function calling se app ke kaam karta hai. Likhne wala kaam sirf "Haan" ke baad (server lagata hai).
 const { view, apply, RULES } = require('./access');
-const { duplicate, today } = require('./madadgar');
+const { duplicate, today, KHATA, TYPE_UR, STATUS } = require('./madadgar');
 const TABLES = ['students','classes','teachers','tatt','satt','prog','accounts','khata','salaries','expenses','leaves','homework','works','notices','results'];
 const PAGES = ['home','students','admission','teachers','classes','cattend','fees','accounts','salary','expenses','leave','homework','works','results','reports','notices','alerts','backup','users','audit'];
 const FIELDS = {
@@ -12,6 +12,8 @@ const NUMBERS = { students: ['fee'], teachers: ['s'], accounts: ['amount'], khat
 const REQUIRED = { students: ['name'], teachers: ['name'], accounts: ['kind','type','amount'], khata: ['type','name','amount'], salaries: ['name','total'],
   expenses: ['c','a'], satt: ['sid','status'], tatt: ['tid','status'], prog: ['sid'], results: ['sid','exam','subs'], notices: ['body'], homework: ['c','d'], leaves: ['p'] };
 const DATE_FIELD = { accounts: 'date', khata: 'date', satt: 'date', tatt: 'date', prog: 'date', results: 'date', notices: 'date', students: 'date', expenses: 'd', salaries: 'month', leaves: 'from', homework: 'due', teachers: 'j' };
+const T_UR = { students: 'طالب علم', classes: 'کلاس', teachers: 'استاد', tatt: 'استاد کی حاضری', satt: 'حاضری', prog: 'سبق', accounts: 'حساب', khata: 'کھاتہ', salaries: 'تنخواہ', expenses: 'خرچ', leaves: 'چھٹی', homework: 'ہوم ورک', works: 'پروجیکٹ', notices: 'اعلان', results: 'رزلٹ' };
+const F_UR = { name: 'نام', father: 'والد', age: 'عمر', addr: 'پتہ', phone: 'فون', cls: 'کلاس', c: 'کلاس', free: 'مفت', fee: 'فیس', date: 'تاریخ', roll: 'رول نمبر', s: 'تنخواہ', ct: 'فون', q: 'تعلیم', j: 'تاریخ', status: 'حالت', kind: 'قسم', type: 'مد', amount: 'رقم', desc: 'تفصیل', via: 'ذریعہ', month: 'مہینہ', total: 'رقم', rec: 'رسید', p: 'نام', from: 'سے', to: 'تک', re: 'وجہ', st: 'حالت', d: 'تفصیل', title: 'عنوان', body: 'متن', exam: 'امتحان', subs: 'نمبر' };
 const low = v => String(v ?? '').toLowerCase();
 const strip = x => { if (!x || typeof x !== 'object') return x; const { photo, h, ...y } = x; return y; };
 const uid = () => Date.now() + Math.random();
@@ -21,24 +23,24 @@ function build(store, me, changes) {
   const db = view(store, me).db, ch = { db: {} }, lines = [], warns = [], refs = {}, saved = [];
   for (const t in db) db[t] = [...db[t]]; // copy: tajweez se asal data na badle
   const fail = m => ({ error: m });
-  if (!Array.isArray(changes) || !changes.length || changes.length > 200) return fail('1 se 200 tak badlao dein.');
+  if (!Array.isArray(changes) || !changes.length || changes.length > 200) return fail('ایک وقت میں 1 سے 200 تک تبدیلیاں ہو سکتی ہیں۔');
   for (const c of changes) {
     const { action, table } = c || {};
     if (!TABLES.includes(table) || !['add','update','delete'].includes(action)) return fail(`Ghalat table ya action: ${table} ${action}`);
-    if (!RULES[me.role].write.includes(table)) return fail('Is user ko is kaam ki ijazat nahin: ' + table);
+    if (!RULES[me.role].write.includes(table)) return fail('آپ کو اس کام کی اجازت نہیں ہے۔');
     const slot = ch.db[table] ||= { put: [], del: [] };
     db[table] ||= [];
     const old = action === 'add' ? null : db[table].find(x => String(typeof x === 'object' ? x.id : x) === String(c.id));
     if (action !== 'add' && old === undefined) return fail(`${table} mein id ${c.id} nahin mili. Pehle query karein.`);
     if (action === 'delete') {
       slot.del.push(String(c.id)); db[table] = db[table].filter(x => x !== old);
-      lines.push(`MITANA: ${table} – ${describe(db, old)}`); continue;
+      lines.push(`حذف: ${T_UR[table]} – ${describe(db, old)}`); continue;
     }
     if (table === 'classes') {
       const name = String(c.data?.name || '').trim();
       if (action !== 'add' || !name) return fail('Class sirf add ya delete hoti hai.');
-      if (db.classes.includes(name)) return fail('Yeh class pehle se mojood hai.');
-      slot.put.push(name); db.classes.push(name); lines.push(`NAYA: class – ${name}`); continue;
+      if (db.classes.includes(name)) return fail('یہ کلاس پہلے سے موجود ہے۔');
+      slot.put.push(name); db.classes.push(name); lines.push(`نیا: کلاس – ${name}`); continue;
     }
     const allowed = FIELDS[table].split(' '), data = {};
     for (const [k, v] of Object.entries(c.data || {})) {
@@ -48,7 +50,7 @@ function build(store, me, changes) {
     }
     for (const f of NUMBERS[table] || []) if (data[f] !== undefined) {
       data[f] = Number(data[f]);
-      if (!Number.isFinite(data[f]) || data[f] < 0 || data[f] > 1e8) return fail('Raqam durust nahin: ' + f);
+      if (!Number.isFinite(data[f]) || data[f] < 0 || data[f] > 1e8) return fail('رقم درست نہیں ہے۔ صفر سے دس کروڑ تک رقم بتائیے۔');
     }
     let rec;
     if (action === 'update') rec = { ...(store.db[table] || []).find(x => String(x.id) === String(c.id)), ...data };
@@ -62,15 +64,19 @@ function build(store, me, changes) {
       if (table === 'students') {
         rec.date ||= today(); rec.free = !!rec.free;
         rec.roll ||= 'R-' + String(Math.max(0, ...db.students.map(s => +String(s.roll || '').replace(/\D/g, '') || 0)) + 1).padStart(3, '0');
-        if (db.students.some(s => low(s.name) === low(rec.name) && low(s.father) === low(rec.father))) warns.push('Isi naam aur walid ka talib pehle se hai.');
+        if (db.students.some(s => low(s.name) === low(rec.name) && low(s.father) === low(rec.father))) warns.push('اسی نام اور والد کا طالب علم پہلے سے موجود ہے۔');
       }
       if (table === 'leaves') rec.st ||= 'Pending';
-      if (table === 'salaries') { rec.status ||= 'Paid'; if (db.salaries.some(s => low(s.name) === low(rec.name) && s.month === rec.month)) warns.push(`${rec.name} ki ${rec.month} ki tankhwah pehle se darj hai.`); }
+      if (table === 'salaries') { rec.status ||= 'Paid'; if (db.salaries.some(s => low(s.name) === low(rec.name) && s.month === rec.month)) warns.push(`${rec.name} کی اس مہینے کی تنخواہ پہلے سے درج ہے۔`); }
       if (table === 'satt' || table === 'prog' || table === 'results') {
         const s = db.students.find(x => String(x.id) === String(rec.sid));
         if (!s) return fail('Talib nahin mila (sid). Pehle query karein.');
         rec.sid = s.id; if (table !== 'results') rec.cls = s.cls;
         const same = table === 'satt' && db.satt.find(x => String(x.sid) === String(s.id) && x.date === rec.date);
+        if (same) rec.id = same.id;
+      }
+      if (table === 'tatt') { // ustad ki ek din ki ek hi hazri
+        const same = db.tatt.find(x => String(x.tid) === String(rec.tid) && x.date === rec.date);
         if (same) rec.id = same.id;
       }
       if (table === 'accounts') {
@@ -84,7 +90,7 @@ function build(store, me, changes) {
       }
       if (table === 'accounts' || table === 'satt') {
         const d = duplicate(db, { t: table, rec });
-        if (d.block) return fail(d.block);
+        if (d.block) return fail(d.block); // server dobara jaanchta hai
         if (d.warn) warns.push(d.warn);
       }
     }
@@ -92,12 +98,12 @@ function build(store, me, changes) {
     slot.put.push(rec);
     const i = db[table].findIndex(x => String(x.id) === String(rec.id));
     if (i < 0) db[table].unshift(rec); else db[table][i] = rec;
-    lines.push(`${action === 'add' ? 'NAYA' : 'BADLAO'}: ${table} – ${describe(db, action === 'add' ? rec : { ...old, ...data }, action === 'update' && Object.keys(data))}`);
+    lines.push(`${action === 'add' ? 'نیا' : 'تبدیلی'}: ${T_UR[table]} – ${describe(db, action === 'add' ? rec : { ...old, ...data }, action === 'update' && Object.keys(data))}`);
     saved.push({ table, rec });
   }
   const trial = apply(structuredClone(store), me, ch);
-  if (trial.denied) return fail('Server ne qabool nahin kiya: ijazat nahin ya data ghalat.');
-  if (!trial.changed) return fail('Koi badlao nahin: yeh pehle se isi tarah hai.');
+  if (trial.denied) return fail('محفوظ نہیں ہو سکتا: اجازت نہیں یا معلومات درست نہیں۔');
+  if (!trial.changed) return fail('کوئی تبدیلی نہیں، یہ پہلے سے اسی طرح درج ہے۔');
   return { ch, lines, warns, saved };
 }
 function describe(db, x, only) {
@@ -105,7 +111,8 @@ function describe(db, x, only) {
   const who = x.sid ? db.students.find(s => String(s.id) === String(x.sid))?.name : x.tid ? db.teachers.find(t => String(t.id) === String(x.tid))?.name : '';
   const skip = ['id','sid','tid','by','photo','h','uid', ...(who ? ['cls'] : [])];
   const show = Object.entries(x).filter(([k, v]) => !skip.includes(k) && v !== '' && v !== undefined && (!only || only.includes(k) || k === 'name'));
-  return [who, ...show.map(([k, v]) => `${k}: ${typeof v === 'object' ? JSON.stringify(v) : v}`)].filter(Boolean).join(', ');
+  const val = (k, v) => k === 'subs' ? v.map(s => `${s[0]} ${s[1]}/${s[2]}`).join(' ') : v === true ? 'ہاں' : v === false ? 'نہیں' : v === 'Income' ? 'آمدن' : v === 'Expense' ? 'خرچ' : TYPE_UR[v] || KHATA[v] || STATUS[v] || (typeof v === 'object' ? JSON.stringify(v) : v);
+  return [who, ...show.map(([k, v]) => `${F_UR[k] || k}: ${val(k, v)}`)].filter(Boolean).join('، ');
 }
 
 function query(store, me, a) {
@@ -162,7 +169,7 @@ const system = me => `تم Gtech AI ہو: صرف مدرسہ مینجمنٹ ای�
 ٹیبل اور خانے (status: Present, Absent, Late, Leave):
 ${TABLES.map(t => `${t}: ${FIELDS[t]}`).join('\n')}
 accounts: kind Income|Expense; آمدن type: Fees, Zakat, Sadaqah, General Chanda, Fitra, Fidya, Atiya; خرچ type: Rashan, Electricity, Maintenance, Other؛ via: نقد/بینک۔
-khata (قرض، پیشگی، بینک): type qarz_liya, qarz_diya, qarz_wapas_kiya, qarz_wapas_mila, peshgi, bank_jama, bank_nikasi۔
+khata (قرض، پیشگی، بینک): type qarz_liya, qarz_diya, qarz_wapas_kiya, qarz_wapas_mila, peshgi, peshgi_wapas, bank_jama, bank_nikasi۔
 salaries.name استاد کا نام ہے۔ tatt.tid استاد کی id، satt.sid طالب علم کی id ہے۔ results.subs: [["مضمون", حاصل, کل]]۔
 آج کی تاریخ: ${today()}۔ صارف: ${me.name}، کردار: ${me.role}${me.cls ? '، کلاس: ' + me.cls : ''}۔`;
 
