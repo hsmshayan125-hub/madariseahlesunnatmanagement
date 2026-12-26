@@ -31,6 +31,7 @@ window.guard = (t, o) => {
 #mg header{display:flex;justify-content:space-between;align-items:center;padding:14px 16px;background:radial-gradient(240px circle at var(--x,20%) 0,#e6c36a33,transparent 70%)}
 #mg button{font:inherit;border:1px solid #ffffff2a;border-radius:10px;padding:9px 14px;background:#1a2622;color:inherit;cursor:pointer}
 #mg-tools{display:flex;gap:6px}
+#mg-btn.on::after{content:'';position:absolute;top:-2px;right:-2px;width:13px;height:13px;border-radius:50%;background:#ff3b30;border:2px solid #fff}
 #mg-mic.on{background:#c5221f;animation:mg-pulse 1s ease-in-out infinite}
 @keyframes mg-pulse{50%{box-shadow:0 0 0 7px #c5221f33}}
 #mg-log{overflow:auto;padding:0 14px;flex:1;min-height:120px}
@@ -60,36 +61,86 @@ window.guard = (t, o) => {
     return r.json();
   };
   const mic = box.querySelector('#mg-mic'), vol = box.querySelector('#mg-vol');
-  const audio = new Audio(), SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-  let voiceOn = true, rec = null, spoken = false, warned = false, noTts = false, voices = [];
+  const audio = new Audio(), HINT = input.placeholder;
+  let voiceOn = true, warned = false, noTts = false, voices = [];
+  // on: sunne wala mode; busy: AI soch ya bol raha hai; spk: taaza jawab ka number; called: "جی ٹیک" ke baad kab tak hukm lena hai
+  let on = false, busy = false, spk = 0, rec = null, timer = 0, called = 0, fails = 0, lang = 'ur-PK';
   const synth = window.speechSynthesis, loadVoices = () => { voices = synth ? synth.getVoices().filter(v => /^ur/i.test(v.lang)) : []; };
   if (synth) { loadVoices(); synth.addEventListener?.('voiceschanged', loadVoices); }
-  const stopAll = () => { audio.onended = null; audio.pause(); synth?.cancel(); if (rec) rec.abort(); };
+  const hush = () => { spk++; busy = true; audio.onended = null; audio.pause(); synth?.cancel(); clearTimeout(timer); rec?.abort(); };
+  const ready = () => { busy = false; start(); };
+  const stopAll = () => { hush(); ready(); };
 
-  // pehle ElevenLabs (key ho to), warna browser ki Urdu awaz (Microsoft Edge aur Android mein mojood)
-  async function speak(text, after) {
-    if (!voiceOn || !text) return after?.();
+  // pehle ElevenLabs (key ho to), warna browser ki Urdu awaz (Microsoft Edge aur Android mein mojood). Bolte waqt mic band rehta hai.
+  async function speak(text) {
+    hush(); const id = spk, done = () => { if (id === spk && busy) ready(); };
+    if (!voiceOn || !text) return done();
     if (!noTts) try {
       const r = await fetch('/api/tts', { method: 'POST', headers: { 'x-app': '1', 'Content-Type': 'application/json' }, body: JSON.stringify({ text }) });
-      if (r.ok) { URL.revokeObjectURL(audio.src); audio.src = URL.createObjectURL(await r.blob()); audio.onended = () => after?.(); await audio.play(); return; }
+      if (id !== spk) return;
+      if (r.ok) {
+        const b = await r.blob(); if (id !== spk) return;
+        URL.revokeObjectURL(audio.src); audio.src = URL.createObjectURL(b); audio.onended = done; await audio.play(); return;
+      }
       if (r.status === 503) noTts = true; else console.warn((await r.json()).error);
     } catch (e) { console.warn(e); }
+    if (id !== spk) return;
     if (!voices.length) loadVoices();
-    if (!voices.length) { if (!warned) { warned = true; add('اس براؤزر میں اردو آواز موجود نہیں ہے۔ Microsoft Edge میں کھولیں، یا ElevenLabs کی key لگائیں۔', 'mg-w'); } return after?.(); }
-    const u = new SpeechSynthesisUtterance(text); u.voice = voices.find(v => /PK/i.test(v.lang)) || voices[0]; u.lang = u.voice.lang; u.rate = .95; u.onend = () => after?.();
-    synth.cancel(); synth.speak(u);
+    if (!voices.length) { if (!warned) { warned = true; add('اس براؤزر میں اردو آواز موجود نہیں ہے۔ Microsoft Edge میں کھولیں، یا ElevenLabs کی key لگائیں۔', 'mg-w'); } return done(); }
+    const u = new SpeechSynthesisUtterance(text); u.voice = voices.find(v => /PK/i.test(v.lang)) || voices[0]; u.lang = u.voice.lang; u.rate = .95; u.onend = u.onerror = done;
+    synth.speak(u); setTimeout(done, 5000 + text.length * 150); // kabhi browser onend nahin bhejta
   }
-  function listen() {
-    if (!SR) return add('اس براؤزر میں بولنے کی سہولت نہیں ہے۔ گوگل کروم استعمال کریں، یا لکھ کر بتائیں۔', 'mg-w');
-    if (rec) return rec.stop();
-    audio.onended = null; audio.pause(); synth?.cancel();
-    rec = new SR(); rec.lang = 'ur-PK'; rec.interimResults = true; // hamesha Urdu mein sunta hai
-    let final = '';
-    rec.onresult = e => { const all = [...e.results]; input.value = all.map(r => r[0].transcript).join(''); if (all.at(-1).isFinal) final = input.value.trim(); };
-    rec.onerror = e => { if (e.error !== 'aborted' && e.error !== 'no-speech') add(e.error === 'not-allowed' ? 'مائیک کی اجازت دیجیے۔' : e.error === 'network' ? 'آواز سمجھنے کے لیے انٹرنیٹ چاہیے۔' : 'آواز سنائی نہیں دی، دوبارہ بولیے۔', 'mg-w'); };
-    rec.onend = () => { rec = null; mic.classList.remove('on'); if (final && box.open) { spoken = true; send(final); } };
-    mic.classList.add('on'); rec.start();
+
+  // "جی ٹیک" ki pukaar: is ke baad wali baat lautata hai, pukaar na ho to null. "جی ٹھیک ہے" pukaar nahin.
+  const WAKE = /(?:^|[\s،,.!؟?])(?:جی|جے|g|gee|ji)[\s.\-\u200c]*(?:ٹیکس|ٹیک|ٹیگ|ٹک|تیک|tech|teck|tek|tec)(?:[\s.\-]*(?:اے[\s.]*آئی|a[\s.]*i))?(?=$|[\s،,.!؟?:])(?!\s*(?:ہے|ہیں|ہوں|hai|hain)(?:$|\s))/i;
+  const wake = window.gtechPukaar = text => {
+    let t = String(text || '').replace(/[\u064B-\u0652]/g, '').replace(/ي/g, 'ی').replace(/ك/g, 'ک'), m = WAKE.exec(t);
+    if (!m) return null;
+    while (m) { t = t.slice(m.index + m[0].length); m = /^[\s،,.!؟?:]*$/.test(t.slice(0, WAKE.exec(t)?.index ?? 0)) && WAKE.exec(t); }
+    return t.replace(/^[\s،,.!؟?:\-]+/, '').trim();
+  };
+  const beep = () => { try { const c = beep.c ||= new AudioContext(), o = c.createOscillator(), g = c.createGain(); o.frequency.value = 880; g.gain.value = .08; o.connect(g).connect(c.destination); o.start(); o.stop(c.currentTime + .12); } catch {} };
+  const paint = () => { mic.classList.toggle('on', on); btn.classList.toggle('on', on); input.placeholder = on ? 'پہلے «جی ٹیک» بولیں' : HINT; };
+  const off = msg => { on = false; called = 0; clearTimeout(timer); rec?.abort(); paint(); if (msg) { if (!box.open) box.showModal(); add(msg, 'mg-w'); } };
+  function start() { clearTimeout(timer); if (on) timer = setTimeout(open, 300); }
+  function open() {
+    if (!on || busy || rec || document.hidden) return;
+    const r = rec = new (window.SpeechRecognition || window.webkitSpeechRecognition)(), began = Date.now(), since = {};
+    r.lang = lang; r.interimResults = true; r.maxAlternatives = 5; r.continuous = !/Android/i.test(navigator.userAgent);
+    r.onresult = e => {
+      fails = 0;
+      for (let i = e.resultIndex; i < e.results.length && !busy; i++) {
+        const res = e.results[i], alts = [...res].map(a => a.transcript); since[i] ||= Date.now();
+        let cmd = alts.map(wake).find(c => c !== null) ?? null;
+        if (cmd === null && called > since[i]) cmd = alts[0].trim(); // pukaar abhi abhi ho chuki thi
+        if (cmd === null) continue; // pukaar ke baghair: na dikhao, na bhejo
+        input.value = cmd;
+        if (!res.isFinal) continue;
+        input.value = '';
+        if (cmd) { called = 0; if (!box.open) box.showModal(); send(cmd); }
+        else { called = Date.now() + 10000; beep(); input.placeholder = 'جی، فرمائیے…'; setTimeout(() => { if (Date.now() >= called) paint(); }, 10100); }
+      }
+    };
+    r.onerror = e => {
+      if (e.error === 'not-allowed' || e.error === 'service-not-allowed') off('مائیک کی اجازت دیجیے۔');
+      else if (e.error === 'audio-capture') off('مائیک نہیں ملا۔');
+      else if (e.error === 'language-not-supported') { if (lang === 'ur-PK') lang = 'ur-IN'; else off('یہ براؤزر اردو نہیں سن سکتا۔ گوگل کروم میں کھولیں، یا لکھ کر بتائیں۔'); }
+      else if (e.error === 'network' && ++fails > 3) off('آواز سمجھنے کے لیے انٹرنیٹ چاہیے۔ مائیک دوبارہ دبائیں۔');
+    };
+    r.onend = () => {
+      if (rec === r) rec = null;
+      if (!busy && Date.now() - began < 500 && ++fails > 6) return off('مائیک نہیں چل رہا۔ دوبارہ دبائیں۔');
+      if (!busy) start();
+    };
+    try { r.start(); } catch { rec = null; off('مائیک نہیں چل رہا۔ دوبارہ دبائیں۔'); }
   }
+  function listen() { // mic ka button: sunna shuru / band
+    if (on) { off(); return; }
+    if (!(window.SpeechRecognition || window.webkitSpeechRecognition)) return add('اس براؤزر میں بولنے کی سہولت نہیں ہے۔ گوگل کروم استعمال کریں، یا لکھ کر بتائیں۔', 'mg-w');
+    on = true; fails = 0; paint(); stopAll();
+    if (!listen.told) { listen.told = true; add('میں سن رہا ہوں۔ ہر بات سے پہلے «جی ٹیک» بولیں، مثلاً: جی ٹیک، احمد کی فیس جمع کرو۔ اس کے بغیر میں کچھ نہیں کروں گا۔'); }
+  }
+  document.addEventListener('visibilitychange', () => { if (document.hidden) rec?.abort(); else if (!busy) start(); }); // doosre tab mein mic band
   function finish(out) {
     add(out.text); if (out.saved) xSync();
     speak(out.say || out.text);
@@ -118,36 +169,34 @@ window.guard = (t, o) => {
       d.append(bar);
     }
     log.scrollTop = log.scrollHeight;
-    // bol kar baat ho rahi ho aur sawal poocha gaya ho to mic khud khul jaye
-    const talk = spoken && (r.type === 'confirm' || /[?؟]\s*$/.test(r.text));
-    speak(r.say || r.text, talk ? () => { if (box.open && !rec) listen(); } : null);
+    speak(r.say || r.text);
   }
   async function send(text) {
-    input.value = ''; add(text, 'mg-u');
+    hush(); input.value = ''; add(text, 'mg-u');
     log.querySelectorAll('.mg-yn').forEach(x => x.remove());
     const wait = add('…');
     try {
       const r = await post('/api/ask', { text }); wait.remove();
       if (r.type === 'done') return finish(r);
       show(r);
-    } catch { wait.remove(); add('سرور یا انٹرنیٹ چیک کیجیے۔'); }
+    } catch { wait.remove(); add('سرور یا انٹرنیٹ چیک کیجیے۔'); ready(); }
   }
   const chips = () => { // pehli dafa: salam aur chand misalein
-    add('السلام علیکم! میں جی ٹیک اے آئی ہوں۔ اردو میں بولیں یا لکھیں، میں مدرسے کا کام کر دوں گا۔');
+    add('السلام علیکم! میں جی ٹیک اے آئی ہوں۔ لکھیں، یا مائیک دبا کر ہر بات سے پہلے «جی ٹیک» بولیں۔ میں مدرسے کا کام کر دوں گا۔');
     const c = el('div', undefined, 'mg-c'); c.dir = 'rtl';
-    for (const t of ['آج کا کل حساب اور بیلنس بتاؤ', 'کس کی فیس باقی ہے', 'آج کون نہیں آیا', '5 ہزار روپے راشن کا خرچہ لکھو', 'ایک نیا بچہ آیا ہے']) { const b = el('button', t); b.type = 'button'; b.onclick = () => { spoken = false; stopAll(); send(t); }; c.append(b); }
+    for (const t of ['آج کا کل حساب اور بیلنس بتاؤ', 'کس کی فیس باقی ہے', 'آج کون نہیں آیا', '5 ہزار روپے راشن کا خرچہ لکھو', 'ایک نیا بچہ آیا ہے']) { const b = el('button', t); b.type = 'button'; b.onclick = () => { send(t); }; c.append(b); }
     log.append(c);
   };
   btn.onclick = () => { if (!log.children.length) chips(); box.showModal(); input.focus(); };
   box.querySelector('#mg-x').onclick = () => { stopAll(); box.close(); };
-  box.oncancel = stopAll; box.onclose = () => { if (rec) rec.abort(); }; // safha khulne par jawab poora sunai de
+  box.oncancel = stopAll; // panel band ho tab bhi "جی ٹیک" suna jata hai; mic ka button dabane se sunna band
   mic.onclick = listen;
-  vol.onclick = () => { voiceOn = !voiceOn; vol.textContent = voiceOn ? '🔊' : '🔇'; if (!voiceOn) { audio.pause(); synth?.cancel(); } };
+  vol.onclick = () => { voiceOn = !voiceOn; vol.textContent = voiceOn ? '🔊' : '🔇'; if (!voiceOn) stopAll(); };
   box.querySelector('header').onpointermove = e => e.currentTarget.style.setProperty('--x', e.offsetX + 'px');
   box.querySelector('form').onsubmit = e => {
     e.preventDefault();
     const text = input.value.trim(); if (!text) return;
-    spoken = false; stopAll(); send(text);
+    send(wake(text) || text);
   };
 })();
 
