@@ -20,31 +20,31 @@ window.guard = (t, o) => {
 (() => {
   const css = document.createElement('style');
   css.textContent = `
-#mg-btn{position:fixed;right:14px;bottom:154px;z-index:99990;width:50px;height:50px;border-radius:50%;border:2px solid transparent;cursor:pointer;color:#fff;font-size:22px;
- background:linear-gradient(#10201b,#10201b) padding-box,conic-gradient(from var(--mg-a,0deg),#e6c36a,#1f7a5c,#e6c36a) border-box;animation:mg-spin 4s linear infinite}
+#mg-btn{position:fixed;right:14px;bottom:154px;z-index:99990;width:50px;height:50px;border-radius:50%;border:2px solid transparent;cursor:pointer;color:var(--on,#fff);font-size:22px;box-shadow:0 14px 34px -10px var(--glow,#3d5ffd),inset 0 1px 0 rgba(255,255,255,.35);
+ background:linear-gradient(180deg,var(--acc2,#4c6cff),var(--acc,#3d5ffd)) padding-box,conic-gradient(from var(--mg-a,0deg),var(--at,#9dabff),var(--acc,#3d5ffd),#fff,var(--acc,#3d5ffd),var(--at,#9dabff)) border-box;animation:mg-spin 4s linear infinite}
 @property --mg-a{syntax:'<angle>';initial-value:0deg;inherits:false}
 @keyframes mg-spin{to{--mg-a:360deg}}
 @keyframes mg-in{from{opacity:0;transform:translateY(8px);filter:blur(4px)}}
-#mg{width:min(94vw,440px);max-height:84vh;padding:0;border:1px solid #ffffff22;border-radius:20px;background:#0f1614;color:#f4f1e8;font:15px system-ui;box-shadow:0 24px 70px #000a}
+#mg{width:min(94vw,440px);max-height:84vh;padding:0;border:0;border-radius:20px;background:linear-gradient(160deg,var(--sheen,#ffffff0e),transparent 40%),var(--pop,#111b42);color:var(--fg,#f4f7ff);font:15px Outfit,system-ui;box-shadow:var(--shadow,0 24px 70px #000a)}
 #mg[open]{display:flex;flex-direction:column;animation:mg-in .25s ease-out}
-#mg::backdrop{background:#000a;backdrop-filter:blur(3px)}
-#mg header{display:flex;justify-content:space-between;align-items:center;padding:14px 16px;background:radial-gradient(240px circle at var(--x,20%) 0,#e6c36a33,transparent 70%)}
-#mg button{font:inherit;border:1px solid #ffffff2a;border-radius:10px;padding:9px 14px;background:#1a2622;color:inherit;cursor:pointer}
+#mg::backdrop{background:rgba(3,6,18,.55);backdrop-filter:blur(7px)}
+#mg header{display:flex;justify-content:space-between;align-items:center;padding:14px 16px;background:radial-gradient(240px circle at var(--x,20%) 0,color-mix(in srgb,var(--acc,#3d5ffd) 34%,transparent),transparent 70%)}
+#mg button{font:inherit;border:1px solid var(--line2,#ffffff2a);border-radius:10px;padding:9px 14px;background:var(--field,#ffffff0d);color:inherit;cursor:pointer}
 #mg-tools{display:flex;gap:6px}
 #mg-btn.on::after{content:'';position:absolute;top:-2px;right:-2px;width:13px;height:13px;border-radius:50%;background:#ff3b30;border:2px solid #fff}
 #mg-mic.on{background:#c5221f;animation:mg-pulse 1s ease-in-out infinite}
 @keyframes mg-pulse{50%{box-shadow:0 0 0 7px #c5221f33}}
 #mg-log{overflow:auto;padding:0 14px;flex:1;min-height:120px}
-.mg-m{margin:8px 0;padding:10px 12px;border-radius:14px;background:#1a2622;white-space:pre-wrap;animation:mg-in .3s ease-out}
-.mg-u{background:#1f5c47;margin-left:18%}
+.mg-m{margin:8px 0;padding:10px 12px;border-radius:14px;background:var(--soft,#ffffff12);white-space:pre-wrap;animation:mg-in .3s ease-out}
+.mg-u{background:color-mix(in srgb,var(--acc,#3d5ffd) 30%,transparent);margin-left:18%}
 .mg-m table{width:100%;border-collapse:collapse;margin-top:6px;font-size:13px}
-.mg-m td{padding:4px 6px 4px 0;border-top:1px solid #ffffff1c}
-.mg-w{color:#ffcf6b}
+.mg-m td{padding:4px 6px 4px 0;border-top:1px solid var(--line,#ffffff1c)}
+.mg-w{color:var(--warn,#f5c765)}
 .mg-m,.mg-c{font-family:'Noto Nastaliq Urdu','Jameel Noori Nastaleeq','Urdu Typesetting',system-ui;font-size:17px;line-height:2;text-align:start}
-.mg-yn{display:flex;gap:8px;margin-top:8px}.mg-yn button:first-child{background:#1f7a5c!important}
+.mg-yn{display:flex;gap:8px;margin-top:8px}.mg-yn button:first-child{background:linear-gradient(180deg,var(--acc2,#4c6cff),var(--acc,#3d5ffd))!important;color:var(--on,#fff)!important}
 .mg-c{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}.mg-c button{font-size:13px!important;padding:5px 11px!important;border-radius:16px!important}
 #mg form{display:flex;gap:8px;padding:12px 14px}
-#mg input{flex:1;min-width:0;font:inherit;padding:10px 12px;border-radius:10px;border:1px solid #ffffff2a;background:#fff;color:#111}
+#mg input{flex:1;min-width:0;font:inherit;padding:10px 12px;border-radius:10px;border:1px solid var(--line2,#ffffff2a);background:var(--field,#ffffff0d);color:var(--fg,#fff)}
 @media (prefers-reduced-motion:reduce){#mg-btn,#mg[open],.mg-m,#mg-mic.on{animation:none}}`;
   const btn = document.createElement('button'), box = document.createElement('dialog');
   btn.id = 'mg-btn'; btn.textContent = '✦'; btn.title = 'Gtech AI'; box.id = 'mg';
@@ -205,11 +205,11 @@ window.guard = (t, o) => {
   const img = new Image(); img.src = '/poster.jpg';
   const css = document.createElement('style');
   css.textContent = `.iv-on #mg-btn,.iv-on button[title=Gmail]{visibility:hidden}
-#mp{position:fixed;inset:0;z-index:100000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:14px;background:radial-gradient(circle at 50% 30%,#0f6b4c,#01150f 75%);animation:mp-in .5s both}
-#mp img{max-width:100%;max-height:calc(100% - 90px);object-fit:contain;border-radius:14px;box-shadow:0 20px 60px #000a;border:1px solid #d9b45b88}
-#mp button{font:700 16px system-ui;padding:11px 34px;border-radius:30px;border:2px solid #d9b45b;background:#06392b;color:#fff;cursor:pointer}
-#mp i{display:block;width:min(70%,300px);height:4px;border-radius:4px;background:#ffffff26;overflow:hidden}
-#mp i b{display:block;height:100%;background:#d9b45b;transform-origin:left;transform:scaleX(0);animation:mp-bar 5s linear forwards}
+#mp{position:fixed;inset:0;z-index:100000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:14px;background:radial-gradient(900px 640px at 50% 34%,var(--l1,#1c3190),transparent 72%),var(--bg,#060d24);animation:mp-in .5s both}
+#mp img{max-width:100%;max-height:calc(100% - 90px);object-fit:contain;border-radius:20px;box-shadow:0 40px 110px -20px var(--glow,#3d5ffdbb),0 0 0 1px rgba(255,255,255,.14)}
+#mp button{font:500 16px Outfit,system-ui;min-height:46px;padding:0 38px;border-radius:12px;border:1px solid transparent;background:linear-gradient(180deg,var(--acc2,#4c6cff),var(--acc,#3d5ffd));color:var(--on,#fff);cursor:pointer;box-shadow:0 12px 28px -10px var(--glow,#3d5ffd),inset 0 1px 0 rgba(255,255,255,.34)}
+#mp i{display:block;width:min(70%,300px);height:4px;border-radius:4px;background:var(--soft2,#ffffff26);overflow:hidden}
+#mp i b{display:block;height:100%;background:linear-gradient(90deg,var(--acc,#3d5ffd),var(--acc2,#4c6cff));transform-origin:left;transform:scaleX(0);animation:mp-bar 5s linear forwards}
 @keyframes mp-in{from{opacity:0}}@keyframes mp-bar{to{transform:scaleX(1)}}`;
   document.head.append(css);
   window.madPoster = next => {
