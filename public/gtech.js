@@ -205,11 +205,11 @@ window.guard = (t, o) => {
   const img = new Image(); img.src = '/poster.jpg';
   const css = document.createElement('style');
   css.textContent = `.iv-on #mg-btn,.iv-on button[title=Gmail]{visibility:hidden}
-#mp{position:fixed;inset:0;z-index:100000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:14px;background:radial-gradient(900px 640px at 50% 34%,var(--l1,#1c3190),transparent 72%),var(--bg,#060d24);animation:mp-in .5s both}
-#mp img{max-width:100%;max-height:calc(100% - 90px);object-fit:contain;border-radius:20px;box-shadow:0 40px 110px -20px var(--glow,#3d5ffdbb),0 0 0 1px rgba(255,255,255,.14)}
-#mp button{font:500 16px Outfit,system-ui;min-height:46px;padding:0 38px;border-radius:12px;border:1px solid transparent;background:linear-gradient(180deg,var(--acc2,#4c6cff),var(--acc,#3d5ffd));color:var(--on,#fff);cursor:pointer;box-shadow:0 12px 28px -10px var(--glow,#3d5ffd),inset 0 1px 0 rgba(255,255,255,.34)}
-#mp i{display:block;width:min(70%,300px);height:4px;border-radius:4px;background:var(--soft2,#ffffff26);overflow:hidden}
-#mp i b{display:block;height:100%;background:linear-gradient(90deg,var(--acc,#3d5ffd),var(--acc2,#4c6cff));transform-origin:left;transform:scaleX(0);animation:mp-bar 5s linear forwards}
+#mp{position:fixed;inset:0;z-index:100000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:14px;background:radial-gradient(circle at 50% 30%,#0f6b4c,#01150f 75%);animation:mp-in .5s both}
+#mp img{max-width:100%;max-height:calc(100% - 90px);object-fit:contain;border-radius:14px;box-shadow:0 20px 60px #000a;border:1px solid #d9b45b88}
+#mp button{font:700 16px system-ui;padding:11px 34px;border-radius:30px;border:2px solid #d9b45b;background:#06392b;color:#fff;cursor:pointer}
+#mp i{display:block;width:min(70%,300px);height:4px;border-radius:4px;background:#ffffff26;overflow:hidden}
+#mp i b{display:block;height:100%;background:#d9b45b;transform-origin:left;transform:scaleX(0);animation:mp-bar 5s linear forwards}
 @keyframes mp-in{from{opacity:0}}@keyframes mp-bar{to{transform:scaleX(1)}}`;
   document.head.append(css);
   window.madPoster = next => {
