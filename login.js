@@ -1,55 +1,60 @@
-// Login page ka design (Madarsa theme). Server par render hota hai.
+// Login page ka design (Salman Agencies jaisa look). Server par render hota hai.
+// Rang app ke chune hue theme se aate hain (localStorage: madarsa_pal); pehli dafa Sapphire.
 const png = f => 'data:image/png;base64,' + require('fs').readFileSync(require('path').join(__dirname, 'public', f)).toString('base64');
 const LOGO = png('logo.png'), ICON = png('icon.png');
-const svg = s => `url("data:image/svg+xml,${encodeURIComponent(s)}")`;
-const PATTERN = svg("<svg xmlns='http://www.w3.org/2000/svg' width='64' height='64' fill='none' stroke='#d9b45b' stroke-opacity='.13'><path d='M32 8l7 17 17 7-17 7-7 17-7-17-17-7 17-7z'/><path d='M15 15h34v34H15z'/><path d='M32 0v8M32 56v8M0 32h8M56 32h8'/></svg>");
-const BOOK = `<svg class="book" viewBox="0 0 220 70" aria-hidden="true"><path d="M110 18C86 2 46 2 14 12v42c32-9 70-8 96 6 26-14 64-15 96-6V12C174 2 134 2 110 18z" fill="#fdf6e3" stroke="#d9a93f" stroke-width="3"/><path d="M110 18v42" stroke="#d9a93f" stroke-width="2"/>
-<g stroke="#9a8a62" stroke-width="1.4" fill="none"><path d="M30 20c22-5 45-4 64 4M30 30c22-5 45-4 64 4M30 40c22-5 45-4 64 4M126 24c19-8 42-9 64-4M126 34c19-8 42-9 64-4M126 44c19-8 42-9 64-4"/></g><path d="M50 62l60-4 60 4-20 6h-80z" fill="#8a5a22"/></svg>`;
-const SKY = svg("<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 80' fill='#f7f1dd' fill-opacity='.16'><path d='M0 80V62h20V30l5-12 5 12v32h22V50c0-14 14-16 18-28 4 12 18 14 18 28v12h30V44h12c0-12 16-14 22-26 2-4 4-8 6-12 2 4 4 8 6 12 6 12 22 14 22 26h12v18h30V50c0-14 14-16 18-28 4 12 18 14 18 28v12h22V30l5-12 5 12v32h220v18z'/></svg>");
 
 module.exports = function loginPage({ setup = false, error = '' } = {}) {
   const open = setup || error;
-  const stars = Array.from({ length: 18 }, (_, i) => `<i style="left:${(i * 53) % 100}%;top:${(i * 37) % 55}%;animation-delay:${(i % 7) * .4}s"></i>`).join('');
-  return `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#04382a"><title>Darul Uloom Memon</title><link rel="icon" href="${ICON}">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;800&display=swap">
+  return `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#060d24"><title>Darul Uloom Memon</title><link rel="icon" href="${ICON}">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#060d24;--l1:#1c3190;--l2:#16226a;--sa:#16235d;--sb:#0a132e;--card:#0a1430;--acc:#3d5ffd;--acc2:#4c6cff;--on:#fff;--at:#9dabff;--fg:#f4f7ff;--fg2:#c6cff2;--mut:#a0acdc;--bad:#ff9a9a;--line:rgba(244,247,255,.11);--line2:rgba(244,247,255,.21);--field:rgba(244,247,255,.05);--soft2:rgba(244,247,255,.14);--shine:rgba(255,255,255,.13);--sheen:rgba(255,255,255,.055);--glow:rgba(61,95,253,.62);--blob:rgba(61,95,253,.2);--lift:rgba(0,0,0,.55);--glass:66%}
+</style>
+<script>try{const p=JSON.parse(localStorage.getItem('madarsa_pal')||'null');if(p&&p.v){const r=document.documentElement;r.style.colorScheme=p.dk?'dark':'light';for(const k in p.v)if(/^[a-z0-9]+$/.test(k))r.style.setProperty('--'+k,p.v[k])}}catch(e){}</script>
 <style>
 *{box-sizing:border-box;margin:0}[hidden]{display:none!important}
-body{min-height:100vh;min-height:100dvh;display:flex;justify-content:center;background:#01150f;font:16px system-ui,sans-serif;color:#fff}
-main{position:relative;overflow:hidden;width:100%;max-width:440px;display:flex;flex-direction:column;align-items:center;text-align:center;padding:26px 26px 110px;
- background:${PATTERN},radial-gradient(circle at 50% 24%,#0f6b4c,#04382a 46%,#022319)}
-main::before{content:"";position:absolute;inset:12px 14px auto;height:330px;border:2px solid #d9b45b88;border-bottom:0;border-radius:50% 50% 0 0/62% 62% 0 0;pointer-events:none}
-main::after{content:"";position:absolute;left:0;right:0;bottom:0;height:92px;background:${SKY} bottom/cover no-repeat;pointer-events:none}
-main>*{position:relative;z-index:1;animation:in .8s both}
-.stars{position:absolute;inset:0;z-index:0;animation:none;pointer-events:none}.stars i{position:absolute;width:3px;height:3px;border-radius:50%;background:#ffe6a3;animation:tw 2.8s ease-in-out infinite}
-.logo{display:block;width:min(80vw,310px);margin:20px auto 4px;filter:drop-shadow(0 8px 20px #0007)}
-h1{font:800 clamp(32px,10vw,42px)/1.05 "Playfair Display",Georgia,serif;margin-top:8px;text-shadow:0 4px 14px #0008;animation-delay:.2s}
-.tag{margin-top:10px;font-size:14px;font-style:italic;background:linear-gradient(110deg,#d9b45b 40%,#fff8dc 50%,#d9b45b 60%) 0 0/220% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:in .8s .3s both,shine 3.5s linear infinite}
-.book{width:190px;margin:12px 0 18px;animation-delay:.4s}
-.panel{width:100%;display:grid;gap:12px;animation-delay:.5s}
-.btn{position:relative;overflow:hidden;width:100%;padding:2px;border:0;border-radius:14px;background:#d9b45b55;cursor:pointer;font:700 17px system-ui}
-.btn span{position:relative;display:block;padding:13px;border-radius:12px;background:linear-gradient(180deg,#149a63,#0a6b45);color:#fff}
-.btn.alt span{background:#fff;color:#0a5c3c}
-.btn::before,.btn::after{content:"";position:absolute;width:300%;height:50%;opacity:.9;border-radius:50%;background:radial-gradient(circle,#fff3c4,transparent 10%)}
-.btn::before{bottom:-11px;right:-250%;animation:sb 5s linear infinite alternate}.btn::after{top:-10px;left:-250%;animation:st 5s linear infinite alternate}
-form{display:grid;gap:11px;padding:18px;border-radius:20px;background:#ffffff14;border:1px solid #ffffff2e;backdrop-filter:blur(8px)}
-input{width:100%;padding:13px 14px;border-radius:12px;border:2px solid transparent;font:inherit;background:#fff;color:#10261d}input:focus{outline:0;border-color:#d9b45b}
-.err{background:#7a1f1fcc;border-radius:10px;padding:10px;font-size:14px}.note{font-size:14px;color:#fbe9b7;line-height:1.5}
-.link{background:none;border:0;color:#d9b45b;font:inherit;font-size:14px;cursor:pointer;padding:4px}
-@keyframes in{from{opacity:0;transform:translateY(16px);filter:blur(8px)}}@keyframes shine{to{background-position:-220% 0}}@keyframes tw{0%,100%{opacity:.15}50%{opacity:1}}
-@keyframes sb{to{transform:translate(-100%,0);opacity:.1}}@keyframes st{to{transform:translate(100%,0);opacity:.1}}
-@media (max-height:760px){.logo{width:250px}.book{width:140px;margin:8px 0 12px}h1{font-size:30px}}
-@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important}}
+html{background:var(--bg)}
+body{min-height:100vh;min-height:100dvh;font:16px/1.5 Outfit,system-ui,sans-serif;color:var(--fg);-webkit-font-smoothing:antialiased;overflow-x:hidden}
+body::before,body::after{content:"";position:fixed;z-index:-1;pointer-events:none}
+body::before{inset:0;background:radial-gradient(1000px 700px at 84% -6%,var(--l1),transparent 72%),radial-gradient(900px 640px at 0 104%,var(--l2),transparent 70%),var(--bg)}
+body::after{left:30vw;top:-24vh;width:62vw;height:70vh;border-radius:50%;background:radial-gradient(closest-side,var(--blob),transparent);animation:drift 20s ease-in-out infinite alternate}
+main{min-height:100vh;min-height:100dvh;display:grid;grid-template-columns:1fr 1fr}
+.side{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:40px;text-align:center;background:linear-gradient(160deg,var(--sa),var(--sb));border-right:1px solid var(--line);box-shadow:inset 0 1px 0 var(--shine)}
+.side::before{content:"";position:absolute;left:50%;top:46%;width:min(520px,96%);aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(closest-side,rgba(255,255,255,.42),var(--glow) 46%,transparent);opacity:.8;pointer-events:none}
+.side>*{position:relative}
+.logo{display:block;width:min(400px,78vw);filter:drop-shadow(0 26px 46px var(--lift));animation:pop .9s cubic-bezier(.2,.8,.2,1) both}
+.tag{font-size:17px;color:var(--fg2)}
+.form{display:grid;place-items:center;padding:32px 24px}
+.box{width:min(380px,100%)}
+.panel{position:relative;display:grid;gap:14px;padding:26px 24px;border:1px solid var(--line);border-radius:20px;background:linear-gradient(150deg,var(--sheen),transparent 42%),color-mix(in srgb,var(--card) var(--glass),transparent);box-shadow:inset 0 1px 0 var(--shine),0 24px 60px -22px var(--lift);animation:in .6s .1s cubic-bezier(.2,.8,.2,1) both}
+h2{font-size:28px;font-weight:500;letter-spacing:-.022em;line-height:1.2}.panel>p{color:var(--fg2);font-size:15px}
+.btn{position:relative;overflow:hidden;width:100%;min-height:48px;padding:0 16px;border:1px solid transparent;border-radius:12px;background:linear-gradient(180deg,var(--acc2),var(--acc));color:var(--on);font:500 16.5px Outfit,system-ui,sans-serif;cursor:pointer;box-shadow:0 12px 28px -10px var(--glow),inset 0 1px 0 rgba(255,255,255,.34);transition:box-shadow .2s,transform .2s,background .2s}
+.btn:hover{box-shadow:0 16px 36px -8px var(--glow),inset 0 1px 0 rgba(255,255,255,.45)}.btn:active{transform:scale(.98)}
+.btn:not(.alt)::after{content:"";position:absolute;inset:0;background:linear-gradient(100deg,transparent 43%,rgba(255,255,255,.4) 50%,transparent 57%) 100% 0/250% 100% no-repeat;animation:sweep 6s 1.2s ease-in-out infinite both}
+.btn.alt{background:var(--field);border-color:var(--line2);color:var(--fg);box-shadow:none}.btn.alt:hover{background:var(--soft2)}
+form{display:grid;gap:14px}
+label{display:grid;gap:6px;font-size:14px;font-weight:500;color:var(--fg2)}
+input{width:100%;min-height:48px;padding:0 14px;border-radius:11px;border:1px solid var(--line2);font:400 16px Outfit,system-ui,sans-serif;background:var(--field);color:var(--fg);transition:border-color .15s,box-shadow .15s}
+input:focus{outline:0;border-color:var(--at);box-shadow:0 0 0 3px color-mix(in srgb,var(--at) 20%,transparent)}
+input:-webkit-autofill{-webkit-text-fill-color:var(--fg);box-shadow:0 0 0 60px var(--card) inset;caret-color:var(--fg)}
+.err{padding:10px 13px;border-radius:10px;font-size:14.5px;color:var(--bad)!important;background:color-mix(in srgb,var(--bad) 15%,transparent)}.note{color:var(--fg2);line-height:1.6}
+.link{min-height:40px;background:none;border:0;color:var(--at);font:500 15px Outfit,system-ui,sans-serif;cursor:pointer}
+:focus-visible{outline:2px solid var(--at);outline-offset:2px}
+@keyframes drift{to{transform:translate(18vw,24vh) scale(1.15)}}@keyframes sweep{0%{background-position:100% 0}16%,100%{background-position:0 0}}
+@keyframes pop{from{opacity:0;transform:scale(.9)}}@keyframes in{from{opacity:0;transform:translateY(14px)}}
+@media(max-width:820px){main{grid-template-columns:1fr;grid-template-rows:auto 1fr}.side{padding:44px 24px 10px;gap:4px;border:0;background:none;box-shadow:none}.logo{width:min(290px,74vw)}.tag{font-size:15.5px}.form{place-items:start center;padding:18px 20px 40px}}
+@media(max-width:820px) and (max-height:700px){.side{padding-top:26px}.logo{width:210px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
-<body><main><div class="stars">${stars}</div>
-<h1><img class="logo" src="${LOGO}" alt="Darul Uloom Memon Masjid"></h1>
-<p class="tag">New Memon Masjid, Karachi</p>${BOOK}
-<div class="panel" id="start"${open ? ' hidden' : ''}><button type="button" class="btn" data-go="login"><span>Login</span></button><button type="button" class="btn alt" data-go="reg"><span>Register</span></button></div>
-<div class="panel" id="login"${open ? '' : ' hidden'}>${error ? `<p class="err" role="alert">${error}</p>` : ''}
+<body><main><div class="side"><h1><img class="logo" src="${LOGO}" alt="Darul Uloom Memon Masjid"></h1><p class="tag">New Memon Masjid, Karachi</p></div>
+<div class="form"><div class="box">
+<div class="panel" id="start"${open ? ' hidden' : ''}><h2>Assalam o Alaikum</h2><p>Aage barhne ke liye login karein.</p><button type="button" class="btn" data-go="login">Login</button><button type="button" class="btn alt" data-go="reg">Register</button></div>
+<div class="panel" id="login"${open ? '' : ' hidden'}><h2>${setup ? 'Admin banayein' : 'Login'}</h2>${error ? `<p class="err" role="alert">${error}</p>` : ''}
 <form method="post" action="/login">${setup ? '<p class="note">Pehli dafa: admin ka password banayein</p>' : ''}
-<input name="name" placeholder="Username" autocomplete="username" autocapitalize="none" required value="${setup ? 'admin' : ''}">
-<input name="password" type="password" placeholder="${setup ? 'Naya password (kam az kam 8)' : 'Password'}" autocomplete="${setup ? 'new-password' : 'current-password'}" required>
-<button class="btn"><span>${setup ? 'Admin banayein' : 'Login'}</span></button></form><button type="button" class="link" data-go="start">← Wapas</button></div>
-<div class="panel" id="reg" hidden><p class="note">Naya account Mohtamim sahab banate hain.<br>Un se apna username aur password le kar Login karein.</p><button type="button" class="btn" data-go="login"><span>Login</span></button><button type="button" class="link" data-go="start">← Wapas</button></div>
-</main>
+<label>Username<input name="name" autocomplete="username" autocapitalize="none" required value="${setup ? 'admin' : ''}"></label>
+<label>${setup ? 'Naya password (kam az kam 8)' : 'Password'}<input name="password" type="password" autocomplete="${setup ? 'new-password' : 'current-password'}" required></label>
+<button class="btn">${setup ? 'Admin banayein' : 'Login'}</button></form><button type="button" class="link" data-go="start">← Wapas</button></div>
+<div class="panel" id="reg" hidden><h2>Register</h2><p class="note">Naya account Mohtamim sahab banate hain. Un se apna username aur password le kar Login karein.</p><button type="button" class="btn" data-go="login">Login</button><button type="button" class="link" data-go="start">← Wapas</button></div>
+</div></div></main>
 <script>document.addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(!b)return;for(const id of ['start','login','reg'])document.getElementById(id).hidden=id!==b.dataset.go;if(b.dataset.go==='login')document.querySelector('[name=name]').focus()})</script></body></html>`;
 };
