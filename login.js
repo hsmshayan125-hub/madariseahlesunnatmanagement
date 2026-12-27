@@ -21,7 +21,7 @@ main::before{content:"";position:absolute;inset:12px 14px auto;height:330px;bord
 main::after{content:"";position:absolute;left:0;right:0;bottom:0;height:92px;background:${SKY} bottom/cover no-repeat;pointer-events:none}
 main>*{position:relative;z-index:1;animation:in .8s both}
 .stars{position:absolute;inset:0;z-index:0;animation:none;pointer-events:none}.stars i{position:absolute;width:3px;height:3px;border-radius:50%;background:#ffe6a3;animation:tw 2.8s ease-in-out infinite}
-.logo{display:block;width:min(78vw,270px);margin:18px auto 4px;border-radius:16px;filter:drop-shadow(0 8px 20px #0007)}
+.logo{display:block;width:min(80vw,310px);margin:20px auto 4px;filter:drop-shadow(0 8px 20px #0007)}
 h1{font:800 clamp(32px,10vw,42px)/1.05 "Playfair Display",Georgia,serif;margin-top:8px;text-shadow:0 4px 14px #0008;animation-delay:.2s}
 .tag{margin-top:10px;font-size:14px;font-style:italic;background:linear-gradient(110deg,#d9b45b 40%,#fff8dc 50%,#d9b45b 60%) 0 0/220% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:in .8s .3s both,shine 3.5s linear infinite}
 .book{width:190px;margin:12px 0 18px;animation-delay:.4s}
@@ -37,7 +37,7 @@ input{width:100%;padding:13px 14px;border-radius:12px;border:2px solid transpare
 .link{background:none;border:0;color:#d9b45b;font:inherit;font-size:14px;cursor:pointer;padding:4px}
 @keyframes in{from{opacity:0;transform:translateY(16px);filter:blur(8px)}}@keyframes shine{to{background-position:-220% 0}}@keyframes tw{0%,100%{opacity:.15}50%{opacity:1}}
 @keyframes sb{to{transform:translate(-100%,0);opacity:.1}}@keyframes st{to{transform:translate(100%,0);opacity:.1}}
-@media (max-height:760px){.logo{width:220px}.book{width:140px;margin:8px 0 12px}h1{font-size:30px}}
+@media (max-height:760px){.logo{width:250px}.book{width:140px;margin:8px 0 12px}h1{font-size:30px}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important}}
 </style>
 <body><main><div class="stars">${stars}</div>

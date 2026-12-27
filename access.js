@@ -21,7 +21,7 @@ function view(store, me) {
     if (t === 'users') a = a.map(safeUser);
     db[t] = a;
   }
-  return { db, auth: { n: store.auth?.n || 'Madarsa Management' }, pay: me.role === 'teacher' ? '' : store.pay || '' };
+  return { db, auth: { n: store.auth?.n || 'Darul Uloom Memon' }, pay: me.role === 'teacher' ? '' : store.pay || '' };
 }
 
 // khatarnak nishanat hata kar (stored XSS rokne ke liye)
