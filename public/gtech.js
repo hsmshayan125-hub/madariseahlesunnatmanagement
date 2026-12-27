@@ -214,7 +214,7 @@ window.guard = (t, o) => {
   document.head.append(css);
   window.madPoster = next => {
     const box = document.createElement('div'), bar = document.createElement('i'), skip = document.createElement('button');
-    box.id = 'mp'; img.alt = 'Madarsa Management'; skip.textContent = 'Skip';
+    box.id = 'mp'; img.alt = 'Darul Uloom Memon'; skip.textContent = 'Skip';
     let timer, done = false;
     const close = () => { if (done) return; done = true; clearTimeout(timer); box.remove(); };
     const start = () => { box.append(img, bar, skip); bar.innerHTML = '<b></b>'; skip.focus(); timer = setTimeout(close, 5000); };
