@@ -1,4 +1,6 @@
 // Login page ka design (Madarsa theme). Server par render hota hai.
+const png = f => 'data:image/png;base64,' + require('fs').readFileSync(require('path').join(__dirname, 'public', f)).toString('base64');
+const LOGO = png('logo.png'), ICON = png('icon.png');
 const svg = s => `url("data:image/svg+xml,${encodeURIComponent(s)}")`;
 const PATTERN = svg("<svg xmlns='http://www.w3.org/2000/svg' width='64' height='64' fill='none' stroke='#d9b45b' stroke-opacity='.13'><path d='M32 8l7 17 17 7-17 7-7 17-7-17-17-7 17-7z'/><path d='M15 15h34v34H15z'/><path d='M32 0v8M32 56v8M0 32h8M56 32h8'/></svg>");
 const MOSQUE = `<svg class="mosque" viewBox="0 0 320 170" aria-hidden="true"><defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe6a3"/><stop offset=".55" stop-color="#d9a93f"/><stop offset="1" stop-color="#9c6f1d"/></linearGradient></defs>
@@ -12,7 +14,7 @@ const SKY = svg("<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 80' fi
 module.exports = function loginPage({ setup = false, error = '' } = {}) {
   const open = setup || error;
   const stars = Array.from({ length: 18 }, (_, i) => `<i style="left:${(i * 53) % 100}%;top:${(i * 37) % 55}%;animation-delay:${(i % 7) * .4}s"></i>`).join('');
-  return `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#04382a"><title>Madarsa Management</title>
+  return `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#04382a"><title>Darul Uloom Memon</title><link rel="icon" href="${ICON}">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;800&display=swap">
 <style>
 *{box-sizing:border-box;margin:0}[hidden]{display:none!important}
@@ -23,7 +25,7 @@ main::before{content:"";position:absolute;inset:12px 14px auto;height:330px;bord
 main::after{content:"";position:absolute;left:0;right:0;bottom:0;height:92px;background:${SKY} bottom/cover no-repeat;pointer-events:none}
 main>*{position:relative;z-index:1;animation:in .8s both}
 .stars{position:absolute;inset:0;z-index:0;animation:none;pointer-events:none}.stars i{position:absolute;width:3px;height:3px;border-radius:50%;background:#ffe6a3;animation:tw 2.8s ease-in-out infinite}
-.moon{width:54px;margin-top:6px;filter:drop-shadow(0 0 10px #ffd97a99)}
+.logo{width:min(100%,290px);margin:14px 0 10px;border-radius:12px;filter:drop-shadow(0 8px 20px #0007)}
 .mosque{width:min(100%,300px);margin-top:2px;filter:drop-shadow(0 8px 22px #0009);animation-delay:.1s}
 h1{font:800 clamp(32px,10vw,42px)/1.05 "Playfair Display",Georgia,serif;margin-top:8px;text-shadow:0 4px 14px #0008;animation-delay:.2s}
 .tag{margin-top:10px;font-size:14px;font-style:italic;background:linear-gradient(110deg,#d9b45b 40%,#fff8dc 50%,#d9b45b 60%) 0 0/220% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:in .8s .3s both,shine 3.5s linear infinite}
@@ -44,8 +46,8 @@ input{width:100%;padding:13px 14px;border-radius:12px;border:2px solid transpare
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important}}
 </style>
 <body><main><div class="stars">${stars}</div>
-<svg class="moon" viewBox="0 0 60 60" aria-hidden="true"><path d="M36 6a24 24 0 1 0 18 36A20 20 0 0 1 36 6z" fill="#e9bf55"/><path d="M45 18l2.5 6 6.5.5-5 4 1.6 6.3-5.6-3.5-5.6 3.5 1.6-6.3-5-4 6.5-.5z" fill="#ffe6a3"/></svg>
-${MOSQUE}<h1>Madarsa<br>Management</h1><p class="tag">Knowledge • Discipline • Success</p>${BOOK}
+<img class="logo" src="${LOGO}" alt="Darul Uloom Memon">
+${MOSQUE}<h1>Darul Uloom<br>Memon</h1><p class="tag">New Memon Masjid, Karachi</p>${BOOK}
 <div class="panel" id="start"${open ? ' hidden' : ''}><button type="button" class="btn" data-go="login"><span>Login</span></button><button type="button" class="btn alt" data-go="reg"><span>Register</span></button></div>
 <div class="panel" id="login"${open ? '' : ' hidden'}>${error ? `<p class="err" role="alert">${error}</p>` : ''}
 <form method="post" action="/login">${setup ? '<p class="note">Pehli dafa: admin ka password banayein</p>' : ''}

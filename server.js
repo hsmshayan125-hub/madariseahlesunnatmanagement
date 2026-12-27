@@ -117,7 +117,7 @@ const read = (req, max) => new Promise((ok, no) => {
   req.on('end', () => ok(Buffer.concat(parts).toString('utf8'))); req.on('error', no);
 });
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
-const html = body => `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Madarsa Server</title>
+const html = body => `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Darul Uloom Memon</title>
 <style>body{font:16px system-ui;background:#111;color:#fff;max-width:420px;margin:40px auto;padding:0 16px}form{display:grid;gap:10px;margin:12px 0}
 input,select,button{font:inherit;padding:12px;border-radius:10px;border:0}a{color:#e6c36a}</style>${body}`;
 const field = (n, ph, type = 'text', extra = 'required') => `<input name="${n}" type="${type}" placeholder="${ph}" ${extra}>`;
