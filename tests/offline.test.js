@@ -1,0 +1,47 @@
+// Offline mode (public/sw.js) ka imtihan naqli browser mein: internet hai, nahin hai, slow hai, server deploy ho raha hai
+const test = require('node:test'), assert = require('node:assert/strict'), fs = require('fs'), path = require('path'), vm = require('vm');
+const CODE = fs.readFileSync(path.join(__dirname, '..', 'public', 'sw.js'), 'utf8'), HOME = 'https://app.test';
+
+function browser() {
+  const stores = new Map(), on = {}, jobs = [], b = { net: () => { throw new TypeError('offline'); }, asked: [] };
+  const abs = x => new URL(typeof x === 'string' ? x : x.url, HOME).href;
+  const real = async x => { b.asked.push(new URL(abs(x)).pathname); const r = await b.net(new URL(abs(x))); if (!r.url) Object.defineProperty(r, 'url', { value: abs(x) }); return r; };
+  const cache = m => ({ match: async x => m.get(abs(x))?.clone(), put: async (x, r) => { m.set(abs(x), new Response(await r.text(), { status: r.status, headers: r.headers })); }, keys: async () => [...m.keys()].map(url => ({ url })), delete: async x => m.delete(abs(x)),
+    addAll: async l => { const got = await Promise.all(l.map(async x => { const r = await real(x); if (!r.ok) throw new TypeError('addAll'); return [abs(x), r]; })); got.forEach(([k, r]) => m.set(k, r)); } });
+  const caches = { open: async n => { if (!stores.has(n)) stores.set(n, new Map()); return cache(stores.get(n)); }, delete: async n => stores.delete(n), keys: async () => [...stores.keys()], match: async x => { for (const m of stores.values()) if (m.has(abs(x))) return m.get(abs(x)).clone(); } };
+  const self = { addEventListener: (k, f) => { on[k] = f; }, skipWaiting() {} };
+  vm.runInNewContext(CODE, { self, caches, clients: { claim: async () => {} }, location: new URL(HOME), fetch: real, Response, URL, Promise, setTimeout: (f, ms) => setTimeout(f, ms / 100), console });
+  const event = more => ({ waitUntil: p => jobs.push(p), ...more });
+  b.go = async (url, { method = 'GET', mode = 'navigate' } = {}) => { let out; on.fetch(event({ request: { url: abs(url), method, mode }, respondWith: p => { out = p; } })); const r = out && await out; await Promise.all(jobs.splice(0)); return r; };
+  b.say = async d => { on.message(event({ data: d })); await Promise.all(jobs.splice(0)); };
+  b.kept = () => [...stores.values()].flatMap(m => [...m.keys()]).map(k => k.slice(HOME.length)).sort();
+  b.stores = stores; b.activate = async () => { on.activate(event({})); await Promise.all(jobs.splice(0)); };
+  return b;
+}
+const app = v => new Response(`<html>app ${v}<script src="/boot.js?v=${v}"></script><script src="/plus.js?v=${v}"></script>`, { headers: { 'X-App': '1', ETag: `"${v}"` } });
+const site = v => u => u.pathname === '/' ? app(v) : u.pathname.endsWith('.js') ? new Response('js ' + v) : new Response('x', { status: 404 });
+const off = () => { throw new TypeError('offline'); };
+
+test('internet hai: taaza page; internet nahin: is device wali copy', async () => {
+  const b = browser(); b.net = site('a1'); assert.match(await (await b.go('/')).text(), /app a1/); assert.deepEqual(b.kept(), ['/', '/boot.js?v=a1', '/plus.js?v=a1']);
+  b.net = off; assert.match(await (await b.go('/')).text(), /app a1/); assert.equal(await (await b.go('/plus.js?v=a1', { mode: 'no-cors' })).text(), 'js a1');
+  b.net = site('b2'); assert.match(await (await b.go('/')).text(), /app b2/, 'naya version foran'); assert.deepEqual(b.kept(), ['/', '/boot.js?v=b2', '/plus.js?v=b2'], 'purana saaf');
+});
+test('login ke baad app khud ko mehfooz karti hai', async () => { const b = browser(); b.net = site('a1'); await b.say('rakho'); assert.equal(b.kept().length, 3); });
+test('server deploy ho raha ho ya internet bohat slow', async () => {
+  const b = browser(); b.net = site('a1'); await b.go('/');
+  for (const code of [502, 503, 504]) { b.net = () => new Response('bad gateway', { status: code }); assert.match(await (await b.go('/')).text(), /app a1/, code); }
+  b.net = async () => { await new Promise(r => setTimeout(r, 400)); return app('b2'); }; assert.match(await (await b.go('/')).text(), /app a1/, 'slow');
+  b.net = () => new Response('masla', { status: 500 }); assert.equal((await b.go('/')).status, 500, 'asli ghalti chhupani nahin');
+});
+test('login page aaye ya logout ho: copy mit jati hai', async () => {
+  const b = browser(); b.net = site('a1'); await b.go('/'); b.net = () => new Response('login'); assert.equal(await (await b.go('/')).text(), 'login'); assert.deepEqual(b.kept(), []);
+  b.net = site('a1'); await b.go('/'); b.net = () => new Response('bye'); await b.go('/logout'); assert.deepEqual(b.kept(), []);
+});
+test('internet nahin aur copy bhi nahin, ya offline logout: saaf paigham', async () => {
+  const b = browser(); b.net = off; assert.match(await (await b.go('/')).text(), /Internet nahin hai/); b.net = site('a1'); await b.go('/'); b.net = off; assert.match(await (await b.go('/logout')).text(), /Internet nahin hai/); assert.equal(b.kept().length, 3, 'offline logout copy nahin mitata');
+});
+test('data, login aur baqi page ko haath nahin', async () => {
+  const b = browser(); b.net = site('a1'); for (const [u, o] of [['/api/data', { mode: 'cors' }], ['/api/data?rev=1&mid=1', { mode: 'cors' }], ['/login', { method: 'POST' }], ['/users', {}], ['/audit', {}], ['/backup.json', {}], ['/qari', {}], ['https://fonts.gstatic.com/a.js?v=1', { mode: 'cors' }]]) assert.equal(await b.go(u, o), undefined, u);
+  b.stores.set('purana-cache', new Map()); await b.activate(); assert.equal(b.stores.has('purana-cache'), false);
+});
