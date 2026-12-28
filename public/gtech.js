@@ -55,7 +55,7 @@ window.guard = (t, o) => {
   const el = (tag, text, cls) => { const e = document.createElement(tag); if (text !== undefined) e.textContent = text; if (cls) e.className = cls; return e; };
   const add = (text, cls = '') => { const d = el('div', text, 'mg-m ' + cls); d.dir = 'auto'; log.append(d); log.scrollTop = log.scrollHeight; return d; };
   const post = async (url, body) => {
-    const r = await fetch(url, { method: 'POST', headers: { 'x-app': '1', 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    const r = await fetch(url, { method: 'POST', headers: { 'x-app': '1', 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal: AbortSignal.timeout(120000) });
     if (r.status === 401) { location.reload(); throw new Error('login'); }
     if (!r.ok) throw new Error('server');
     return r.json();
@@ -148,7 +148,8 @@ window.guard = (t, o) => {
   function show(r) {
     for (const a of r.actions || []) {
       if (a.type === 'go') {
-        if (a.page === 'users' || a.page === 'audit') { if (SRV.me.role === 'principal') location.href = '/' + a.page; }
+        if (a.page === 'audit' && can('staff')) location.href = '/audit';
+        else if (a.page === 'users') location.href = '/users';
         else if (can(a.page)) { go(a.page); box.close(); } else r = { ...r, text: 'آپ کو اس صفحے کی اجازت نہیں ہے۔', say: '' };
       } else if (a.type === 'receipt') { box.close(); showRc(Number(a.id)); }
     }

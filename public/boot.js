@@ -36,15 +36,30 @@
   const store = d => { LS.setItem('madarsa', JSON.stringify(d.db)); LS.setItem('madarsa_auth', JSON.stringify(d.auth)); LS.setItem('madarsa_pay', d.pay); };
   window.SRV = { diff, apply, local, store, get, eq, sig };
   LS.setItem('madarsa_v', '4'); LS.setItem('madarsa_mode', 'demo'); // Firebase band, apna server
-  const x = new XMLHttpRequest(); x.open('GET', '/api/data', false); x.send();
-  if (x.status !== 200) return location.replace('/logout');
-  const { me, data, rev } = JSON.parse(x.responseText);
-  SRV.rev = rev;
-  if (get('srv_user') !== me.id) ['madarsa', 'madarsa_auth', 'madarsa_pay', 'srv_base'].forEach(k => LS.removeItem(k));
-  let base = get('srv_base');
-  if (base && !base.v) base = sig(base);
-  store(base ? apply(data, diff(base, local())) : data);
-  LS.setItem('srv_base', JSON.stringify(sig(data))); LS.setItem('srv_user', me.id);
-  sessionStorage.setItem('ok', '1'); sessionStorage.setItem('me', JSON.stringify(me));
-  SRV.me = me;
+  const KEYS = ['madarsa', 'madarsa_auth', 'madarsa_pay', 'srv_base', 'srv_rev', 'srv_me'], wipe = () => KEYS.forEach(k => LS.removeItem(k));
+  SRV.wipe = wipe;
+  // is device par pehle se poora data hai to server se sirf "kuch badla?" poochte hain
+  const was = get('srv_me'), ready = !!(was && get('srv_user') === was.id && get('srv_base')?.v && LS.getItem('madarsa'));
+  let code = 0;
+  const ask = q => { const x = new XMLHttpRequest(); code = 0; try { x.open('GET', '/api/data' + q, false); x.send(); code = x.status; return code === 200 ? JSON.parse(x.responseText) : null; } catch { return null; } };
+  const twin = (a, b) => a.id === b.id && a.role === b.role && a.cls === b.cls && a.mid === b.mid;
+  let r = ask(ready && LS.getItem('srv_rev') ? `?rev=${encodeURIComponent(LS.getItem('srv_rev'))}&mid=${was.mid}` : '');
+  if (r?.same && !twin(r.me, was)) r = ask('');
+  const enter = (me, rev) => { SRV.me = me; SRV.rev = rev; sessionStorage.setItem('ok', '1'); sessionStorage.setItem('me', JSON.stringify(me)); };
+  if (!r) {
+    if (code >= 400 && code < 500) return location.replace('/logout'); // login khatam
+    if (ready) { SRV.off = true; return enter(was, Number(LS.getItem('srv_rev')) || 0); } // internet ya server nahin: is device wali copy se kaam chalta rahe
+    document.write('<div style="position:fixed;inset:0;z-index:2147483647;display:grid;place-content:center;gap:12px;text-align:center;padding:24px;background:#04382a;color:#fff;font:17px/1.6 system-ui"><b>Internet ya server nahin mil raha</b><span>Khud dobara koshish ho rahi hai...</span></div>');
+    setTimeout(() => location.reload(), 5000); return;
+  }
+  const { me, data, rev } = r;
+  if (!r.same) {
+    if (get('srv_user') !== me.id || (was && was.mid !== me.mid)) wipe(); // doosra banda ya doosra madrasa
+    let base = get('srv_base');
+    if (base && !base.v) base = sig(base);
+    store(base ? apply(data, diff(base, local())) : data);
+    LS.setItem('srv_base', JSON.stringify(sig(data)));
+  }
+  LS.setItem('srv_user', me.id); LS.setItem('srv_me', JSON.stringify(me)); LS.setItem('srv_rev', rev);
+  enter(me, rev);
 })();
