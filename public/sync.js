@@ -1,15 +1,26 @@
 // Database sync + Gmail
 (() => {
-  const set = Storage.prototype.setItem;
-  let timer, busy = false, again = false;
-  const later = () => { clearTimeout(timer); timer = setTimeout(sync, 700); };
+  const set = Storage.prototype.setItem, mid = SRV.me.mid;
+  let timer, busy = false, again = false, poll = null;
+  // page chhorne se pehle "likha hua reh jayega" wala sawal na aaye
+  const leave = to => { window.pxLeave = 1; to ? location.href = to : location.reload(); };
+  const later = () => { clearTimeout(timer); poll?.abort('naya'); timer = setTimeout(sync, 700); }; // naya kaam aaya: purani poochh-gachh cancel
   Storage.prototype.setItem = function (k, v) {
+    if (this === localStorage && k === 'madarsa' && SRV.get('srv_me')?.mid !== mid) return leave(); // doosri tab mein doosra madrasa khul chuka hai
     set.call(this, k, v);
     if (this === localStorage && ['madarsa', 'madarsa_auth', 'madarsa_pay'].includes(k) && !busy) later();
   };
+  addEventListener('storage', e => { if (e.key === 'srv_me' && e.newValue && JSON.parse(e.newValue).mid !== mid) leave(); });
   window.xSync = later;
-  const api = (url, method, body) => fetch(url, { method, credentials: 'same-origin', headers: { 'x-app': '1', 'Content-Type': 'application/json' }, body: body && JSON.stringify(body) });
+  const api = (url, method, body, ctl = new AbortController()) => {
+    const stop = setTimeout(() => ctl.abort('der'), method === 'GET' ? 20000 : 90000); // atki hui request hamesha ke liye na roke
+    return fetch(url, { method, credentials: 'same-origin', signal: ctl.signal, headers: { 'x-app': '1', 'x-mid': String(mid), 'Content-Type': 'application/json' }, body: body && JSON.stringify(body) })
+      .then(async r => { const t = await r.text(); return { ok: r.ok, status: r.status, json: async () => JSON.parse(t) }; }).finally(() => clearTimeout(stop));
+  };
+  SRV.api = api;
   const typing = () => document.querySelector('#app input:focus,#app textarea:focus,#app select:focus');
+  const waiting = () => { const c = SRV.diff(SRV.get('srv_base'), SRV.local()); return Object.values(c.db).reduce((n, x) => n + x.put.length + x.del.length, 0) + ('pay' in c ? 1 : 0) + ('name' in c ? 1 : 0); };
+  SRV.waiting = waiting; // abhi server tak na pahunchne wali tabdeeliyan
 
   async function sync() {
     if (busy) { again = true; return; }
@@ -17,34 +28,45 @@
     try {
       const sent = SRV.local(), changes = SRV.diff(SRV.get('srv_base'), sent);
       const dirty = Object.keys(changes.db).length || 'pay' in changes || 'name' in changes;
-      const res = await (dirty ? api('/api/data', 'POST', { changes }) : api('/api/data?rev=' + SRV.rev, 'GET'));
-      if (res.status === 401) return location.reload();
+      if (!dirty) poll = new AbortController();
+      const res = await (dirty ? api('/api/data', 'POST', { changes }) : api(`/api/data?rev=${SRV.rev}&mid=${mid}`, 'GET', undefined, poll));
+      if (res.status === 401) return leave();
+      if (res.status === 409) { SRV.wipe(); return leave(); }
       if (!res.ok) throw new Error('sync failed');
       const s = await res.json();
-      if (s.me.id !== SRV.me.id || s.me.role !== SRV.me.role || s.me.cls !== SRV.me.cls) return location.reload();
+      if (s.me.id !== SRV.me.id || s.me.role !== SRV.me.role || s.me.cls !== SRV.me.cls || s.me.mid !== mid) return leave();
       SRV.rev = s.rev;
       if (s.same) return status(true);
       const now = SRV.local(), m = SRV.apply(s.data, SRV.diff(sent, now)), changed = !SRV.eq(m.db, now.db);
       if (changed) Object.assign(DB, m.db);
-      SRV.store(m); localStorage.setItem('srv_base', JSON.stringify(SRV.sig(s.data)));
+      SRV.store(m); localStorage.setItem('srv_base', JSON.stringify(SRV.sig(s.data))); localStorage.setItem('srv_rev', s.rev);
       AUTH = m.auth;
       if (changed && !typing()) render();
       if (s.denied) alert('Kuch badlao server ne qabool nahin kiye (ijazat nahin ya data ghalat).');
       status(true);
-    } catch (e) { console.error(e); status(false); }
-    finally { busy = false; if (again) { again = false; later(); } }
+    } catch (e) { if (poll?.signal.aborted && poll.signal.reason === 'naya') again = true; else { console.error(e); status(false); } }
+    finally { busy = false; poll = null; if (again) { again = false; later(); } }
   }
-  function status(on) { if (CONN !== on) { CONN = on; if (!typing()) render(); } }
+  function status(on) { if (CONN !== on) { CONN = on; window.pxNet?.(on); if (!typing()) render(); } }
   setInterval(sync, 20000); addEventListener('online', later); sync();
   // login, password aur users ab server sambhalta hai
   logout = async () => {
     await sync();
-    const c = SRV.diff(SRV.get('srv_base'), SRV.local());
-    if (Object.keys(c.db).length && !confirm('Kuch data server par save nahin hua. Phir bhi logout?')) return;
-    location.href = '/logout';
+    if (!CONN) return A('Internet nahin hai. Logout internet aane par hoga. Aap ka kaam is device par mehfooz hai.');
+    if (waiting() && !confirm('Kuch data server par save nahin hua. Phir bhi logout?')) return;
+    leave('/logout');
   };
-  chPw = addU = rstU = () => { location.href = '/users'; };
-  forgot = () => { location.href = '/logout'; };
+  // doosra madrasa kholna: pehle is madrase ka kaam server tak pahunchna zaroori
+  SRV.open = async id => {
+    await sync();
+    if (!CONN || waiting()) return alert('Pehle internet check karein: is madrase ka kuch kaam abhi server tak nahin pahuncha.');
+    const r = await api('/api/madaris/open', 'POST', { id });
+    if (!r.ok) return alert((await r.json()).error || 'Madrasa nahin khula.');
+    SRV.wipe(); leave('/');
+  };
+  chPw = chPin = () => leave('/users');
+  addU = rstU = () => go('staff');
+  forgot = () => leave('/logout');
 
   // Gmail
   const btn = document.createElement('button');

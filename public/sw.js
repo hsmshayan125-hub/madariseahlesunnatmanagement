@@ -1,0 +1,34 @@
+// Offline mode: app ka page aur us ki scripts is device par rehti hain. Data (/api/) yahan kabhi nahin rakha jata.
+const C = 'madarsa-app-1', APP = '/';
+const kept = () => caches.match(APP, { ignoreVary: true });
+const OFF = `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Internet nahin</title><body style="margin:0;min-height:100vh;display:grid;place-content:center;gap:14px;text-align:center;padding:24px;background:#04382a;color:#fff;font:17px/1.6 system-ui"><b>Internet nahin hai</b><span>Internet aate hi dobara koshish karein.</span><a href="/" style="color:#ffd76a">Dobara kholein</a>`;
+const page = t => new Response(t, { headers: { 'Content-Type': 'text/html; charset=utf-8' } });
+
+async function keep(res) { // sirf asli app ka page (login page nahin)
+  const c = await caches.open(C), old = await c.match(APP, { ignoreVary: true });
+  if (old && old.headers.get('etag') === res.headers.get('etag')) return;
+  await c.put(APP, res.clone());
+  const want = [...(await res.text()).matchAll(/src="(\/\w+\.js\?v=\w+)"/g)].map(m => m[1]);
+  for (const r of await c.keys()) { const u = new URL(r.url); if (u.search && !want.includes(u.pathname + u.search)) await c.delete(r); }
+  await c.addAll(want);
+}
+self.addEventListener('install', () => self.skipWaiting());
+self.addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(n => n !== C).map(n => caches.delete(n)))).then(() => clients.claim())));
+self.addEventListener('message', e => { if (e.data === 'rakho') e.waitUntil(fetch(APP, { credentials: 'same-origin' }).then(r => r.ok && r.headers.get('x-app') ? keep(r) : null).catch(() => {})); });
+
+self.addEventListener('fetch', e => {
+  const u = new URL(e.request.url);
+  if (e.request.method !== 'GET' || u.origin !== location.origin) return;
+  if (e.request.mode === 'navigate' && (u.pathname === APP || u.pathname === '/logout')) e.respondWith((async () => {
+    const net = fetch(e.request);
+    try {
+      // server jawab na de (deploy ho raha ho ya internet bohat slow ho) to 8 second baad is device wali copy
+      const r = await Promise.race([net, new Promise(ok => setTimeout(ok, 8000))]).then(async r => r || (u.pathname === APP && await kept()) || net);
+      if (u.pathname === '/logout') { if (r.ok) await caches.delete(C); return r; }
+      if (r.status >= 502 && r.status <= 504) return (await kept()) || r;
+      if (r.ok && r.headers.get('x-app')) { if (r.url) e.waitUntil(keep(r.clone()).catch(() => {})); } else if (r.ok) await caches.delete(C); // login page aaya: is device ki copy hatao
+      return r;
+    } catch { return (u.pathname === APP && await kept()) || page(OFF); }
+  })());
+  else if (u.search.startsWith('?v=') && u.pathname.endsWith('.js')) e.respondWith(caches.match(e.request, { ignoreVary: true }).then(r => r || fetch(e.request)));
+});

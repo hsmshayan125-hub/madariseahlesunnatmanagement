@@ -17,11 +17,22 @@
 4. ZAROORI: Disks mein disk add karein (mount path /var/data) aur DATA_DIR=/var/data rakhein.
    Warna har deploy par data mit jayega.
 
-## Users aur permissions (Stage 0)
-- Pehla account `admin` hai (password: purana server password ya APP_PASSWORD).
-- Baqi users `/users` par banayein. App ke andar wale PIN ab login ke liye nahin chalte.
-- Mohtamim: sab. Nazim: daakhla, staff, hisaab. Ustad: sirf apni class ki hazri, sabaq aur results.
+## Ohday (upar se neeche)
+| Ohda | Kya kar sakta hai |
+|---|---|
+| Admin Director | Tamam madaris, tamam users. Sab se bara. Pehla account `admin` yehi hai. |
+| Admin | Tamam madaris dekhna, naya madrasa add karna, Mohtamim aur neeche walon ke account |
+| Mohtamim | Ek madrasa (ya "All madaris": sab dekh sakta hai, add nahin kar sakta) aur us ke users |
+| Nazim / Principal | Apne madrase ka sab kuch |
+| Naib Nazim / Vice Principal | Taleem, haziri, daakhle. Paison ka hisaab nahin |
+| Qari / Ustad | Sirf apni class |
+| Accounts Manager | Accounts Portal: likhna, badalna, mitana |
+| Accounts | Accounts Portal: sirf naya indraj |
 
+Ijazat ek hi jagah likhi hai: `access.js`. Users app ke andar **Users & Roles** mein bante hain.
+
+## Kai madaris
+**Madaris** page par ek ek kar ke, ya ek saath kai (har line par `Naam, Ilaqa`) add karein. Har madrase ka data alag table mein rehta hai (`store`, `store_2`, ...).
 ## Gtech AI (likh kar ya bol kar)
 App mein ✦ button, phir 🎤. `.env` mein (Render par Environment mein):
 
@@ -36,17 +47,20 @@ App mein ✦ button, phir 🎤. `.env` mein (Render par Environment mein):
 - Awaz: ElevenLabs key na ho to browser ki muft Urdu awaz bolti hai. Computer par Microsoft Edge mein kholein; Chrome (computer) mein Urdu awaz nahin hoti.
 - Likhne wala har kaam "Haan" ke baad hi save hota hai.
 - Qarz, peshgi aur bank ka hisaab sirf Gtech AI se nazar aata hai.
-- 1000 jumlon ka muft test (bina key): `npm test` (report: tests/test-report.txt)
+- 1000 jumlon ka muft test (bina key): GitHub par khud chalta hai (`.github/workflows/check.yml`)
 - Asli AI par jumlay test karne ke liye: `node test-ai.js 20` (report: test-report.txt). Is par AI ka kharch lagta hai.
 
 ## Audit log
-`/audit` (sirf Mohtamim): kis ne, kab, kya badla.
+`/audit` (Mohtamim aur us se upar): kis ne, kab, kya badla.
 
 ## Backup aur restore
-- Roz ka backup `data/backups/` mein (aakhri 14).
-- `/users` page par Mohtamim kisi bhi backup se, ya download ki hui .json file se restore kar sakta hai.
-  Restore se pehle ki haalat bhi mehfooz hoti hai. Restore sirf data badalta hai, users aur passwords nahin.
+- Roz ka backup `data/backups/` mein (aakhri 14). Settings > Version history mein aakhri 30 save, har ek wapas aa sakta hai.
+- `/users` page par kisi bhi backup se, ya download ki hui .json file se restore ho sakta hai. Restore se pehle ki haalat bhi mehfooz hoti hai. Restore sirf khule hue madrase ka data badalta hai, users aur passwords nahin.
 - Ye folder usi disk par hai: hafte mein ek copy (`/backup.json` ya Gmail) bahar bhi rakhein.
 
+## Bharosa: hadaf
+- Kam az kam 99.5% requests theek (Settings > Version history mein asal ginti).
+- Server achanak band ho to: save shuda kuch zaya nahin (RPO 0), chand second mein wapas. Disk hi kharab ho jaye to: aakhri bahar wali copy tak (RPO = us copy ki tareekh), naya server lagane mein taqreeban aadha ghanta (RTO).
+- Har upload par GitHub Actions (`.github/workflows/check.yml`) khud jaanchta hai: ohday aur ijazat, madaris ka alag rehna, server ko achanak band karna, backup wapas lana, 1000 jumle AI ke, aur code ya purani history mein koi password to nahin.
 ## Password bhool jayein
 `.env` (ya Render) mein `APP_PASSWORD=naya` aur `ADMIN_RESET=1` rakh kar ek dafa chalayein, phir `ADMIN_RESET` hata dein.
