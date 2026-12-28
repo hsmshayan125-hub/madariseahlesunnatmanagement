@@ -19,6 +19,8 @@ ${H} .px-h{display:none!important}
 .px-b[disabled]{opacity:.45;cursor:not-allowed}
 .px-why{display:block;margin:6px 2px 10px;font-size:13px;line-height:1.5;color:var(--warn)}
 ${H} body .b[disabled]{opacity:.45!important;cursor:not-allowed!important;transform:none!important}
+${H} body #gh .cal,${H} body #gh .cal *{text-shadow:none!important}${H} body .chip[style*="0.35"]{opacity:.82!important}
+${H} body .qa .ibx:not(#gh *) .ic{color:var(--at)!important;stroke:var(--at)!important}
 .px-list{display:grid;gap:12px;margin-top:14px}
 .px-m{display:grid;gap:10px}.px-m h3{margin:0;font-size:17px;line-height:1.35}.px-m small{color:var(--fg2)}
 .px-m .px-st{display:grid;grid-template-columns:repeat(auto-fit,minmax(98px,1fr));gap:8px}.px-m .px-st span{display:block;padding:8px 10px;border-radius:11px;background:var(--soft);font-size:12.5px;color:var(--fg2)}.px-m .px-st b{display:block;font-size:17px;font-weight:600;color:var(--fg);white-space:nowrap}
@@ -35,6 +37,7 @@ ${H} body #gh.px-own>*{order:0!important}@media(min-width:1024px){${H} body .das
 .px-tb{position:absolute;top:-14px;inset-inline-end:10px;z-index:6;display:flex;gap:6px}.px-tb button{width:44px;height:40px;border-radius:11px;border:1px solid var(--line2);background:var(--pop);color:var(--fg);font-size:16px;cursor:pointer}.px-tb button[disabled]{opacity:.35}
 ${H} body #gh .px-top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
 @media(max-width:700px){${H} body #gh .px-top{flex-wrap:wrap}${H} body #gh .px-top>h1,${H} body #gh .px-top>h2{flex:1 1 100%}${H} body #gh>.px-mad{order:-1}}
+@media(max-width:699px){${H} body header.top.hm .bkb{display:none!important}}
 #px{width:min(94vw,520px);max-height:84vh;padding:0;border:0;border-radius:20px;background:var(--pop);color:var(--fg);box-shadow:var(--shadow)}
 #px[open]{display:flex;flex-direction:column}#px::backdrop{background:rgba(3,6,18,.55);backdrop-filter:blur(7px)}
 #px header{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:14px 18px;border-bottom:1px solid var(--line)}#px header b{font-size:17px}
@@ -119,14 +122,14 @@ ${d.list.length > 6 ? `<input id="px-find" type="search" placeholder="${L('Searc
 
   // ---------- Users & Roles ----------
   const ORDER = ['director', 'admin', 'principal', 'nazim', 'naib', 'teacher'], MONEY = ['accmanager', 'accounts'];
-  const DOES = { director: L('All madaris, all users', 'تمام مدارس، تمام صارفین'), admin: L('All madaris, adds madaris and users', 'تمام مدارس، مدرسہ اور صارف شامل کرنا'), principal: L('One madrasa or all, its users', 'ایک یا تمام مدارس، ان کے صارفین'), nazim: L('Everything in own madrasa', 'اپنے مدرسے کا سب کچھ'), naib: L('Studies, attendance, admissions', 'تعلیم، حاضری، داخلے'), teacher: L('Own class only', 'صرف اپنی کلاس'), accmanager: L('Accounts: add, change, remove', 'حساب: لکھنا، بدلنا، مٹانا'), accounts: L('Accounts: add only', 'حساب: صرف نیا اندراج') };
+  const DOES = () => ({ director: L('All madaris, all users', 'تمام مدارس، تمام صارفین'), admin: L('All madaris, adds madaris and users', 'تمام مدارس، مدرسہ اور صارف شامل کرنا'), principal: L('One madrasa or all, its users', 'ایک یا تمام مدارس، ان کے صارفین'), nazim: L('Everything in own madrasa', 'اپنے مدرسے کا سب کچھ'), naib: L('Studies, attendance, admissions', 'تعلیم، حاضری، داخلے'), teacher: L('Own class only', 'صرف اپنی کلاس'), accmanager: L('Accounts: add, change, remove', 'حساب: لکھنا، بدلنا، مٹانا'), accounts: L('Accounts: add only', 'حساب: صرف نیا اندراج') });
   R.staff = () => {
     const d = need('users', URLS.users); if (!d) return skel(5); if (d.fail) return failed('users');
     const mname = id => id ? d.madaris.find(m => m.id === id)?.name || '' : L('All madaris', 'تمام مدارس'), ed = S.ued && d.list.find(u => u.id === S.ued);
     const role = V.f_urole || ed?.role || (d.roles.includes('teacher') ? 'teacher' : d.roles[0]), all = role === 'director' || role === 'admin';
     let mid = Number(V.f_umid ?? ed?.mid ?? me.mid); if (!mid && role !== 'principal' && !all) { mid = me.mid; V.f_umid = String(mid); }
     const opt = (v, t, s) => `<option value="${esc(v)}"${s ? ' selected' : ''}>${esc(t)}</option>`, cls = d.madaris.find(m => m.id === mid)?.classes || [];
-    const form = `<label>${L('Username', 'یوزر نیم')}<input id="f_uname" maxlength="60" autocomplete="off" autocapitalize="none" ${ed ? `value="${esc(ed.name)}" readonly` : ''}></label><label>${L('Designation', 'عہدہ')}<select id="f_urole" onchange="render()">${d.roles.map(r => opt(r, roleName(r) + ' – ' + DOES[r], r === role)).join('')}</select></label>${all || !me.all ? '' : `<label>${L('Madrasa', 'مدرسہ')}<select id="f_umid" onchange="delete V.f_ucls;render()">${role === 'principal' ? opt(0, L('All madaris', 'تمام مدارس'), mid === 0) : ''}${d.madaris.map(m => opt(m.id, m.name, m.id === mid)).join('')}</select></label>`}${role === 'teacher' ? (cls.length ? `<label>${L('Class', 'کلاس')}<select id="f_ucls">${cls.map(c => opt(c, c, c === (V.f_ucls || ed?.cls))).join('')}</select></label>` : `<p class="px-why">${L('This madrasa has no classes yet. Add a class first.', 'اس مدرسے میں ابھی کلاس نہیں ہے۔ پہلے کلاس بنائیں۔')}</p>`) : ''}<label>${ed ? L('New password (leave empty to keep)', 'نیا پاس ورڈ (خالی چھوڑیں تو پرانا رہے گا)') : L('Password (at least 8 letters)', 'پاس ورڈ (کم از کم 8 حروف)')}<input id="f_upass" type="password" autocomplete="new-password"></label>${btn(ed ? L('Save changes', 'محفوظ کریں') : L('Add user', 'صارف شامل کریں'), 'pxUser()')}`;
+    const form = `<label>${L('Username', 'یوزر نیم')}<input id="f_uname" maxlength="60" autocomplete="off" autocapitalize="none" ${ed ? `value="${esc(ed.name)}" readonly` : ''}></label><label>${L('Designation', 'عہدہ')}<select id="f_urole" onchange="render()">${d.roles.map(r => opt(r, roleName(r) + ' – ' + DOES()[r], r === role)).join('')}</select></label>${all || !me.all ? '' : `<label>${L('Madrasa', 'مدرسہ')}<select id="f_umid" onchange="delete V.f_ucls;render()">${role === 'principal' ? opt(0, L('All madaris', 'تمام مدارس'), mid === 0) : ''}${d.madaris.map(m => opt(m.id, m.name, m.id === mid)).join('')}</select></label>`}${role === 'teacher' ? (cls.length ? `<label>${L('Class', 'کلاس')}<select id="f_ucls">${cls.map(c => opt(c, c, c === (V.f_ucls || ed?.cls))).join('')}</select></label>` : `<p class="px-why">${L('This madrasa has no classes yet. Add a class first.', 'اس مدرسے میں ابھی کلاس نہیں ہے۔ پہلے کلاس بنائیں۔')}</p>`) : ''}<label>${ed ? L('New password (leave empty to keep)', 'نیا پاس ورڈ (خالی چھوڑیں تو پرانا رہے گا)') : L('Password (at least 8 letters)', 'پاس ورڈ (کم از کم 8 حروف)')}<input id="f_upass" type="password" autocomplete="new-password"></label>${btn(ed ? L('Save changes', 'محفوظ کریں') : L('Add user', 'صارف شامل کریں'), 'pxUser()')}`;
     if (ed) return form + btn(L('Cancel', 'واپس'), 'pxForm(()=>S.ued=0)', 'gr');
     const group = r => { const l = d.list.filter(u => u.role === r); return `<div class="px-g">${esc(roleName(r))} <small>(${l.length})</small></div>${l.map(u => `<div class="px-p"><div><b>${esc(u.name)}</b><small>${esc([mname(u.mid), u.cls].filter(Boolean).join(' • '))}${u.id === me.id ? ' • ' + L('you', 'آپ') : ''}</small></div>${u.can ? `<div class="px-row"><button class="px-b" onclick="pxForm(()=>S.ued=${u.id})">${L('Edit', 'تبدیلی')}</button><button class="px-b bad" onclick="pxUserDel(${u.id})">${L('Remove', 'ہٹائیں')}</button></div>` : ''}</div>`).join('') || `<div class="px-none">${L('No one yet', 'ابھی کوئی نہیں')}</div>`}`; };
     return `<details class="card"${S.uadd ? ' open' : ''}><summary><b>+ ${L('Add user', 'نیا صارف')}</b></summary><br>${form}</details><div class="card"><h3>${L('Administration', 'انتظامیہ')}</h3>${ORDER.filter(r => d.list.some(u => u.role === r) || d.roles.includes(r)).map(group).join('')}</div><div class="card"><h3>${L('Accounts Portal', 'اکاؤنٹس پورٹل')}</h3>${MONEY.map(group).join('')}</div><button class="px-b" onclick="location.href='/users'">${L('My password, backup, audit log', 'میرا پاس ورڈ، بیک اپ، ریکارڈ')}</button>`;
@@ -301,12 +304,27 @@ ${d.list.length > 6 ? `<input id="px-find" type="search" placeholder="${L('Searc
   window.pxNet = on => { if (on) for (const k in data) if (data[k].fail) delete data[k]; if (!on) { lost = true; A(L('No internet. Keep working, everything is saved on this device.', 'انٹرنیٹ نہیں ہے۔ کام جاری رکھیں، سب اس ڈیوائس پر محفوظ ہے۔')); } else if (lost) { lost = false; A(L('Internet is back. Everything is saved ✔', 'انٹرنیٹ آ گیا۔ سب محفوظ ہو گیا ✔')); } };
   if ('serviceWorker' in navigator && isSecureContext) navigator.serviceWorker.register('/sw.js').then(() => navigator.serviceWorker.ready).then(r => setTimeout(() => r.active?.postMessage('rakho'), 6000)).catch(() => {});
 
+  // ---------- Urdu: pehle poora jumla, phir lafz ----------
+  const FULL = Object.assign(Object.create(null), UR, {
+    'Assalamu Alaikum': 'السلام علیکم', Administration: 'انتظامیہ',Madaris: UT.madaris, 'Users & Roles': UT.staff, 'Accounts Portal': UT.portal, 'Absent Alerts': 'غیر حاضری الرٹ', 'Absent today': 'آج غیر حاضر', 'Education Today': 'آج تعلیم', 'A Better Tomorrow': 'بہتر کل', 'Madarsa ›': 'مدرسہ ›',
+    'Edit Record': 'ریکارڈ میں تبدیلی', 'No absentees marked today': 'آج کوئی غیر حاضر نہیں', 'Not found': 'نہیں ملا', 'Monthly Fee (Rs)': 'ماہانہ فیس (روپے)', 'Fee Status (This Month)': 'فیس کی حالت (اس ماہ)', 'Payment details (JazzCash / Easypaisa / Bank)': 'ادائیگی کی تفصیل (جاز کیش / ایزی پیسہ / بینک)', 'e.g. Easypaisa 03XX-XXXXXXX': 'مثلاً ایزی پیسہ 03XX-XXXXXXX',
+    Sabaq: 'سبق', Sabqi: 'سبقی', 'Manzil (Para / Surah / Line)': 'منزل (پارہ / سورۃ / سطر)', Holiday: 'چھٹی', Exam: 'امتحان', Meeting: 'اجلاس', 'Students List': 'طلباء کی فہرست', 'Financial Statement': 'مالی گوشوارہ',
+    ...Object.fromEntries(Object.keys(RU).filter(r => ROLE[r] && r !== 'accounts').map(r => [ROLE[r], RU[r]])), 'Ustad / Qari Sahab': 'استاد / قاری صاحب', 'Nazim / Accountant': 'ناظم / اکاؤنٹنٹ', 'Mohtamim / Principal': 'مہتمم / پرنسپل',
+    'New PIN': 'نیا پن', 'Update PIN': 'پن تبدیل کریں', 'PIN updated': 'پن تبدیل ہو گیا', 'Wrong PIN': 'غلط پن', 'PIN must be at least 3 characters': 'پن کم از کم 3 حروف کا ہو', 'To reset a PIN: type the new PIN above, then tap PIN next to the user.': 'پن بدلنے کے لیے اوپر نیا پن لکھیں، پھر صارف کے ساتھ والا PIN دبائیں۔',
+    'Enter your name': 'اپنا نام لکھیں', 'Enter class': 'کلاس لکھیں', 'Enter exam name': 'امتحان کا نام لکھیں', 'Enter title and message': 'عنوان اور پیغام لکھیں', 'Result saved ✔': 'نتیجہ محفوظ ہو گیا ✔', 'Allow popups': 'پاپ اپ کی اجازت دیں', 'Could not connect. Check internet': 'رابطہ نہیں ہو سکا۔ انٹرنیٹ دیکھیں' });
+  const WORDS = { Hifz: 'حفظ', Nazra: 'ناظرہ', Qaida: 'قاعدہ', 'S/O': 'ولد', students: 'طلباء', Zakat: 'زکوٰۃ', Sadaqah: 'صدقہ', 'General Chanda': 'عمومی چندہ', Rashan: 'راشن', Electricity: 'بجلی', '• Free': '• مفت' };
+  const tr0 = tr, WR = new RegExp(`(?<![A-Za-z])(${Object.keys(WORDS).join('|')})(?![A-Za-z])`, 'g');
+  tr = s => { if (lang !== 'ur') return tr0(s); const k = String(s).trim(), full = FULL[k]; return full ? s.replace(k, () => full) : tr0(String(s)).replace(WR, m => WORDS[m]); };
+  // Urdu mein option ka likha hua lafz badal jata hai: is liye asal lafz value mein rehta hai, warna Urdu lafz save ho jata tha
+  const BEH = Object.fromEntries(BH.map(b => [UR[b], b])), cattend0 = R.cattend;
+  R.cattend = () => { const t = iso(); DB.prog.forEach(p => { if (p.date === t && BEH[p.beh]) V['f_bh_' + p.sid] ??= BEH[p.beh]; }); return cattend0(); };
+  for (const k in R) { const page = R[k]; R[k] = (...a) => String(page(...a)).replace(/<option(?![^>]*\svalue=)([^>]*)>([^<]*)</g, (m, a1, t) => `<option${a1} value="${t.trim()}">${t}<`); }
+
   // ---------- har render ke baad ----------
   const render0 = render;
   render = function () {
     render0();
     if (S.r === 'login') return;
-    if (lang === 'ur') { for (const k in UT) $a(`.shell [onclick="go('${k}')"], .bn [onclick="go('${k}')"]`).forEach(b => { const n = [...b.childNodes].findLast(x => x.nodeType === 3 && x.nodeValue.trim()) || $q('span:not(.ibx)', b); if (n) n.textContent = UT[k]; }); if (UT[S.r]) { const h = $q('.tt h1'); if (h) h.textContent = UT[S.r]; } }
     if (me.role === 'accounts') $a('#app [onclick^="del("]').forEach(b => b.remove()); // Accounts sirf naya likhta hai
     const s = $('srch'); if (s && S.r === 'students' && s.value !== S.q && document.activeElement !== s) s.value = S.q; // talash ka lafz khane mein nazar aaye
     bell(); trim(); reasons(); if (S.r === 'home') arrange(); else arranging = false;
