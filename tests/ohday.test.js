@@ -82,8 +82,9 @@ test('har ohda, madaris aur users', async t => {
   });
 
   await t.test('users: apne se neeche walon ko hi', async () => {
-    for (const r of ['nazim', 'naib', 'teacher']) assert.equal((await who[r].get('/api/users')).code, 403, r);
-    const names = (await who.accounts.get('/api/users')).json; assert.deepEqual(names.list.map(x => Object.keys(x).join()), ['name,role', 'name,role']); assert.deepEqual(names.list.map(x => x.role).sort(), ['accmanager', 'accounts']);
+    for (const r of ['naib', 'teacher']) assert.equal((await who[r].get('/api/users')).code, 403, r);
+    // Accounts Portal wale: sirf accounts ke logon ke naam aur ohda, aur kuch nahin
+    for (const r of ['nazim', 'accmanager', 'accounts']) { const n = (await who[r].get('/api/users')).json; assert.deepEqual(n.list.map(x => Object.keys(x).join()), ['name,role', 'name,role'], r); assert.deepEqual(n.list.map(x => x.role).sort(), ['accmanager', 'accounts'], r); assert.deepEqual([n.roles, n.madaris], [[], undefined], r); assert.equal((await add(who[r], 'chor', 'teacher', { cls: 'Hifz' })).code, 403, r); assert.equal((await who[r].post('/api/users/delete', { id: 1 })).code, 403, r); }
     assert.deepEqual((await who.principal.get('/api/users')).json.roles, ['nazim', 'naib', 'teacher', 'accmanager', 'accounts']); assert.equal((await who.principal.get('/api/users')).json.list.some(u => u.mid !== 1), false);
     assert.deepEqual((await who.admin.get('/api/users')).json.roles, ['principal', 'nazim', 'naib', 'teacher', 'accmanager', 'accounts']);
     for (const [r, role] of [['nazim', 'teacher'], ['naib', 'teacher'], ['accmanager', 'accounts'], ['principal', 'principal'], ['principal', 'admin'], ['principal', 'director'], ['admin', 'admin'], ['admin', 'director'], ['admin', 'kuch-bhi']]) assert.notEqual((await add(who[r], 'chor', role, { cls: 'Hifz' })).code, 200, `${r} -> ${role}`);
