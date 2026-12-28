@@ -1,0 +1,31 @@
+name: check
+on: [push]
+permissions:
+  contents: read
+concurrency:
+  group: check-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  raaz:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0, persist-credentials: false }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: for f in *.js public/*.js tests/*.js; do node --check "$f" || exit 1; done
+      - run: node tests/raaz.js
+  imtihaan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    strategy:
+      fail-fast: false
+      matrix:
+        kaam: ['node --test --test-reporter=spec tests/ohday.test.js', 'node --test --test-reporter=spec tests/bharosa.test.js', 'cp test-jumlay.js jumlay.txt tests/ && node tests/test-jumlay.js']
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: ${{ matrix.kaam }}
