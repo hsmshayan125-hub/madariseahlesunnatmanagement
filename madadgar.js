@@ -1,8 +1,8 @@
 // Gtech AI ka apna dimagh (AI key ke baghair bhi): Urdu, Roman Urdu aur English samajhta hai, Urdu mein jawab deta hai.
 // Likhne wale kaam sirf "ہاں" ke baad (server lagata hai).
-const { RULES } = require('./access');
+const { RULES, rank } = require('./access');
 const { norm, tokens, amounts, match, eq, light, isU } = require('./zaban');
-const today = () => new Date().toISOString().slice(0, 10); // app bhi yahi tareeqa use karti hai
+const dayAt = (n = 0) => new Date(Date.now() + 18e6 + n * 864e5).toISOString().slice(0, 10), today = () => dayAt(); // Karachi ka din; app bhi yahi tareeqa use karti hai
 const low = v => String(v ?? '').toLowerCase().trim();
 const num = v => Number(v) || 0;
 const rs = n => num(n).toLocaleString('en-US') + ' روپے';
@@ -26,7 +26,7 @@ const headOf = k => HEADS.find(h => h[0] === k);
 const PAGES = { 'ڈیشبورڈ': ['home', 'ڈیش بورڈ'], 'طلبہ': ['students', 'طلبہ'], 'طالب': ['students', 'طلبہ'], 'داخلہ': ['admission', 'داخلہ'], 'اساتذہ': ['teachers', 'اساتذہ'], 'استاد': ['teachers', 'اساتذہ'], 'کلاس': ['classes', 'کلاسز'], 'حاضری': ['cattend', 'حاضری'],
   'فیس': ['fees', 'فیس'], 'اکاؤنٹس': ['accounts', 'اکاؤنٹس'], 'حساب': ['accounts', 'اکاؤنٹس'], 'کھاتہ': ['accounts', 'کھاتہ'], 'رسید': ['accounts', 'رسیدیں'], 'تنخواہ': ['salary', 'تنخواہ'], 'خرچ': ['expenses', 'خرچ'], 'چھٹی': ['leave', 'چھٹی'], 'ہومورک': ['homework', 'ہوم ورک'],
   'رزلٹ': ['results', 'رزلٹ'], 'اعلان': ['notices', 'اعلانات'], 'پروجیکٹ': ['works', 'پروجیکٹ'], 'بیکاپ': ['backup', 'بیک اپ'], 'سیٹنگ': ['backup', 'سیٹنگز'], 'ٹرائلبیلنس': ['trial', 'ٹرائل بیلنس'],
-  'ٹائمٹیبل': ['', 'ٹائم ٹیبل'], 'ہاسٹل': ['', 'ہاسٹل', 'ہاسٹل'], 'مطبخ': ['', 'مطبخ اسٹاک', 'راشن'], 'لائبریری': ['', 'لائبریری', 'لائبریری'], 'بجٹ': ['', 'بجٹ'], 'سرٹیفکیٹ': ['', 'سرٹیفکیٹ'], 'رپورٹ': ['reports', 'رپورٹ'] };
+  'ٹائمٹیبل': ['', 'ٹائم ٹیبل'], 'ہاسٹل': ['', 'ہاسٹل', 'ہاسٹل'], 'مطبخ': ['', 'مطبخ اسٹاک', 'راشن'], 'لائبریری': ['', 'لائبریری', 'لائبریری'], 'بجٹ': ['', 'بجٹ'], 'سرٹیفکیٹ': ['', 'سرٹیفکیٹ'], 'رپورٹ': ['reports', 'رپورٹ'], 'مدارس': ['madaris', 'مدارس'] };
 const SUBJECTS = { 'قرآن': 'Quran', 'اردو': 'Urdu', 'دینیات': 'Deeniyat', 'ریاضی': 'Math', 'انگریزی': 'English', 'حدیث': 'Hadees', 'فقہ': 'Fiqh', 'عربی': 'Arabic' };
 const SUB_UR = Object.fromEntries(Object.entries(SUBJECTS).map(([u, e]) => [e, u]));
 const HELP = [['احمد کی فیس جمع کرو', 'فیس'], ['یوسف صاحب نے زکوٰۃ کے ایک لاکھ دیے', 'آمدن'], ['5 ہزار روپے راشن کا خرچہ لکھو', 'خرچ'], ['احمد آج غیر حاضر ہے', 'حاضری'], ['زید خان کو داخل کرو', 'داخلہ'], ['زکوٰۃ فنڈ میں کتنے پیسے ہیں', 'سوال'], ['سلیم صاحب سے 2500 روپے قرض لیا', 'قرض'], ['رزلٹ کھولو', 'صفحہ']];
@@ -342,7 +342,7 @@ function handle(input, db, me, ses) {
       if (k === 'چھٹی') { see('leaves'); const p2 = db.leaves.filter(r => r.st === 'Pending'); return say(`کل ${db.leaves.length} چھٹیاں درج ہیں، ${p2.length} منظوری کی منتظر ہیں۔`, db.leaves.slice(0, 20).map(r => [r.p, r.from || '', r.st === 'Pending' ? 'زیر التواء' : 'منظور'])); }
       if (k === 'اعلان') { see('notices'); return say(`کل ${db.notices.length} اعلانات ہیں۔`, db.notices.slice(0, 15).map(r => [r.date || '', r.title])); }
       if (k === 'پروجیکٹ') { see('works'); return say(`کل ${db.works.length} پروجیکٹ ہیں۔`, db.works.map(r => [r.t, `${r.p || 0}% مکمل`, rs(r.co)])); }
-      if (k === 'بیکاپ' || k === 'سیٹنگ') return say('بیک اپ روزانہ خود بنتا ہے۔ ڈاؤن لوڈ یا بحالی کے لیے مہتمم صاحب «Users» صفحہ کھولیں۔', null, { actions: me.role === 'principal' ? [{ type: 'go', page: 'users' }] : [] });
+      if (k === 'بیکاپ' || k === 'سیٹنگ') return say('بیک اپ روزانہ خود بنتا ہے۔ ڈاؤن لوڈ یا بحالی کے لیے مہتمم صاحب «Users» صفحہ کھولیں۔', null, { actions: rank(me.role) >= 70 ? [{ type: 'go', page: 'users' }] : [] });
       return ACTS.balance({ period: month, title: 'اس مہینے کی رپورٹ', go });
     },
     // ---- sawal ----
@@ -490,7 +490,7 @@ function handle(input, db, me, ses) {
     delclass() { can('classes'); const c = klass(), n = db.students.filter(r => r.cls === c).length; return propose([{ action: 'delete', table: 'classes', id: c }], `حذف: ${c} کلاس۔${n ? ` ⚠ اس میں ${n} طلبہ ہیں۔` : ''}`); },
     // ---- hazri ----
     att() {
-      const d2 = s.past ? new Date(Date.now() - 864e5).toISOString().slice(0, 10) : date, one = person(['students', 'teachers'], { ask: 'کس کی حاضری لگاؤں؟ نام یا کلاس بتائیے۔' }), list = [one];
+      const d2 = s.past ? dayAt(-1) : date, one = person(['students', 'teachers'], { ask: 'کس کی حاضری لگاؤں؟ نام یا کلاس بتائیے۔' }), list = [one];
       for (const w of s.more || []) { const m = match(db.students, w).hit; if (m.length !== 1) return say(`«${NAME(w)}» کا نام واضح نہیں۔ ان کی حاضری الگ بتائیے۔`); list.push({ r: m[0], t: 'students' }); }
       const todo = list.filter(({ r, t }) => !(t === 'teachers' ? db.tatt.some(z => String(z.tid) === String(r.id) && z.date === d2 && z.status === s.status) : db.satt.some(z => String(z.sid) === String(r.id) && z.date === d2 && z.status === s.status)));
       list.forEach(({ t }) => can(t === 'teachers' ? 'tatt' : 'satt')); if (!todo.length) return say(`${list.map(z => z.r.name).join('، ')}: ${STATUS[s.status]} پہلے سے لگی ہوئی ہے۔`);
@@ -513,7 +513,7 @@ function handle(input, db, me, ses) {
     leave() {
       const { r, t } = person(['students', 'teachers'], { ask: 'کس کی چھٹی لکھوں؟ نام بتائیے۔' });
       if (t === 'students' && s.today && RULES[me.role].write.includes('satt')) { f = { act: 'att', s: { ...s, status: 'Leave', more: [] } }; return handleFrame(); }
-      const day = s.next ? new Date(Date.now() + 864e5).toISOString().slice(0, 10) : date;
+      const day = s.next ? dayAt(1) : date;
       can('leaves'); return propose([{ action: 'add', table: 'leaves', data: { who: t === 'teachers' ? 'Teacher' : 'Student', p: r.name, lt: s.sick ? 'Sick Leave' : 'Casual Leave', from: day, to: day, re: s.sick ? 'بیماری' : '' } }], `${r.name} کی ${s.next ? 'کل' : 'آج'} کی چھٹی${s.sick ? ' (بیماری)' : ''}۔`);
     },
     approve() { can('leaves'); if (!s.name) { const l = db.leaves.filter(z => z.st === 'Pending'); return need('donor', l.length ? 'کس کی چھٹی منظور کروں؟' : 'کوئی چھٹی زیر التواء نہیں ہے۔ کس کی چھٹی لکھنی ہے؟', l.map(z => [z.p, z.from || ''])); } const l = match(db.leaves.filter(z => z.st === 'Pending').map(z => ({ ...z, name: z.p })), s.name).hit; if (!l.length) return say(`${NAME(s.name)} کی کوئی چھٹی منظوری کے انتظار میں نہیں ہے۔`); return propose([{ action: 'update', table: 'leaves', id: String(l[0].id), data: { st: 'Approved' } }], `${l[0].p} کی چھٹی (${l[0].from || date}) منظور۔`); },

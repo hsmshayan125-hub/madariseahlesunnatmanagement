@@ -49,7 +49,7 @@ input{width:100%;padding:13px 14px;border-radius:12px;border:2px solid transpare
 <input name="name" placeholder="Username" autocomplete="username" autocapitalize="none" required value="${setup ? 'admin' : ''}">
 <input name="password" type="password" placeholder="${setup ? 'Naya password (kam az kam 8)' : 'Password'}" autocomplete="${setup ? 'new-password' : 'current-password'}" required>
 <button class="btn"><span>${setup ? 'Admin banayein' : 'Login'}</span></button></form><button type="button" class="link" data-go="start">← Wapas</button></div>
-<div class="panel" id="reg" hidden><p class="note">Naya account Mohtamim sahab banate hain.<br>Un se apna username aur password le kar Login karein.</p><button type="button" class="btn" data-go="login"><span>Login</span></button><button type="button" class="link" data-go="start">← Wapas</button></div>
+<div class="panel" id="reg" hidden><p class="note">Naya account Admin banate hain.<br>Un se apna username aur password le kar Login karein.</p><button type="button" class="btn" data-go="login"><span>Login</span></button><button type="button" class="link" data-go="start">← Wapas</button></div>
 </main>
 <script>document.addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(!b)return;for(const id of ['start','login','reg'])document.getElementById(id).hidden=id!==b.dataset.go;if(b.dataset.go==='login')document.querySelector('[name=name]').focus()})</script></body></html>`;
 };

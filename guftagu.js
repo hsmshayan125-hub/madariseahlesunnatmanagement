@@ -17,7 +17,8 @@ module.exports = ({ load, save, ops, env = {}, audit = () => {} }) => {
     if (row.result) return row.result; // dobara "ہاں": dobara nahin likhta
     if (!yes) { ops.del(row.token); return { text: 'ٹھیک ہے، کچھ محفوظ نہیں کیا۔' }; }
     if (row.exp < Date.now()) return { text: 'وقت گزر گیا۔ حکم دوبارہ دیجیے۔' };
-    const { changes, warns } = row.op, store = load(), b = agent.build(store, me, changes);
+    if (row.op.mid !== me.mid) return { text: 'یہ تجویز دوسرے مدرسے کی تھی۔ حکم دوبارہ دیجیے۔' };
+    const { changes, warns } = row.op, store = load(me), b = agent.build(store, me, changes);
     if (b.error || b.warns.some(w => !warns.includes(w))) return { text: (b.error || b.warns.join(' ')) + ' کچھ محفوظ نہیں ہوا۔' };
     const r = apply(store, me, b.ch), rec = b.saved.find(x => x.table === 'accounts' && x.rec.rec)?.rec;
     const result = { text: r.changed ? 'محفوظ ہو گیا ✔' + (rec ? ' رسید: ' + rec.rec : '') : 'محفوظ نہیں ہوا۔', saved: r.changed, receipt: rec?.id };
@@ -25,11 +26,11 @@ module.exports = ({ load, save, ops, env = {}, audit = () => {} }) => {
     return result;
   }
   function offline(me, ses, said) {
-    const out = madadgar.parse(said, view(load(), me).db, me, ses);
+    const out = madadgar.parse(said, view(load(me), me).db, me, ses);
     if (out.type !== 'confirm') return out;
-    const b = agent.build(load(), me, out.changes);
+    const b = agent.build(load(me), me, out.changes);
     if (b.error) return { type: 'answer', text: b.error };
-    return { type: 'confirm', text: out.text, warn: b.warns.join(' '), token: (ses.pending = ops.put(me, { changes: out.changes, warns: b.warns })) };
+    return { type: 'confirm', text: out.text, warn: b.warns.join(' '), token: (ses.pending = ops.put(me, { changes: out.changes, warns: b.warns, mid: me.mid })) };
   }
   async function ask(me, ses, text) {
     const said = String(text || '').trim().slice(0, 600), short = word(said);
@@ -43,8 +44,8 @@ module.exports = ({ load, save, ops, env = {}, audit = () => {} }) => {
     if (ses.busy) return { type: 'answer', text: 'ایک لمحہ، پچھلی بات پر کام ہو رہا ہے۔' };
     ses.busy = true;
     try {
-      const out = await agent.chat(ses, load(), me, said, env), reply = { type: 'answer', text: out.text || 'ٹھیک ہے۔', actions: out.actions };
-      if (out.changes.length) Object.assign(reply, { type: 'confirm', lines: out.lines, warn: out.warns.join(' '), token: (ses.pending = ops.put(me, { changes: out.changes, warns: out.warns })) });
+      const out = await agent.chat(ses, load(me), me, said, env), reply = { type: 'answer', text: out.text || 'ٹھیک ہے۔', actions: out.actions };
+      if (out.changes.length) Object.assign(reply, { type: 'confirm', lines: out.lines, warn: out.warns.join(' '), token: (ses.pending = ops.put(me, { changes: out.changes, warns: out.warns, mid: me.mid })) });
       audit(me, said); return reply;
     } catch (e) { // key, credit ya internet ka masla: apna dimagh kaam sambhal leta hai
       console.error(e.message); ses.aiOff = Date.now() + 5 * 60e3; ses.draft = null;

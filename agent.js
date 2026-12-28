@@ -1,8 +1,8 @@
 // Gtech AI: AI model function calling se app ke kaam karta hai. Likhne wala kaam sirf "Haan" ke baad (server lagata hai).
-const { view, apply, RULES } = require('./access');
+const { view, apply, RULES, ROLES } = require('./access');
 const { duplicate, today, KHATA, TYPE_UR, STATUS } = require('./madadgar');
 const TABLES = ['students','classes','teachers','tatt','satt','prog','accounts','khata','salaries','expenses','leaves','homework','works','notices','results'];
-const PAGES = ['home','students','admission','teachers','classes','cattend','fees','accounts','salary','expenses','leave','homework','works','results','reports','notices','alerts','backup','users','audit'];
+const PAGES = ['home','students','admission','teachers','classes','cattend','fees','accounts','salary','expenses','leave','homework','works','results','reports','notices','alerts','backup','portal','madaris','staff','audit'];
 const FIELDS = {
   students: 'name father bf age addr phone cls ust free fee date roll', teachers: 'name q c ct s j', tatt: 'tid date status', satt: 'sid cls date status',
   prog: 'sid cls date sabaq sabqi manzil beh', accounts: 'kind type amount desc date sid via', khata: 'type name amount date desc via',
@@ -171,11 +171,11 @@ ${TABLES.map(t => `${t}: ${FIELDS[t]}`).join('\n')}
 accounts: kind Income|Expense; آمدن type: Fees, Zakat, Sadaqah, General Chanda, Fitra, Fidya, Atiya; خرچ type: Rashan, Electricity, Maintenance, Other؛ via: نقد/بینک۔
 khata (قرض، پیشگی، بینک): type qarz_liya, qarz_diya, qarz_wapas_kiya, qarz_wapas_mila, peshgi, peshgi_wapas, bank_jama, bank_nikasi۔
 salaries.name استاد کا نام ہے۔ tatt.tid استاد کی id، satt.sid طالب علم کی id ہے۔ results.subs: [["مضمون", حاصل, کل]]۔
-آج کی تاریخ: ${today()}۔ صارف: ${me.name}، کردار: ${me.role}${me.cls ? '، کلاس: ' + me.cls : ''}۔`;
+آج کی تاریخ: ${today()}۔ مدرسہ: ${me.mname || ''}۔ صارف: ${me.name}، کردار: ${ROLES[me.role].en}${me.cls ? '، کلاس: ' + me.cls : ''}۔`;
 
 // ek jumla process karna. ses: is login ki guftagu
 async function chat(ses, store, me, text, env) {
-  const stamp = today() + me.role + me.cls;
+  const stamp = today() + me.role + me.cls + me.mid;
   if (ses.stamp !== stamp || (ses.msgs?.length || 0) > 40) { ses.stamp = stamp; ses.msgs = []; }
   const start = ses.msgs.length;
   ses.msgs.push({ role: 'user', content: (ses.note ? `(سسٹم: ${ses.note})\n` : '') + text });
