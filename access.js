@@ -4,7 +4,7 @@ const ALL = ['students','teachers','tatt','satt','accounts','salaries','leaves',
 const ROLES = {
   director: { rank: 100, en: 'Admin Director', all: true },
   admin: { rank: 90, en: 'Admin', all: true },
-  principal: { rank: 70, en: 'Mohtamim' },
+  principal: { rank: 70, en: 'Mohtamim (Nazim-e-Ala)', all: true }, // tamam madaris ka zimmedar; madrasa add ya band sirf Admin
   nazim: { rank: 50, en: 'Nazim / Principal' },
   naib: { rank: 40, en: 'Naib Nazim / Vice Principal' },
   teacher: { rank: 10, en: 'Qari / Ustad' },
@@ -133,4 +133,4 @@ function apply(store, me, ch) {
   }
   return { denied, changed: log.length > 0, log };
 }
-module.exports = { view, apply, clean, goodPhoto, RULES, ALL, ROLES, PERM, rank, manages, head };
+module.exports = { view, apply, clean, goodPhoto, RULES, ALL, ROLES, PERM, rank, manages, head, hazriRow };
