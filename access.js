@@ -27,12 +27,12 @@ const SCHOOL = ['notices','results','alerts','edit','home','admission','students
 const ALLP = [...SCHOOL, 'jaiza','shazri','daily','register','events','reports','fees','accounts','salary','expenses','portal','mera'], MONEYP = ['home','portal','accounts','fees','expenses','salary','shazri','events','backup','more','mera'];
 const PERM = {
   director: ['madaris','staff', ...ALLP], admin: ['madaris','staff', ...ALLP], principal: ['madaris','staff', ...ALLP],
-  nazim: ALLP, naib: ALLP, teacher: ['results','alerts','home','students','cattend','daily','shazri','register','events','backup','mera'], accmanager: MONEYP, accounts: MONEYP
+  nazim: ['staff', ...ALLP], naib: ALLP, teacher: ['results','alerts','home','students','cattend','daily','shazri','register','events','backup','mera'], accmanager: MONEYP, accounts: MONEYP
 };
 const rank = role => ROLES[role]?.rank || 0;
 const head = role => rank(role) >= 40; // jo doosron ki hazri dekhta aur lagata hai
-// kaun kis ka account bana, badal ya hata sakta hai. u.mid 0 = tamam madaris wala
-const manages = (me, u) => rank(me.role) >= 70 && (rank(u.role) < rank(me.role) || me.role === 'director') && (me.all || u.mid === me.mid);
+// kaun kis ka account bana, badal ya hata sakta hai: jis ke paas Users ka page hai, sirf apne se neeche wale. Nazim: sirf apne madrase ke. u.mid 0 = tamam madaris wala
+const manages = (me, u) => !!PERM[me.role]?.includes('staff') && (rank(u.role) < rank(me.role) || me.role === 'director') && (me.all || u.mid === me.mid);
 const key = x => x && typeof x === 'object' ? String(x.id) : String(x);
 const safeUser = ({ h, ...u }) => u;
 const myStudents = (db, me) => new Set((db.students || []).filter(s => me.cls && s.cls === me.cls).map(s => String(s.id)));

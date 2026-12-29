@@ -309,7 +309,7 @@ function appPage() {
     h = h.replace("if(ME&&ME.role!='teacher')logout();", ''); // /qari link: role ab server ke login se tay hota hai
     // ohday aur un ke page: ek hi jagah (access.js) se
     for (const [rx, b] of [[/const ROLE=\{[^;]*\};/, `const ROLE=${JSON.stringify(Object.fromEntries(Object.entries(ROLES).map(([k, r]) => [k, r.en])))};`], [/const PERM=\{[^;]*\};/, `const PERM=${JSON.stringify(PERM)};`],
-      [/pr=ME&&ME\.role=='principal',nz=ME&&ME\.role=='nazim'/, "pr=ME&&can('staff'),nz=ME&&can('accounts')"], [/location\.href='\/users'/, "go('staff')"]]) {
+      [/pr=ME&&ME\.role=='principal',nz=ME&&ME\.role=='nazim'/, `pr=ME&&${JSON.stringify(Object.keys(ROLES).filter(r => rank(r) >= 70))}.includes(ME.role),nz=ME&&can('accounts')`], [/location\.href='\/users'/, "go('staff')"]]) {
       if (!rx.test(h)) throw new Error('index.html badal gayi hai');
       h = h.replace(rx, () => b);
     }
@@ -542,12 +542,12 @@ const server = http.createServer(async (req, res) => {
     if (url === '/api/users' || url === '/api/users/delete') {
       if (req.method === 'GET') { // aik madrase ke log (Admin: kisi bhi madrase ke, aur tamam madaris walay alag)
         const q = new URLSearchParams(req.url.split('?')[1]), mid = me.all && madrasa(q.get('mid'))?.id || me.mid, all = db.prepare("SELECT id, name, login, role, cls, mid, totp<>'' two, must, seen FROM accounts WHERE mid=? OR (mid=0 AND ?) ORDER BY name").all(mid, me.all ? 1 : 0);
-        if (rank(me.role) >= 70) return json({ mid, mname: madrasa(mid).name, classes: K.load(mid).db.classes || [], roles: Object.keys(ROLES).filter(r => manages(me, { role: r, mid: ROLES[r].all ? 0 : me.mid })),
+        if (PERM[me.role].includes('staff')) return json({ mid, mname: madrasa(mid).name, classes: K.load(mid).db.classes || [], roles: Object.keys(ROLES).filter(r => manages(me, { role: r, mid: ROLES[r].all ? 0 : me.mid })),
           list: all.filter(u => rank(me.role) >= 90 || rank(u.role) <= rank(me.role)).map(u => ({ ...u, two: !!u.two, must: !!u.must, can: u.id !== me.id && manages(me, u) })) }); // Mohtamim ko Admin ke account nahin dikhte
         if (!PERM[me.role].includes('portal')) return send(res, 403, { error: 'Ijazat nahin' });
         return json({ list: all.filter(u => ROLES[u.role].side && u.mid === me.mid).map(({ name, role }) => ({ name, role })), roles: [] });
       }
-      if (rank(me.role) < 70 || req.method !== 'POST' || !mine) return send(res, 403, { error: 'Ijazat nahin' });
+      if (!PERM[me.role].includes('staff') || req.method !== 'POST' || !mine) return send(res, 403, { error: 'Ijazat nahin' });
       const b = JSON.parse(await read(req, 8000)), bad = error => send(res, 400, { error });
       if (url === '/api/users/delete') {
         const u = byId(b.id);
