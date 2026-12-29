@@ -15,7 +15,7 @@ test('password ke usool aur mobile ka code', () => {
   for (const [l, ok] of [['a@b.pk', true], ['qari.salman', true], ['a@b', false], ['<b>@x.pk', false], ['a b@c.pk', false], ['x', false]]) assert.equal(P.goodLogin(l), ok, l);
 });
 
-test('koi madrasa doosre ka data na dekhe, na badle', async t => {
+test('koi madrasa doosre ka data na dekhe, na badle (Mohtamim: jaiza dekh sakta hai, badal nahin sakta)', async t => {
   const dir = folder(), boss = pass(), mark = 'RAAZ-DOOSRE-KA'; oldDatabase(dir, [['admin', 'principal', '', boss]]); const s = await start(dir); t.after(() => s.kill());
   const top = client(s); await top.login('admin', boss); const pw = pass(), tmp = pass();
   const two = (await top.post('/api/madaris', { name: mark + ' madrasa', area: 'Lahore', city: 'Lahore', log: [{ role: 'principal', name: mark + ' Mohtamim', login: 'mohtamim@doosra.pk', password: tmp }] })).json; assert.equal(two.id, 2);
@@ -26,9 +26,10 @@ test('koi madrasa doosre ka data na dekhe, na badle', async t => {
   for (const role in who) { assert.equal((await top.post('/api/users', { name: 'Ek ' + role, login: role + '@pehla.pk', role, password: tmp, mid: 1, ...who[role] })).code, 200, role); const c = client(s); assert.equal(await c.first(role + '@pehla.pk', tmp, pw), 303, role); who[role] = c; }
   const before = JSON.stringify((await (await top.open(2), top.data())).data); await top.open(1);
   for (const role in who) await t.test(role, async () => {
-    const c = who[role];
-    for (const u of ['/api/data', '/api/data?mid=2&rev=1', '/api/jaiza', '/api/jaiza?id=2', '/api/register', '/api/register?id=2', '/api/users', '/api/users?mid=2', '/api/madaris', '/api/madaris?q=' + mark, '/api/mera', '/api/versions', '/api/sehat', '/backup.json', '/audit', '/users', photo]) { const r = await c.get(u); assert.equal(r.text.includes(mark) || r.text.includes('77777'), false, `${role} ${u}`); }
-    assert.equal((await c.get('/api/jaiza?id=2')).code, 403); assert.equal((await c.get('/api/register?id=2')).code, 403); assert.equal((await c.get(photo)).code, 404, 'tasveer'); assert.equal(await c.open(2), 403); assert.equal((await c.get('/api/madaris')).code, 403);
+    const c = who[role], see = role === 'principal', okay = u => see && (u.startsWith('/api/madaris') || u === '/api/jaiza?id=2');
+    for (const u of ['/api/data', '/api/data?mid=2&rev=1', '/api/jaiza', '/api/jaiza?id=2', '/api/register', '/api/register?id=2', '/api/users', '/api/users?mid=2', '/api/madaris', '/api/madaris?q=' + mark, '/api/mera', '/api/versions', '/api/sehat', '/backup.json', '/audit', '/users', photo]) { const r = await c.get(u); assert.equal(r.text.includes(mark) || r.text.includes('77777'), okay(u), `${role} ${u}`); }
+    assert.equal((await c.get('/api/jaiza?id=2')).code, see ? 200 : 403); assert.equal((await c.get('/api/register?id=2')).code, 403); assert.equal((await c.get(photo)).code, 404, 'tasveer'); assert.equal(await c.open(2), see ? 404 : 403); assert.equal((await c.get('/api/madaris')).code, see ? 200 : 403);
+    if (see) { const l = (await c.get('/api/madaris')).json; assert.deepEqual([l.boss, l.sum.n, l.list.map(m => m.open)], [false, 2, [true, false]]); assert.equal((await c.get('/api/jaiza?id=2')).json.open, false); assert.equal((await c.get('/api/jaiza?id=2')).text.includes(photo), false); for (const b of [{ name: 'Naya' }, { id: 2, name: 'Badla' }, { names: ['Ek Aur'] }]) assert.equal((await c.post('/api/madaris', b)).code, 403); assert.equal((await c.post('/api/madaris/state', { id: 2, active: false })).code, 403); }
     c.mid = 2; assert.equal((await c.post('/api/data', { changes: { db: { students: { del: ['1'] } } } })).code, 409); c.mid = 1;
     await c.post('/api/data', { changes: { db: { satt: { put: [{ id: 5, sid: 1, cls: 'Hifz', date: DAY, status: 'Absent' }] }, hazri: { put: [{ uid: other.id, date: DAY, status: 'Absent' }] } } } });
     assert.notEqual((await c.post('/api/users', { edit: true, id: other.id, name: 'x', role: 'nazim', password: pass() })).code, 200); assert.notEqual((await c.post('/api/users/delete', { id: other.id })).code, 200); assert.notEqual((await c.post('/api/versions', { rev: 1, mid: 2 })).code, 200);
@@ -37,10 +38,10 @@ test('koi madrasa doosre ka data na dekhe, na badle', async t => {
   await top.open(2); assert.equal(JSON.stringify((await top.data()).data), before, 'doosre madrase ka har harf waisa hi'); await top.open(1);
   // Mohtamim naya user hamesha apne hi madrase mein banata hai, chahe kuch bhi likhe
   assert.equal((await who.principal.post('/api/users', { name: 'Chupke', login: 'chupke@pehla.pk', role: 'nazim', password: tmp, mid: 2, more: [2] })).code, 200); const u = look(dir, d => ({ ...d.prepare("SELECT mid, more FROM accounts WHERE login='chupke@pehla.pk'").get() })); assert.deepEqual(u, { mid: 1, more: '' });
-  // Admin jis Mohtamim ko doosra madrasa bhi de, sirf wohi do dekh sakta hai
+  // Mohtamim tamam madaris dekhta hai; khol kar badal sirf woh sakta hai jo Admin ne diye. Band madrasa nahin dikhta.
   const three = (await top.post('/api/madaris', { name: 'Teesra Madrasa' })).json.id, pid = (await top.get('/api/users')).json.list.find(x => x.role === 'principal').id;
   assert.equal((await top.post('/api/users', { edit: true, id: pid, name: 'Ek principal', role: 'principal', mid: 1, more: [2, 999, 1] })).code, 200); const p = client(s); assert.equal(await p.login('principal@pehla.pk', pw), 303);
-  assert.deepEqual((await p.get('/api/madaris')).json.list.map(m => m.id), [1, 2]); assert.equal((await p.get('/api/madaris')).json.sum.n, 2); assert.equal((await p.get('/api/jaiza?id=2')).json.sum.income, 77777); assert.equal(await p.open(2), 200); assert.equal(await p.open(three), 404); assert.equal((await p.get('/api/jaiza?id=' + three)).code, 403); assert.equal((await p.post('/api/madaris', { name: 'Naya Madrasa' })).code, 403);
+  assert.deepEqual((await p.get('/api/madaris')).json.list.map(m => [m.id, m.open]), [[1, true], [2, true], [three, false]]); assert.equal((await p.get('/api/madaris')).json.sum.n, 3); assert.equal((await p.get('/api/jaiza?id=2')).json.sum.income, 77777); assert.equal(await p.open(2), 200); assert.equal(await p.open(three), 404); assert.equal((await p.get('/api/jaiza?id=' + three)).json.open, false); assert.equal((await p.post('/api/madaris', { name: 'Naya Madrasa' })).code, 403); await top.post('/api/madaris/state', { id: three, active: false }); assert.equal((await p.get('/api/jaiza?id=' + three)).code, 403); assert.equal((await p.get('/api/madaris?f=band')).json.list.length, 0);
   assert.equal((await p.get('/api/users')).json.list.every(x => x.mid === 2), true);
 });
 

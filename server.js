@@ -124,11 +124,12 @@ function editMadrasa(me, old, m) {
   });
 }
 // login shuda banda kis madrase mein baitha hai. Tamam madaris wale (mid 0) khud chun sakte hain; Mohtamim sirf apne diye gaye madaris mein; baqi sirf apne madrase mein.
+// many: madaris ki fehrist aur jaiza dekh sakta hai. Har Mohtamim tamam madaris DEKHTA hai, magar kholna aur badalna sirf apne (mids) mein.
 const allowed = a => a.mid === 0 ? null : [a.mid, ...(a.role === 'principal' ? a.more.split(',').filter(Boolean).map(Number) : [])];
 function seat(a, ses) {
   const mids = allowed(a), all = !mids; let m = madrasa(all ? ses.mid || 1 : mids.includes(ses.mid) ? ses.mid : a.mid);
   if (!m?.active) { m = all ? db.prepare('SELECT * FROM madaris WHERE active=1 ORDER BY id LIMIT 1').get() : mids.map(madrasa).find(x => x?.active); if (!m) return null; ses.mid = m.id; }
-  return { ...a, all, mids, many: all || mids.length > 1, home: a.mid, mid: m.id, mname: m.name, staff: id => db.prepare('SELECT id, name, role, cls FROM accounts WHERE id=? AND mid=?').get(Number(id) || 0, m.id) };
+  return { ...a, all, mids, many: all || a.role === 'principal', home: a.mid, mid: m.id, mname: m.name, staff: id => db.prepare('SELECT id, name, role, cls FROM accounts WHERE id=? AND mid=?').get(Number(id) || 0, m.id) };
 }
 
 function restore(me, data) {
@@ -460,22 +461,22 @@ const server = http.createServer(async (req, res) => {
       restore(me, old);
       return json({ ok: true, rev: K.rev(me.mid) });
     }
-    // aik madrase ka poora jaiza: ginti, hazri, fees, fund. Apna; ya Admin ke liye koi bhi; Mohtamim ke liye us ke diye gaye madaris.
+    // aik madrase ka poora jaiza: ginti, hazri, fees, fund. Admin aur Mohtamim ke liye koi bhi (Mohtamim: sirf dekhna); baqi sirf apna. Register: sirf apna.
     if (url === '/api/jaiza' || url === '/api/register') {
-      const q = new URLSearchParams(req.url.split('?')[1]), id = Number(q.get('id')) || me.mid, m = id === me.mid || (me.many && (me.all || me.mids.includes(id))) ? madrasa(id) : null;
+      const q = new URLSearchParams(req.url.split('?')[1]), id = Number(q.get('id')) || me.mid, mine = id === me.mid || me.all || me.mids.includes(id), x = mine || (me.many && url === '/api/jaiza') ? madrasa(id) : null, m = x && (x.active || me.all) ? x : null;
       if (req.method !== 'GET' || !m || (url === '/api/jaiza' ? !head(me.role) : !PERM[me.role].includes('register'))) return send(res, 403, { error: 'Ijazat nahin' });
       if (url === '/api/register') {
         const month = /^\d{4}-(0[1-9]|1[0-2])$/.test(q.get('m')) ? q.get('m') : today().slice(0, 7), t = me.role === 'teacher', r = KH.register(K.month(id, month), t ? staffOf(id).filter(u => u.id === me.id) : staffOf(id), month, t ? me.cls : '');
         if (t) r.staff = r.staff.filter(x => x.name === me.name).slice(0, 1); return json({ id, name: m.name, ...r });
       }
       const day = /^\d{4}-\d\d-\d\d$/.test(q.get('d')) && q.get('d') <= today() ? q.get('d') : today(), d = day.slice(0, 7) === today().slice(0, 7) ? K.load(id).db : K.month(id, day.slice(0, 7));
-      return json({ id, name: m.name, area: m.area, city: m.city, phone: m.phone, active: !!m.active, ...KH.jaiza(d, staffOf(id), day) });
+      return json({ id, name: m.name, area: m.area, city: m.city, phone: m.phone, active: !!m.active, open: !!m.active && mine, ...KH.jaiza(d, staffOf(id), day) });
     }
     if (url.startsWith('/api/madaris')) {
       if (!me.many) return send(res, 403, { error: 'Ijazat nahin' });
       const boss = rank(me.role) >= 90, act = url.slice(12);
       if (req.method === 'GET' && !act) { // hazaron madaris: talash, chhanti aur safhe server par
-        const q = new URLSearchParams(req.url.split('?')[1]), live = K.live(), SIZE = 30, p = Math.max(0, Number(q.get('p')) || 0), args = [], w = [me.all ? '1' : `m.id IN (${me.mids.map(Number).join(',')})`];
+        const q = new URLSearchParams(req.url.split('?')[1]), live = K.live(), SIZE = 30, p = Math.max(0, Number(q.get('p')) || 0), args = [], w = ['1'];
         const base = w.join(' AND ') + ' AND m.active=1'; if (!boss) w.push('m.active=1');
         const text = String(q.get('q') || '').trim().slice(0, 80), city = String(q.get('city') || '').slice(0, 120);
         if (text) { const l = '%' + clean(text).replace(/[\\%_]/g, c => '\\' + c) + '%'; w.push("(m.name LIKE ? ESCAPE '\\' OR m.area LIKE ? ESCAPE '\\' OR m.city LIKE ? ESCAPE '\\' OR m.phone LIKE ? ESCAPE '\\')"); args.push(l, l, l, l); }
@@ -485,7 +486,7 @@ const server = http.createServer(async (req, res) => {
         const list = db.prepare(`SELECT m.id, m.name, m.area, m.city, m.phone, m.active, ${cols.map(([c, e]) => `${e} ${c}`).join(', ')} ${from}${w.join(' AND ')} ORDER BY m.active DESC, m.id LIMIT ${SIZE} OFFSET ${p * SIZE}`).all(...args), ids = list.map(m => m.id);
         const heads = ids.length ? db.prepare(`SELECT name, role, mid FROM accounts WHERE mid IN (${ids.join(',')}) AND role IN ('principal','nazim') ORDER BY role DESC, name`).all() : [];
         return json({ cur: me.mid, boss, size: SIZE, page: p, total: db.prepare(`SELECT COUNT(*) n ${from}${w.join(' AND ')}`).get(...args).n, sum: { ...sums(base).get() }, cities: db.prepare(`SELECT m.city, COUNT(*) n FROM madaris m WHERE ${base} GROUP BY m.city COLLATE NOCASE ORDER BY n DESC, m.city LIMIT 200`).all(),
-          list: list.map(m => ({ ...m, active: !!m.active, heads: heads.filter(h => h.mid === m.id).map(h => `${h.name} (${ROLES[h.role].en})`) })) });
+          list: list.map(m => ({ ...m, active: !!m.active, open: !!m.active && (me.all || me.mids.includes(m.id)), heads: heads.filter(h => h.mid === m.id).map(h => `${h.name} (${ROLES[h.role].en})`) })) });
       }
       if (req.method !== 'POST' || !mine) return send(res, 404, { error: 'not found' });
       const b = JSON.parse(await read(req, 400000)), m = b.id && (me.all || me.mids.includes(Number(b.id))) ? madrasa(b.id) : null;
