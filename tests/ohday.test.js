@@ -10,7 +10,7 @@ test('purani database: ohday badalte hain, data aur password nahin', async t => 
   const before = look(dir, d => d.prepare('SELECT id, name, salt, hash FROM accounts ORDER BY id').all());
   let s = await start(dir); t.after(() => s.kill());
   const role = () => look(dir, d => d.prepare('SELECT name, role, cls, mid FROM accounts ORDER BY id').all().map(x => ({ ...x })));
-  const want = [{ name: 'Mohtamim Sahab', role: 'principal', cls: '', mid: 1 }, { name: 'admin', role: 'director', cls: '', mid: 0 }, { name: 'Nazim Sahab', role: 'nazim', cls: '', mid: 1 }, { name: 'Qari Salman', role: 'teacher', cls: 'Hifz', mid: 1 }];
+  const want = [{ name: 'Mohtamim Sahab', role: 'principal', cls: '', mid: 0 }, { name: 'admin', role: 'director', cls: '', mid: 0 }, { name: 'Nazim Sahab', role: 'nazim', cls: '', mid: 1 }, { name: 'Qari Salman', role: 'teacher', cls: 'Hifz', mid: 1 }];
   assert.deepEqual(role(), want);
   assert.deepEqual(look(dir, d => d.prepare('SELECT id, name, salt, hash FROM accounts ORDER BY id').all()), before, 'password waise hi');
   assert.deepEqual(look(dir, d => JSON.parse(d.prepare('SELECT json FROM store ORDER BY rev DESC LIMIT 1').get().json)), STORE(), 'data waisa hi');
@@ -85,12 +85,12 @@ test('har ohda, madaris aur users', async t => {
     assert.equal((await who.teacher.get('/api/users')).code, 403);
     // Accounts Portal wale: sirf accounts ke logon ke naam aur ohda, aur kuch nahin
     for (const r of ['nazim', 'naib', 'accmanager', 'accounts']) { const n = (await who[r].get('/api/users')).json; assert.deepEqual(n.list.map(x => Object.keys(x).join()), ['name,role', 'name,role'], r); assert.deepEqual(n.list.map(x => x.role).sort(), ['accmanager', 'accounts'], r); assert.deepEqual([n.roles, n.madaris], [[], undefined], r); assert.equal((await add(who[r], 'chor', 'teacher', { cls: 'Hifz' })).code, 403, r); assert.equal((await who[r].post('/api/users/delete', { id: 1 })).code, 403, r); }
-    assert.deepEqual((await who.principal.get('/api/users')).json.roles, ['nazim', 'naib', 'teacher', 'accmanager', 'accounts']); assert.equal((await who.principal.get('/api/users')).json.list.some(u => u.mid !== 1), false);
+    assert.deepEqual((await who.principal.get('/api/users')).json.roles, ['nazim', 'naib', 'teacher', 'accmanager', 'accounts']); assert.equal((await who.principal.get('/api/users')).json.list.some(u => u.role === 'director' || u.role === 'admin' || u.mid !== (u.role === 'principal' ? 0 : 1)), false, 'Admin ke account nahin dikhte');
     assert.deepEqual((await who.admin.get('/api/users')).json.roles, ['principal', 'nazim', 'naib', 'teacher', 'accmanager', 'accounts']);
     for (const [r, role] of [['nazim', 'teacher'], ['naib', 'teacher'], ['accmanager', 'accounts'], ['principal', 'principal'], ['principal', 'admin'], ['principal', 'director'], ['admin', 'admin'], ['admin', 'director'], ['admin', 'kuch-bhi']]) assert.notEqual((await add(who[r], 'chor', role, { cls: 'Hifz' })).code, 200, `${r} -> ${role}`);
-    assert.equal((await add(who.principal, 'naib-ek', 'naib', { mid: 2 })).code, 200); assert.equal((await top.get('/api/users')).json.list.find(u => u.name === 'naib-ek').mid, 1, 'Mohtamim sirf apne madrase mein');
+    assert.equal((await add(who.principal, 'naib-ek', 'naib', { mid: 2 })).code, 200); assert.equal((await top.get('/api/users?mid=2')).json.list.find(u => u.name === 'naib-ek').mid, 2, 'Mohtamim kisi bhi madrase mein amla rakh sakta hai');
     const all = [...(await top.get('/api/users')).json.list, ...(await top.get('/api/users?mid=2')).json.list], id = n => all.find(u => u.name === n).id;
-    assert.equal((await who.admin.post('/api/users/delete', { id: id('admin') })).code, 400); assert.equal((await who.principal.post('/api/users/delete', { id: id('nazim-do') })).code, 400); assert.equal((await top.post('/api/users/delete', { id: id('admin') })).code, 400, 'khud ko nahin');
+    assert.equal((await who.admin.post('/api/users/delete', { id: id('admin') })).code, 400); for (const n of ['u-tamam', 'admin', 'u-admin']) assert.equal((await who.principal.post('/api/users/delete', { id: id(n) })).code, 400, 'barabar ya upar wale ko nahin: ' + n); assert.equal((await top.post('/api/users/delete', { id: id('admin') })).code, 400, 'khud ko nahin');
     assert.equal((await who.admin.post('/api/users', { edit: true, id: id('admin'), name: 'admin', role: 'teacher', password: pw, mid: 1, cls: 'Hifz' })).code, 400, 'Admin Director ka password nahin badal sakta');
     assert.equal((await add(top, 'U-NAZIM', 'naib')).code, 400, 'naam dobara'); assert.equal((await add(top, 'chota', 'naib', { password: '1234567' })).code, 400);
     assert.equal((await top.post('/api/users', { edit: true, id: id('u-naib'), name: 'u-naib', role: 'naib', password: '', mid: 1 })).code, 200); assert.equal((await who.naib.get('/api/data')).code, 401, 'badalne ke baad dobara login'); assert.equal(await who.naib.login('u-naib', pw), 303, 'purana password chalta rahe');
