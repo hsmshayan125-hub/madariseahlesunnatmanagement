@@ -27,6 +27,12 @@ test('internet hai: taaza page; internet nahin: is device wali copy', async () =
   b.net = off; assert.match(await (await b.go('/')).text(), /app a1/); assert.equal(await (await b.go('/plus.js?v=a1', { mode: 'no-cors' })).text(), 'js a1');
   b.net = site('b2'); assert.match(await (await b.go('/')).text(), /app b2/, 'naya version foran'); assert.deepEqual(b.kept(), ['/', '/boot.js?v=b2', '/plus.js?v=b2'], 'purana saaf');
 });
+test('font aur tasveerein mehfooz, intro video nahin', async () => {
+  const b = browser(), full = () => new Response('<script src="/boot.js?v=c3"></script><link href="/m/icon.png?v=c3"><style>@font-face{src:url(/m/outfit.woff2?v=c3)}</style><video poster="/m/iv-en.jpg?v=c3"></video><script type="text/plain">/m/iv-en.mp4?v=c3</script>', { headers: { 'X-App': '1', ETag: '"c3"' } });
+  b.net = u => u.pathname === '/' ? full() : new Response('file ' + u.pathname); await b.go('/');
+  assert.deepEqual(b.kept(), ['/', '/boot.js?v=c3', '/m/icon.png?v=c3', '/m/iv-en.jpg?v=c3', '/m/outfit.woff2?v=c3']);
+  b.net = off; assert.equal(await (await b.go('/m/outfit.woff2?v=c3', { mode: 'cors' })).text(), 'file /m/outfit.woff2'); assert.equal(await b.go('/m/iv-en.mp4?v=c3', { mode: 'no-cors' }), undefined, 'video seedha server se');
+});
 test('login ke baad app khud ko mehfooz karti hai', async () => { const b = browser(); b.net = site('a1'); await b.say('rakho'); assert.equal(b.kept().length, 3); });
 test('server deploy ho raha ho ya internet bohat slow', async () => {
   const b = browser(); b.net = site('a1'); await b.go('/');

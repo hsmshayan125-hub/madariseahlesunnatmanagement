@@ -22,6 +22,11 @@ test('page, headers aur hadd', async t => {
   assert.equal(await c.login('admin', p), 303);
   const page = await c.get('/'), tag = page.head.get('etag');
   for (const f of ['boot', 'sync', 'gtech', 'plus']) { const m = new RegExp(`<script src="(/${f}\\.js\\?v=\\w+)"`).exec(page.text); assert.ok(m, f); const r = await c.get(m[1]); assert.equal(r.code, 200); assert.match(r.head.get('cache-control'), /immutable/); assert.equal((await c.get(m[1], { 'if-none-match': r.head.get('etag') })).code, 304); }
+  assert.ok(page.text.length < 6e5, 'page halka rahe: ' + page.text.length); assert.doesNotMatch(page.text, /\/m\/[\w-]+\.\w+(?!\?v=|\w)/, 'har file ke saath nishan');
+  const files = [...new Set([...page.text.matchAll(/\/m\/[\w-]+\.\w+\?v=\w+/g)].map(m => m[0]))]; assert.ok(files.length >= 8, files.join()); const video = files.find(x => x.includes('iv-en.mp4'));
+  for (const x of files) { const r = await c.get(x); assert.equal(r.code, 200, x); assert.match(r.head.get('cache-control'), /immutable/); assert.equal((await client(s).get(x)).code, 401, 'login ke baghair nahin: ' + x); }
+  const bit = await c.get(video, { range: 'bytes=100-199' }), n = Number(bit.head.get('content-range').split('/')[1]); assert.equal(bit.code, 206); assert.equal(bit.head.get('content-length') ?? '100', '100'); assert.match(bit.head.get('content-range'), /^bytes 100-199\//); assert.match(bit.head.get('content-type'), /^video\/mp4/);
+  assert.equal((await c.get(video, { range: 'bytes=0-' })).head.get('content-range'), `bytes 0-${n - 1}/${n}`); assert.equal((await c.get(video, { range: `bytes=${n + 5}-` })).code, 416); assert.equal((await c.get('/m/nahin.png')).code, 404);
   assert.match(page.text, /const ROLE=\{"director":"Admin Director"/); assert.equal(page.head.get('x-app'), '1'); assert.equal((await c.get('/', { 'if-none-match': tag })).code, 304);
   assert.equal((await c.get('/', { 'accept-encoding': 'br' })).head.get('content-encoding'), 'br');
   const d = await c.data(); assert.equal((await c.get(`/api/data?rev=${d.rev}&mid=1`)).json.same, true); assert.equal((await c.get(`/api/data?rev=${d.rev}&mid=2`)).json.same, undefined);

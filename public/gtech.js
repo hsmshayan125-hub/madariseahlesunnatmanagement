@@ -21,13 +21,12 @@ window.guard = (t, o) => {
   const css = document.createElement('style');
   css.textContent = `
 #mg-btn{position:fixed;right:14px;bottom:154px;z-index:99990;width:50px;height:50px;border-radius:50%;border:2px solid transparent;cursor:pointer;color:var(--on,#fff);font-size:22px;box-shadow:0 14px 34px -10px var(--glow,#3d5ffd),inset 0 1px 0 rgba(255,255,255,.35);
- background:linear-gradient(180deg,var(--acc2,#4c6cff),var(--acc,#3d5ffd)) padding-box,conic-gradient(from var(--mg-a,0deg),var(--at,#9dabff),var(--acc,#3d5ffd),#fff,var(--acc,#3d5ffd),var(--at,#9dabff)) border-box;animation:mg-spin 4s linear infinite}
-@property --mg-a{syntax:'<angle>';initial-value:0deg;inherits:false}
-@keyframes mg-spin{to{--mg-a:360deg}}
-@keyframes mg-in{from{opacity:0;transform:translateY(8px);filter:blur(4px)}}
+ background:linear-gradient(180deg,var(--acc2,#4c6cff),var(--acc,#3d5ffd)) padding-box,conic-gradient(from 210deg,var(--at,#9dabff),var(--acc,#3d5ffd),#fff,var(--acc,#3d5ffd),var(--at,#9dabff)) border-box;transition:transform .16s ease-out}
+#mg-btn:hover{transform:scale(1.07)}#mg-btn:active{transform:scale(.95)}
+@keyframes mg-in{from{opacity:0;transform:translateY(8px)}}
 #mg{width:min(94vw,440px);max-height:84vh;padding:0;border:0;border-radius:20px;background:linear-gradient(160deg,var(--sheen,#ffffff0e),transparent 40%),var(--pop,#111b42);color:var(--fg,#f4f7ff);font:15px Outfit,system-ui;box-shadow:var(--shadow,0 24px 70px #000a)}
-#mg[open]{display:flex;flex-direction:column;animation:mg-in .25s ease-out}
-#mg::backdrop{background:rgba(3,6,18,.55);backdrop-filter:blur(7px)}
+#mg[open]{display:flex;flex-direction:column;animation:mg-in .16s ease-out}
+#mg::backdrop{background:rgba(3,6,18,.68)}
 #mg header{display:flex;justify-content:space-between;align-items:center;padding:14px 16px;background:radial-gradient(240px circle at var(--x,20%) 0,color-mix(in srgb,var(--acc,#3d5ffd) 34%,transparent),transparent 70%)}
 #mg button{font:inherit;border:1px solid var(--line2,#ffffff2a);border-radius:10px;padding:9px 14px;background:var(--field,#ffffff0d);color:inherit;cursor:pointer}
 #mg-tools{display:flex;gap:6px}
@@ -40,12 +39,12 @@ window.guard = (t, o) => {
 .mg-m table{width:100%;border-collapse:collapse;margin-top:6px;font-size:13px}
 .mg-m td{padding:4px 6px 4px 0;border-top:1px solid var(--line,#ffffff1c)}
 .mg-w{color:var(--warn,#f5c765)}
-.mg-m,.mg-c{font-family:'Noto Nastaliq Urdu','Jameel Noori Nastaleeq','Urdu Typesetting',system-ui;font-size:17px;line-height:2;text-align:start}
+.mg-m,.mg-c{font-family:'SA Nastaliq','Noto Nastaliq Urdu','Jameel Noori Nastaleeq','Urdu Typesetting',system-ui;font-size:17px;line-height:2;text-align:start}
 .mg-yn{display:flex;gap:8px;margin-top:8px}.mg-yn button:first-child{background:linear-gradient(180deg,var(--acc2,#4c6cff),var(--acc,#3d5ffd))!important;color:var(--on,#fff)!important}
 .mg-c{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}.mg-c button{font-size:13px!important;padding:5px 11px!important;border-radius:16px!important}
 #mg form{display:flex;gap:8px;padding:12px 14px}
 #mg input{flex:1;min-width:0;font:inherit;padding:10px 12px;border-radius:10px;border:1px solid var(--line2,#ffffff2a);background:var(--field,#ffffff0d);color:var(--fg,#fff)}
-@media (prefers-reduced-motion:reduce){#mg-btn,#mg[open],.mg-m,#mg-mic.on{animation:none}}`;
+@media (prefers-reduced-motion:reduce){#mg[open],.mg-m,#mg-mic.on{animation:none}}`;
   const btn = document.createElement('button'), box = document.createElement('dialog');
   btn.id = 'mg-btn'; btn.textContent = '✦'; btn.title = 'Gtech AI'; box.id = 'mg';
   box.innerHTML = `<header><b>Gtech AI</b><span id="mg-tools"><button type="button" id="mg-vol" title="آواز">🔊</button><button type="button" id="mg-x">بند</button></span></header><div id="mg-log" aria-live="polite"></div>
@@ -203,7 +202,7 @@ window.guard = (t, o) => {
 
 // GTech logo ke baad poster: 5 second, Skip ke saath
 (() => {
-  const img = new Image(); img.src = '/poster.jpg';
+  const img = new Image(), SRC = '/poster.jpg'; if (document.getElementById('iv')) img.src = SRC; // intro chal raha ho tab hi
   const css = document.createElement('style');
   css.textContent = `.iv-on #mg-btn,.iv-on button[title=Gmail]{visibility:hidden}
 #mp{position:fixed;inset:0;z-index:100000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:14px;background:radial-gradient(circle at 50% 30%,#0f6b4c,#01150f 75%);animation:mp-in .5s both}
@@ -215,7 +214,7 @@ window.guard = (t, o) => {
   document.head.append(css);
   window.madPoster = next => {
     const box = document.createElement('div'), bar = document.createElement('i'), skip = document.createElement('button');
-    box.id = 'mp'; img.alt = 'Darul Uloom Memon'; skip.textContent = 'Skip';
+    box.id = 'mp'; if (!img.src) img.src = SRC; img.alt = 'Darul Uloom Memon'; skip.textContent = 'Skip';
     let timer, done = false;
     const close = () => { if (done) return; done = true; clearTimeout(timer); box.remove(); };
     const start = () => { box.append(img, bar, skip); bar.innerHTML = '<b></b>'; skip.focus(); timer = setTimeout(close, 5000); };
