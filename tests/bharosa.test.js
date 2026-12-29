@@ -17,7 +17,8 @@ test('page, headers aur hadd', async t => {
   assert.match(first.text, /Admin/); assert.doesNotMatch(first.text, /Mohtamim/i, 'login page par Mohtamim na likha ho'); assert.equal(first.head.get('x-app'), null);
   for (const h of ['content-security-policy', 'x-content-type-options', 'x-frame-options', 'referrer-policy', 'permissions-policy']) assert.ok(first.head.get(h), h);
   assert.equal((await c.get('/healthz')).json.ok, true); assert.match((await c.get('/robots.txt')).text, /Disallow: \//); assert.equal((await c.get('/sw.js')).code, 200);
-  for (const u of ['/api/data', '/plus.js', '/api/users', '/api/madaris', '/backup.json', '/audit', '/data/madarsa.db', '/../server.js', '/.env']) assert.equal((await c.get(u)).code, 401, u);
+  assert.ok(first.text.length < 4e4, 'login page halka: ' + first.text.length); for (const m of ['logo', 'icon']) { const x = new RegExp(`/${m}\\.png\\?v=\\w+`).exec(first.text); assert.ok(x, m); const r = await c.get(x[0]); assert.equal(r.code, 200, m); assert.match(r.head.get('cache-control'), /immutable/); assert.match(r.head.get('content-type'), /^image\/png/); }
+  for (const u of ['/api/data', '/plus.js', '/m/logo.png', '/api/users', '/api/madaris', '/backup.json', '/audit', '/data/madarsa.db', '/../server.js', '/.env']) assert.equal((await c.get(u)).code, 401, u);
   assert.equal(await c.login('admin', p, { 'accept-language': '' }), 403, 'program'); assert.equal(await c.login('admin', p, { origin: 'https://bura.example' }), 403, 'doosri site');
   assert.equal(await c.login('admin', p), 303);
   const page = await c.get('/'), tag = page.head.get('etag');
