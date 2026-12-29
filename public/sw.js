@@ -6,9 +6,10 @@ const page = t => new Response(t, { headers: { 'Content-Type': 'text/html; chars
 
 async function keep(res) { // sirf asli app ka page (login page nahin)
   const c = await caches.open(C), old = await c.match(APP, { ignoreVary: true });
-  if (old && old.headers.get('etag') === res.headers.get('etag')) return;
-  await c.put(APP, res.clone());
-  const want = [...new Set([...(await res.text()).matchAll(/["(>](\/(?:m\/)?[\w-]+\.(?:js|jpg|png|woff2)\?v=\w+)/g)].map(m => m[1]))];
+  const want = [...new Set([...(await res.clone().text()).matchAll(/["(>](\/(?:m\/)?[\w-]+\.(?:js|jpg|png|woff2)\?v=\w+)/g)].map(m => m[1]))];
+  // wahi page ho to bhi dekho ke us ki har file mojood hai (pehle koi file reh gayi ho to ab aa jaye)
+  if (old && old.headers.get('etag') === res.headers.get('etag') && (await Promise.all(want.map(x => c.match(x, { ignoreVary: true })))).every(Boolean)) return;
+  await c.put(APP, res);
   for (const r of await c.keys()) { const u = new URL(r.url); if (u.search && !want.includes(u.pathname + u.search)) await c.delete(r); }
   await c.addAll(want);
 }
