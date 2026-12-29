@@ -270,6 +270,22 @@ function sendScript(req, res, f) {
   const zip = /\bgzip\b/.test(req.headers['accept-encoding'] || '');
   send(res, 200, zip ? f.gz : f.raw, 'text/javascript', zip ? { ...h, 'Content-Encoding': 'gzip' } : h);
 }
+// tasveerein, font aur intro video page se alag: page foran khulta hai aur yeh files browser aik hi dafa utarta hai
+const TYPE = { jpg: 'image/jpeg', png: 'image/png', mp4: 'video/mp4', woff2: 'font/woff2' };
+const MEDIA = new Map(fs.readdirSync(path.join(__dirname, 'public', 'm')).filter(f => TYPE[f.split('.').pop()]).map(f => {
+  const raw = fs.readFileSync(path.join(__dirname, 'public', 'm', f));
+  return ['/m/' + f, { raw, type: TYPE[f.split('.').pop()], tag: crypto.createHash('sha256').update(raw).digest('hex').slice(0, 16) }];
+}));
+function sendMedia(req, res, f) {
+  const v = new URLSearchParams(req.url.split('?')[1]).get('v') === f.tag, n = f.raw.length;
+  const h = { 'Content-Type': f.type, ETag: `"${f.tag}"`, 'Accept-Ranges': 'bytes', 'Cache-Control': v ? 'private, max-age=31536000, immutable' : 'private, no-cache' };
+  if ((req.headers['if-none-match'] || '').includes(f.tag)) return send(res, 304, '', f.type, h);
+  const r = /^bytes=(\d*)-(\d*)$/.exec(req.headers.range || ''); // video tukron mein chalti hai
+  if (!r || !(r[1] || r[2])) return send(res, 200, f.raw, f.type, h);
+  const a = r[1] ? Number(r[1]) : Math.max(0, n - Number(r[2])), b = r[1] && r[2] ? Math.min(Number(r[2]), n - 1) : n - 1;
+  if (a > b) return send(res, 416, '', f.type, { ...h, 'Content-Range': `bytes */${n}` });
+  send(res, 206, f.raw.subarray(a, b + 1), f.type, { ...h, 'Content-Range': `bytes ${a}-${b}/${n}` });
+}
 // bhari page utarne tak khaali screen ke bajaye yeh dikhta hai
 const WAIT = `<style>#px-wait{position:fixed;inset:0;z-index:9;display:flex;flex-direction:column;gap:14px;padding:22px;background:radial-gradient(circle at 50% 24%,#0f6b4c,#04382a 46%,#022319)}#px-wait i{display:block;height:64px;border-radius:16px;background:linear-gradient(100deg,#ffffff12 40%,#ffffff2e 50%,#ffffff12 60%) 0 0/220% 100%;animation:px-w 1.3s linear infinite}#px-wait i:first-child{height:34px;width:58%}#px-wait i:nth-child(2){height:150px}@keyframes px-w{to{background-position:-220% 0}}@media (prefers-reduced-motion:reduce){#px-wait i{animation:none}}</style><div id="px-wait" role="status" aria-label="Khul raha hai"><i></i><i></i><i></i><i></i><i></i></div>`;
 
@@ -280,7 +296,7 @@ function appPage() {
     let h = fs.readFileSync(path.join(__dirname, 'public', 'index.html'), 'utf8');
     const first0 = '<script>try{', first = h.indexOf("<script>try{sessionStorage.removeItem('ok')");
     if (first < 0) throw new Error('index.html badal gayi hai');
-    for (const [a, b] of [["removeEventListener('keydown',kd);gone()};", "removeEventListener('keydown',kd);window.madPoster?madPoster(gone):gone()};"], ["const add=(t,o)=>{", "const add=(t,o)=>{if(window.guard)guard(t,o);"], ["const del=(t,id)=>{", "const del=(t,id)=>{if(!confirm('Pakka mitana hai? (OK = Haan)'))return;"]]) {
+    for (const [a, b] of [["const add=(t,o)=>{", "const add=(t,o)=>{if(window.guard)guard(t,o);"], ["const del=(t,id)=>{", "const del=(t,id)=>{if(!confirm('Pakka mitana hai? (OK = Haan)'))return;"]]) {
       if (!h.includes(a)) throw new Error('index.html badal gayi hai');
       h = h.replace(a, b);
     }
@@ -296,12 +312,13 @@ function appPage() {
     h = h.replace('const iso=()=>new Date().toISOString().slice(0,10);', 'const iso=()=>new Date(Date.now()+18e6).toISOString().slice(0,10);');
     // tasveer tab bane jab screen par aaye
     h = h.replaceAll('<img src="${s.photo}">', '<img loading="lazy" decoding="async" src="${s.photo}">').replaceAll('<img src="${e.photo}" ', '<img loading="lazy" decoding="async" src="${e.photo}" ');
+    h = h.replace(/\/m\/[\w-]+\.\w+/g, x => { const f = MEDIA.get(x); if (!f) throw new Error('file nahin mili: ' + x); return x + '?v=' + f.tag; });
     const end = h.lastIndexOf('</body>'), cut = end < 0 ? h.length : end; // badlao ke baad jagah dhoondein
     const at = h.indexOf(first0), main = at + first0.length; // "first" upar ke badlao se khisak sakta hai
     h = h.slice(0, at) + script('/boot.js') + first0 + h.slice(main, cut) + script('/sync.js') + script('/gtech.js') + script('/plus.js') + h.slice(cut);
     const css = h.indexOf('<style>'), iv = h.indexOf('<div id="iv"');
     if (css > 0 && iv > css) h = h.slice(0, css) + WAIT + h.slice(css, iv) + "<script>document.getElementById('px-wait')?.remove()</script>" + h.slice(iv);
-    page = { raw: Buffer.from(h), gz: zlib.gzipSync(h), br: zlib.brotliCompressSync(h, { params: { [zlib.constants.BROTLI_PARAM_QUALITY]: 6 } }),
+    page = { raw: Buffer.from(h), gz: zlib.gzipSync(h), br: zlib.brotliCompressSync(h, { params: { [zlib.constants.BROTLI_PARAM_QUALITY]: 9 } }),
       tag: '"' + crypto.createHash('sha256').update(h).digest('hex').slice(0, 20) + '"' };
   }
   return page;
@@ -361,6 +378,7 @@ const server = http.createServer(async (req, res) => {
     if (!me) return send(res, 401, { error: 'login' });
     if (url === '/poster.jpg') return send(res, 200, fs.readFileSync(path.join(__dirname, 'public', 'poster.jpg')), 'image/jpeg', { 'Cache-Control': 'private, max-age=86400' });
     if (FILES.has(url)) return sendScript(req, res, FILES.get(url));
+    if (MEDIA.has(url)) return sendMedia(req, res, MEDIA.get(url));
     const mine = req.headers['x-app'] === '1';
     const who = { id: me.id, name: me.name, role: me.role, cls: me.cls, ai: !!env.ANTHROPIC_API_KEY, mid: me.mid, mname: me.mname, all: me.all, title: ROLES[me.role].en };
     const json = (body, data) => { // data: pehle se bana hua JSON
