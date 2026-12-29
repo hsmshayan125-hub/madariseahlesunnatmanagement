@@ -3,7 +3,7 @@
 (() => {
   const L = (e, u) => lang === 'ur' ? u : e, me = SRV.me, LS = localStorage, $q = (s, r = document) => r.querySelector(s), $a = (s, r = document) => [...r.querySelectorAll(s)];
   const get = (k, d) => { try { return JSON.parse(LS.getItem(k)) ?? d; } catch { return d; } }, put = (k, v) => LS.setItem(k, JSON.stringify(v));
-  const RU = { director: 'ایڈمن ڈائریکٹر', admin: 'ایڈمن', principal: 'مہتمم', nazim: 'ناظم / پرنسپل', naib: 'نائب ناظم / وائس پرنسپل', teacher: 'قاری / استاد', accmanager: 'اکاؤنٹس مینیجر', accounts: 'اکاؤنٹس' };
+  const RU = { director: 'ایڈمن ڈائریکٹر', admin: 'ایڈمن', principal: 'مہتمم (ناظمِ اعلیٰ)', nazim: 'ناظم / پرنسپل', naib: 'نائب ناظم / وائس پرنسپل', teacher: 'قاری / استاد', accmanager: 'اکاؤنٹس مینیجر', accounts: 'اکاؤنٹس' };
   const roleName = r => L(ROLE[r] || r, RU[r] || r), side = r => r === 'accounts' || r === 'accmanager', money = side(me.role);
   const now = () => Date.now(), day = (n = 0) => new Date(now() + 18e6 + n * 864e5).toISOString().slice(0, 10);
 
@@ -125,7 +125,7 @@ ${H} body #gh .px-top{display:flex;justify-content:space-between;align-items:fle
   R.home = () => {
     if (money) return X.myCard() + R.portal();
     let h = home0(); if (!h.includes('id="gh"')) return X.myCard() + h;
-    if (X.myCard() || X.aaj()) h = h.replace('<section', () => (me.all ? '' : X.myCard()) + X.aaj() + '<section');
+    if (X.myCard() || X.aaj()) h = h.replace('<section', () => X.myCard() + X.aaj() + '<section');
     const extra = [['portal', 'wallet', 'Accounts Portal', 'اکاؤنٹس پورٹل'], ['staff', 'users', 'Users & Roles', 'صارفین اور عہدے']].filter(t => can(t[0]));
     h = h.replace(/<button style="--i:\d+" onclick="go\('more'\)"/, m => extra.map((t, i) => `<button style="--i:${i + 8}" onclick="go('${t[0]}')">${ic(t[1], 38)}${L(t[2], t[3])}</button>`).join('') + m); if (extra.length > 1) h = h.replace('class="dash"', 'class="dash px-12"');
     if (!me.many) return h;
@@ -204,7 +204,7 @@ ${H} body #gh .px-top{display:flex;justify-content:space-between;align-items:fle
   const go0 = go;
   go = function (r) {
     const cancel = S.r === 'edit' && window.event?.target?.closest?.('.b.gr');
-    const on = () => { strip(); if (r !== S.r) { S.med = 0; S.ued = 0; S.eed = 0; S.umore = null; S.key = null; S.jn = 40; } if (r !== 'jaiza') S.jid = 0; if (r !== 'staff' && S.umid) { S.umid = 0; delete data.users; } for (const k in data) if (data[k].fail) delete data[k]; if (X.refresh[r]) setTimeout(X.refresh[r], 0); go0(r); if (r !== 'madaris') S.madd = 0; if (r !== 'staff') S.uadd = 0; };
+    const on = () => { strip(); if (r !== S.r) { S.med = 0; S.ued = 0; S.eed = 0; S.key = null; S.jn = 40; } if (r !== 'jaiza') S.jid = 0; if (r !== 'staff' && S.umid) { S.umid = 0; delete data.users; } for (const k in data) if (data[k].fail) delete data[k]; if (X.refresh[r]) setTimeout(X.refresh[r], 0); go0(r); if (r !== 'madaris') S.madd = 0; if (r !== 'staff') S.uadd = 0; };
     if (dirty() && !cancel) leaveOk().then(y => y && on()); else on();
   };
   addEventListener('beforeunload', e => { if (!window.pxLeave && dirty()) { e.preventDefault(); e.returnValue = ''; } });
@@ -222,7 +222,7 @@ ${H} body #gh .px-top{display:flex;justify-content:space-between;align-items:fle
     leave: ['addL()', () => !val('p') && L('the name', 'نام')], homework: ['addH()', () => !txt('d') && L('the homework', 'ہوم ورک')], works: ['addW()', () => !txt('t') && L('the title', 'عنوان')], notices: ['mkNote()', () => !txt('ntt') ? L('the title', 'عنوان') : !txt('ntb') && L('the message', 'پیغام')],
     results: ['saveRes()', () => $('ex') && !txt('ex') && L('the exam name', 'امتحان کا نام')], edit: ['saveE()', () => !txt('ename') && L('the name', 'نام')],
     events: ['pxEv()', () => !txt('etitle') ? L('the event name', 'پروگرام کا نام') : !val('edate') && L('the date', 'تاریخ')],
-    madaris: ['pxMadSave', () => txt('mname').length < 3 ? L('the madrasa name', 'مدرسے کا نام') : (txt('pname') || txt('plogin')) && !(txt('plogin') && val('ppass').length > 9) && L('the Mohtamim email and a password of 10 or more', 'مہتمم کی ای میل اور کم از کم 10 حروف کا پاس ورڈ')], staff: ['pxUser()', () => !txt('uname') ? L('the name', 'نام') : !txt('ulogin') ? L('the login email', 'لاگ ان ای میل') : $('urole')?.value === 'teacher' && !$('ucls') ? L('a class (add one in Classes first)', 'کلاس (پہلے کلاس بنائیں)') : (!S.ued || val('upass')) && val('upass').length < 8 && L('a password of 8 or more letters', 'کم از کم 8 حروف کا پاس ورڈ')] };
+    madaris: ['pxMadSave', () => txt('mname').length < 3 ? L('the madrasa name', 'مدرسے کا نام') : (txt('pname') || txt('plogin')) && !(txt('plogin') && val('ppass').length > 7) && L('the Nazim email and a password of 8 or more', 'ناظم کی ای میل اور کم از کم 8 حروف کا پاس ورڈ')], staff: ['pxUser()', () => !txt('uname') ? L('the name', 'نام') : !txt('ulogin') ? L('the login email', 'لاگ ان ای میل') : $('urole')?.value === 'teacher' && !$('ucls') ? L('a class (add one in Classes first)', 'کلاس (پہلے کلاس بنائیں)') : (!S.ued || val('upass')) && val('upass').length < 8 && L('a password of 8 or more letters', 'کم از کم 8 حروف کا پاس ورڈ')] };
   function reasons() {
     const n = NEED[S.r]; if (!n) return; const b = $q(`#app .b[onclick^="${n[0]}"]`); if (!b) return;
     const why = n[1](); b.disabled = !!why; let s = b.nextElementSibling; if (!s?.classList.contains('px-why')) { s = document.createElement('small'); s.className = 'px-why'; s.id = 'px-why'; b.after(s); }

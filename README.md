@@ -21,10 +21,10 @@
 | Ohda | Kya kar sakta hai |
 |---|---|
 | Admin Director | Tamam madaris, tamam users. Sab se bara. Pehla account `admin` yehi hai. |
-| Admin | Tamam madaris dekhna, naya madrasa add karna, Mohtamim aur neeche walon ke account |
-| Mohtamim | Ek madrasa (ya "All madaris": sab dekh sakta hai, add nahin kar sakta) aur us ke users |
+| Admin | Tamam madaris dekhna, naya madrasa add ya band karna, Mohtamim aur neeche walon ke account |
+| Mohtamim (Nazim-e-Ala) | Tamam madaris dekhna aur chalana, un ke Nazim aur amle ke account. Madrasa add ya band nahin kar sakta |
 | Nazim / Principal | Apne madrase ka sab kuch |
-| Naib Nazim / Vice Principal | Taleem, haziri, daakhle. Paison ka hisaab nahin |
+| Naib Nazim / Vice Principal | Apne madrase ka poora nizam: fees, fund, record, programs |
 | Qari / Ustad | Sirf apni class |
 | Accounts Manager | Accounts Portal: likhna, badalna, mitana |
 | Accounts | Accounts Portal: sirf naya indraj |
