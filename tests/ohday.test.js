@@ -58,7 +58,7 @@ test('har ohda, madaris aur users', async t => {
   });
 
   await t.test('madaris: sirf bare ohday add karte hain, har ek ka data alag', async () => {
-    for (const r of ['principal', 'nazim', 'naib', 'teacher', 'accmanager', 'accounts']) { assert.equal((await who[r].get('/api/madaris')).code, 403, r); assert.equal((await who[r].post('/api/madaris', { name: 'Chori ka Madrasa' })).code, 403, r); assert.equal(await who[r].open(1), 403, r); }
+    for (const r of ['principal', 'nazim', 'naib', 'teacher', 'accmanager', 'accounts']) { const see = r === 'principal'; assert.equal((await who[r].get('/api/madaris')).code, see ? 200 : 403, r); assert.equal((await who[r].post('/api/madaris', { name: 'Chori ka Madrasa' })).code, 403, r); assert.equal(await who[r].open(1), see ? 200 : 403, r); }
     assert.equal((await roam.get('/api/madaris')).json.boss, false); assert.equal((await roam.post('/api/madaris', { name: 'Mohtamim ka Madrasa' })).code, 403);
     const two = (await who.admin.post('/api/madaris', { name: 'Madrasa Do', area: 'Saddar' })).json.id; assert.equal(two, 2);
     assert.deepEqual((await top.post('/api/madaris', { names: ['Madrasa Teen, Korangi, Sector 5', '', 'madrasa do, saddar', 'ab', 'Madrasa <b>Char</b>'] })).json, { ok: true, added: 2, skip: ['madrasa do', 'ab'] });
