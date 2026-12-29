@@ -385,7 +385,7 @@ const server = http.createServer(async (req, res) => {
       if (url === '/login/code') { // doosra qadam: mobile ka code
         const s = steps.get(f.get('token') || ''), u = s && s.exp > Date.now() && byId(s.uid);
         if (!u?.totp) return deny(401, 'Waqt guzar gaya. Dobara login karein.');
-        if (!P.rightCode(u, u.totp, f.get('code'))) { over('login:' + ip, 40, 9e5); audit(u, 'login-code-ghalat'); if (++s.n >= 5) { steps.delete(f.get('token')); return deny(401, 'Code 5 dafa ghalat. Dobara login karein.'); } return deny(401, 'Code ghalat hai.', { code: f.get('token') }); }
+        if (!P.rightCode(u, u.totp, f.get('code'))) { over('login:' + ip, 40, 9e5); over('acc:' + u.login.toLowerCase(), 15, 9e5); audit(u, 'login-code-ghalat'); if (++s.n >= 5) { steps.delete(f.get('token')); return deny(401, 'Code 5 dafa ghalat. Dobara login karein.'); } return deny(401, 'Code ghalat hai.', { code: f.get('token') }); }
         steps.delete(f.get('token')); return go('/', { 'Set-Cookie': enter(req, u) });
       }
       const name = (f.get('name') || '').trim().slice(0, 120), pass = (f.get('password') || '').slice(0, 200), low = name.toLowerCase();
@@ -430,7 +430,7 @@ const server = http.createServer(async (req, res) => {
       return send(res, 200, Buffer.from(b), 'image/' + url.split('.')[1], { 'Cache-Control': 'private, max-age=604800, immutable' });
     }
     const mine = req.headers['x-app'] === '1';
-    const who = { id: me.id, name: me.name, role: me.role, cls: me.cls, ai: !!env.ANTHROPIC_API_KEY, mid: me.mid, mname: me.mname, all: me.all, many: me.many, home: me.home, title: ROLES[me.role].en };
+    const who = { id: me.id, name: me.name, role: me.role, cls: me.cls, ai: !!env.ANTHROPIC_API_KEY, mid: me.mid, mname: me.mname, all: me.all, many: me.many, home: me.home, two: !!me.totp, title: ROLES[me.role].en };
     const json = (body, data) => { // data: pehle se bana hua JSON
       const t = data === undefined ? JSON.stringify(body) : JSON.stringify(body).slice(0, -1) + ',"data":' + data + '}';
       return t.length > 2000 && /\bgzip\b/.test(req.headers['accept-encoding'] || '')
