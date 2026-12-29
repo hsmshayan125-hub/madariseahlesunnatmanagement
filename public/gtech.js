@@ -147,7 +147,7 @@ window.guard = (t, o) => {
   function show(r) {
     for (const a of r.actions || []) {
       if (a.type === 'go') {
-        if (a.page === 'audit' && can('staff')) location.href = '/audit';
+        if (a.page === 'audit' && SRV.me.all) location.href = '/audit';
         else if (a.page === 'users') location.href = '/users';
         else if (can(a.page)) { go(a.page); box.close(); } else r = { ...r, text: 'آپ کو اس صفحے کی اجازت نہیں ہے۔', say: '' };
       } else if (a.type === 'receipt') { box.close(); showRc(Number(a.id)); }

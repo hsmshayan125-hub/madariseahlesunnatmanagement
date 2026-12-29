@@ -266,7 +266,7 @@ ${H} body #gh .px-top{display:flex;justify-content:space-between;align-items:fle
     });
   };
   const back0 = R.backup;
-  R.backup = () => back0() + (can('staff') ? `<div class="card"><b>${L('Version history', 'پرانے ورژن')}</b><p><small>${L('See the last 30 saves: who changed what, and bring an older one back.', 'پچھلی 30 تبدیلیاں دیکھیں: کس نے کیا بدلا، اور پرانا ورژن واپس لائیں۔')}</small></p>${btn(L('Open history', 'دیکھیں'), 'pxVersions()', 'gr')}</div>` : '');
+  R.backup = () => back0() + (me.all ? `<div class="card"><b>${L('Version history', 'پرانے ورژن')}</b><p><small>${L('See the last 30 saves: who changed what, and bring an older one back.', 'پچھلی 30 تبدیلیاں دیکھیں: کس نے کیا بدلا، اور پرانا ورژن واپس لائیں۔')}</small></p>${btn(L('Open history', 'دیکھیں'), 'pxVersions()', 'gr')}</div>` : '');
 
   // ---------- internet gaya / aaya ----------
   let lost = !!SRV.off;
