@@ -1,4 +1,4 @@
-// Offline mode: app ka page aur us ki scripts is device par rehti hain. Data (/api/) yahan kabhi nahin rakha jata.
+// Offline mode: app ka page, scripts, font aur tasveerein is device par rehti hain (intro video nahin). Data (/api/) yahan kabhi nahin rakha jata.
 const C = 'madarsa-app-1', APP = '/';
 const kept = () => caches.match(APP, { ignoreVary: true });
 const OFF = `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Internet nahin</title><body style="margin:0;min-height:100vh;display:grid;place-content:center;gap:14px;text-align:center;padding:24px;background:#04382a;color:#fff;font:17px/1.6 system-ui"><b>Internet nahin hai</b><span>Internet aate hi dobara koshish karein.</span><a href="/" style="color:#ffd76a">Dobara kholein</a>`;
@@ -8,7 +8,7 @@ async function keep(res) { // sirf asli app ka page (login page nahin)
   const c = await caches.open(C), old = await c.match(APP, { ignoreVary: true });
   if (old && old.headers.get('etag') === res.headers.get('etag')) return;
   await c.put(APP, res.clone());
-  const want = [...(await res.text()).matchAll(/src="(\/\w+\.js\?v=\w+)"/g)].map(m => m[1]);
+  const want = [...new Set([...(await res.text()).matchAll(/["(>](\/(?:m\/)?[\w-]+\.(?:js|jpg|png|woff2)\?v=\w+)/g)].map(m => m[1]))];
   for (const r of await c.keys()) { const u = new URL(r.url); if (u.search && !want.includes(u.pathname + u.search)) await c.delete(r); }
   await c.addAll(want);
 }
@@ -30,5 +30,5 @@ self.addEventListener('fetch', e => {
       return r;
     } catch { return (u.pathname === APP && await kept()) || page(OFF); }
   })());
-  else if (u.search.startsWith('?v=') && u.pathname.endsWith('.js')) e.respondWith(caches.match(e.request, { ignoreVary: true }).then(r => r || fetch(e.request)));
+  else if (u.search.startsWith('?v=') && /\.(js|jpg|png|woff2)$/.test(u.pathname)) e.respondWith(caches.match(e.request, { ignoreVary: true }).then(r => r || fetch(e.request)));
 });
