@@ -1,5 +1,5 @@
 // Server par permissions: kaun kya dekh aur badal sakta hai
-const ALL = ['students','teachers','tatt','satt','accounts','salaries','leaves','homework','works','expenses','classes','users','prog','notices','results','khata'];
+const ALL = ['students','teachers','tatt','satt','accounts','salaries','leaves','homework','works','expenses','classes','users','prog','notices','results','khata','hazri','events'];
 // Ohday, upar se neeche. rank: bara apne se neeche walon ko sambhalta hai. all: tamam madaris. side: Accounts Portal ke log.
 const ROLES = {
   director: { rank: 100, en: 'Admin Director', all: true },
@@ -11,24 +11,26 @@ const ROLES = {
   accmanager: { rank: 35, en: 'Accounts Manager', side: 'accounts' },
   accounts: { rank: 20, en: 'Accounts', side: 'accounts' }
 };
-const TALEEM = ['students','classes','teachers','tatt','satt','leaves','homework','works','prog','notices','results'], MAAL = ['accounts','salaries','expenses','khata'];
+const MAAL = ['accounts','salaries','expenses','khata'], SCHOOLWIDE = ALL.filter(t => t !== 'users');
 const FULL = { read: ALL, write: ALL };
 const RULES = {
   director: FULL, admin: FULL, principal: FULL,
-  nazim: { read: ALL, write: ALL.filter(t => t !== 'users') }, // apna poora madrasa
-  naib: { read: [...TALEEM, 'users'], write: TALEEM }, // taleem ka sara kaam, paison ka hisaab nahin
-  teacher: { read: ['students','classes','satt','prog','results','notices','users'], write: ['satt','prog','results'] },
-  accmanager: { read: ['students','classes','teachers','users', ...MAAL], write: MAAL },
-  accounts: { read: ['students','classes','teachers','users', ...MAAL], write: MAAL, addOnly: true } // sirf naya darj kare; badalna ya mitana Accounts Manager ka kaam
+  nazim: { read: ALL, write: SCHOOLWIDE }, // apna poora madrasa
+  naib: { read: ALL, write: SCHOOLWIDE }, // madrase ka poora nizam: fees, fund, bacho aur ustad ka record, events
+  // hazri: neeche walay sirf apni dekhte aur lagate hain (hazriOk)
+  teacher: { read: ['students','classes','satt','prog','results','notices','users','hazri','events'], write: ['satt','prog','results','hazri'] },
+  accmanager: { read: ['students','classes','teachers','users','hazri','events', ...MAAL], write: [...MAAL, 'hazri'] },
+  accounts: { read: ['students','classes','teachers','users','hazri','events', ...MAAL], write: [...MAAL, 'hazri'], addOnly: true } // sirf naya darj kare; badalna ya mitana Accounts Manager ka kaam
 };
 // app ke kaun se page khulte hain
 const SCHOOL = ['notices','results','alerts','edit','home','admission','students','teachers','classes','cattend','homework','leave','works','backup','more'];
-const ALLP = [...SCHOOL, 'reports','fees','accounts','salary','expenses','portal'], MONEYP = ['home','portal','accounts','fees','expenses','salary','backup','more'];
+const ALLP = [...SCHOOL, 'jaiza','shazri','daily','register','events','reports','fees','accounts','salary','expenses','portal','mera'], MONEYP = ['home','portal','accounts','fees','expenses','salary','shazri','events','backup','more','mera'];
 const PERM = {
   director: ['madaris','staff', ...ALLP], admin: ['madaris','staff', ...ALLP], principal: ['madaris','staff', ...ALLP],
-  nazim: ALLP, naib: SCHOOL, teacher: ['results','alerts','home','students','cattend','backup'], accmanager: MONEYP, accounts: MONEYP
+  nazim: ALLP, naib: ALLP, teacher: ['results','alerts','home','students','cattend','daily','shazri','register','events','backup','mera'], accmanager: MONEYP, accounts: MONEYP
 };
 const rank = role => ROLES[role]?.rank || 0;
+const head = role => rank(role) >= 40; // jo doosron ki hazri dekhta aur lagata hai
 // kaun kis ka account bana, badal ya hata sakta hai. u.mid 0 = tamam madaris wala
 const manages = (me, u) => rank(me.role) >= 70 && (rank(u.role) < rank(me.role) || me.role === 'director') && (me.all || u.mid === me.mid);
 const key = x => x && typeof x === 'object' ? String(x.id) : String(x);
@@ -36,6 +38,15 @@ const safeUser = ({ h, ...u }) => u;
 const myStudents = (db, me) => new Set((db.students || []).filter(s => me.cls && s.cls === me.cls).map(s => String(s.id)));
 const inClass = (t, x, me, ids) => t === 'students' ? ids.has(String(x.id)) : t === 'classes' ? x === me.cls
   : t === 'satt' || t === 'prog' ? x.cls === me.cls && ids.has(String(x.sid)) : t === 'results' ? ids.has(String(x.sid)) : true;
+// amle ki hazri: apni khud (aaj ki, ya net na ho to do din purani); doosron ki sirf un se upar wala. Naam, ohda aur waqt server khud likhta hai.
+const HAZRI = ['Present','Absent','Late','Leave'], pkDay = (n = 0) => new Date(Date.now() + 18e6 + n * 864e5).toISOString().slice(0, 10);
+function hazriRow(me, x, old) {
+  const u = me.staff?.(x?.uid), own = !!u && String(u.id) === String(me.id);
+  if (!u || !HAZRI.includes(x.status) || typeof x.date !== 'string' || !/^\d{4}-\d\d-\d\d$/.test(x.date) || x.date > pkDay()) return null;
+  if (own ? x.date < pkDay(-2) || (old && !old.self) : !head(me.role) || rank(me.role) <= rank(u.role) || x.date < pkDay(-31)) return null;
+  if (old && old.status === x.status && !!old.self === own) return old;
+  return { id: u.id + '-' + x.date, uid: u.id, name: u.name, role: u.role, date: x.date, status: x.status, by: me.name, self: own, at: new Date().toISOString() };
+}
 
 function view(store, me) {
   const rule = RULES[me.role], ids = me.role === 'teacher' && myStudents(store.db, me), db = {};
@@ -44,6 +55,7 @@ function view(store, me) {
     if (ids) a = a.filter(x => inClass(t, x, me, ids));
     if (ids && t === 'students') a = a.map(({ fee, fees, free, ...s }) => s);
     if (t === 'users') a = a.map(safeUser);
+    if (t === 'hazri' && !head(me.role)) a = a.filter(x => String(x.uid) === String(me.id));
     db[t] = a;
   }
   return { db, auth: { n: store.auth?.n || 'Darul Uloom Memon' }, pay: rule.read.includes('accounts') ? store.pay || '' : '' };
@@ -57,6 +69,8 @@ const MONEY = { accounts: ['amount', 1], expenses: ['a', 1], salaries: ['total',
 function valid(t, x) {
   if (t === 'classes') return typeof x === 'string' && x.trim() !== '' && x.length <= 100;
   if (!x || typeof x !== 'object' || !/^[\w.-]{1,40}$/.test(String(x.id))) return false;
+  if (JSON.stringify(x).length - (typeof x.photo === 'string' ? x.photo.length : 0) > 20000) return false; // aik record mein kitaab na bhar di jaye
+  if (t === 'events' && !(typeof x.title === 'string' && x.title.trim() && /^\d{4}-\d\d-\d\d$/.test(x.date))) return false;
   if (!MONEY[t]) return true;
   const [f, min] = MONEY[t], n = Number(x[f]);
   return Number.isFinite(n) && n >= 0 && (!min || n > 0) && n <= 1e8;
@@ -71,11 +85,21 @@ const hide = x => { if (!x || typeof x !== 'object') return x; const { photo, h,
 
 function apply(store, me, ch) {
   const rule = RULES[me.role], ids = me.role === 'teacher' && myStudents(store.db, me), log = [];
-  let denied = 0;
-  const note = (action, t, id, before, after) => log.push({ action, t, id: String(id), before: hide(before), after: hide(after) });
+  let denied = 0; const marks = [];
+  const note = (action, t, id, before, after) => log.push({ action, t, id: String(id), before: hide(before), after: hide(after), was: before, row: after }); // was/row: khazane ke liye poora record
   for (const [t, c] of Object.entries(ch.db || {})) {
     if (!rule.write.includes(t)) { denied++; continue; }
     const map = new Map((store.db[t] || []).map(x => [key(x), x])), fresh = [];
+    if (t === 'hazri') { // apna alag qaida
+      for (const k of c.del || []) { const o = map.get(k), u = o && me.staff?.(o.uid); if (!o) continue; if (u && head(me.role) && rank(me.role) > rank(u.role)) { note('delete', t, k, o); map.delete(k); } else if (!(c.put || []).some(x => key(x) === k)) denied++; }
+      for (const x of c.put || []) {
+        const old = map.get(x?.uid + '-' + x?.date), n = hazriRow(me, x, old); if (!n) { denied++; continue; } if (n === old) continue;
+        if (old) map.set(n.id, n); else fresh.push(n); note(old ? 'edit' : 'add', t, n.id, old, n); if (n.role === 'teacher') marks.push(n);
+      }
+      store.db[t] = [...fresh, ...map.values()]; continue;
+    }
+    // aik bache ki aik din mein aik hi hazri: do phone se lage to baad wali rahe
+    const twin = (t === 'satt' || t === 'prog') && new Map([...map].map(([k, x]) => [x.sid + '|' + x.date, k]));
     const ok = x => x !== undefined && (!ids || inClass(t, x, me, ids));
     for (const k of c.del || []) if (map.has(k)) {
       if (!rule.addOnly && ok(map.get(k))) { note('delete', t, k, map.get(k)); map.delete(k); } else denied++;
@@ -89,10 +113,17 @@ function apply(store, me, ch) {
       if (t === 'users') x = { ...safeUser(x), h: old?.h };
       if (JSON.stringify(old) === JSON.stringify(x)) continue; // dobara bheja hua: kuch nahin karna
       if (rule.addOnly && old !== undefined) { denied++; continue; }
+      if (twin && old === undefined && /^\d{4}-/.test(x.date)) { const k = twin.get(x.sid + '|' + x.date); if (k !== undefined && map.has(k)) { note('delete', t, k, map.get(k)); map.delete(k); } }
       if (old === undefined) fresh.push(x); else map.set(key(x), x);
       note(old === undefined ? 'add' : 'edit', t, key(x), old, x);
     }
     store.db[t] = [...fresh, ...map.values()];
+  }
+  // qari ki apni hazri Teachers ke record mein bhi: dono jagah aik hi baat
+  for (const n of marks) {
+    const r = (store.db.teachers || []).find(x => String(x.name).trim().toLowerCase() === n.name.trim().toLowerCase()); if (!r) continue;
+    const l = store.db.tatt || [], old = l.find(x => String(x.tid) === String(r.id) && x.date === n.date), x = { id: old?.id ?? 'h' + n.id, tid: r.id, date: n.date, status: n.status, by: n.by };
+    if (old?.status === x.status) continue; store.db.tatt = old ? l.map(y => y === old ? x : y) : [x, ...l]; note(old ? 'edit' : 'add', 'tatt', x.id, old, x);
   }
   if (ch.pay !== undefined && ch.pay !== (store.pay || '')) {
     if (!rule.write.includes('accounts')) denied++; else { note('edit', 'pay', '-', store.pay, clean(ch.pay)); store.pay = clean(ch.pay); }
@@ -102,4 +133,4 @@ function apply(store, me, ch) {
   }
   return { denied, changed: log.length > 0, log };
 }
-module.exports = { view, apply, clean, goodPhoto, RULES, ALL, ROLES, PERM, rank, manages };
+module.exports = { view, apply, clean, goodPhoto, RULES, ALL, ROLES, PERM, rank, manages, head };

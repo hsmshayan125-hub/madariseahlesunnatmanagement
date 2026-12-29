@@ -8,11 +8,14 @@ const BOOK = `<svg class="book" viewBox="0 0 220 70" aria-hidden="true"><path d=
 <g stroke="#9a8a62" stroke-width="1.4" fill="none"><path d="M30 20c22-5 45-4 64 4M30 30c22-5 45-4 64 4M30 40c22-5 45-4 64 4M126 24c19-8 42-9 64-4M126 34c19-8 42-9 64-4M126 44c19-8 42-9 64-4"/></g><path d="M50 62l60-4 60 4-20 6h-80z" fill="#8a5a22"/></svg>`;
 const SKY = svg("<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 80' fill='#f7f1dd' fill-opacity='.16'><path d='M0 80V62h20V30l5-12 5 12v32h22V50c0-14 14-16 18-28 4 12 18 14 18 28v12h30V44h12c0-12 16-14 22-26 2-4 4-8 6-12 2 4 4 8 6 12 6 12 22 14 22 26h12v18h30V50c0-14 14-16 18-28 4 12 18 14 18 28v12h22V30l5-12 5 12v32h220v18z'/></svg>");
 
-module.exports = function loginPage({ setup = false, error = '' } = {}) {
-  const open = setup || error;
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+// code: password theek, ab mobile ka 6 hindson wala code. fresh: pehli dafa login, apna naya password banana.
+module.exports = function loginPage({ setup = false, error = '', code = '', fresh = '' } = {}) {
+  const open = setup || error || code || fresh, bad = error ? `<p class="err" role="alert">${esc(error)}</p>` : '';
+  const step = code ? `<div class="panel" id="step">${bad}<form method="post" action="/login/code"><p class="note">Mobile ki Authenticator app mein dikhne wala 6 hindson ka code likhein.</p><input type="hidden" name="token" value="${esc(code)}"><input name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="7" placeholder="6 hindson ka code" aria-label="6 hindson ka code" required autofocus><button class="btn"><span>Login</span></button></form><a class="link" href="/">← Wapas</a></div>`
+    : fresh ? `<div class="panel" id="step">${bad}<form method="post" action="/naya-password"><p class="note"><b>${esc(fresh)}</b>, apna naya password banayein. Yeh sirf aap ko maloom hoga.<br>Kam az kam 8 harf (bare ohdon ke liye 10), harf aur number dono.</p><input name="password" type="password" placeholder="Naya password" aria-label="Naya password" autocomplete="new-password" minlength="8" required autofocus><input name="again" type="password" placeholder="Naya password dobara" aria-label="Naya password dobara" autocomplete="new-password" minlength="8" required><button class="btn"><span>Mehfooz karein</span></button></form><a class="link" href="/logout">Logout</a></div>` : '';
   const stars = Array.from({ length: 18 }, (_, i) => `<i style="left:${(i * 53) % 100}%;top:${(i * 37) % 55}%;animation-delay:${(i % 7) * .4}s"></i>`).join('');
   return `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#04382a"><title>Darul Uloom Memon</title><link rel="icon" href="${ICON}">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;800&display=swap" media="print" onload="this.media='all'">
 <style>
 *{box-sizing:border-box;margin:0}[hidden]{display:none!important}
 body{min-height:100vh;min-height:100dvh;display:flex;justify-content:center;background:#01150f;font:16px system-ui,sans-serif;color:#fff}
@@ -23,7 +26,7 @@ main::after{content:"";position:absolute;left:0;right:0;bottom:0;height:92px;bac
 main>*{position:relative;z-index:1;animation:in .8s both}
 .stars{position:absolute;inset:0;z-index:0;animation:none;pointer-events:none}.stars i{position:absolute;width:3px;height:3px;border-radius:50%;background:#ffe6a3;animation:tw 2.8s ease-in-out infinite}
 .logo{display:block;height:auto;width:min(80vw,310px);margin:20px auto 4px;filter:drop-shadow(0 8px 20px #0007)}
-h1{font:800 clamp(32px,10vw,42px)/1.05 "Playfair Display",Georgia,serif;margin-top:8px;text-shadow:0 4px 14px #0008;animation-delay:.2s}
+h1{font:800 clamp(32px,10vw,42px)/1.05 Georgia,serif;margin-top:8px;text-shadow:0 4px 14px #0008;animation-delay:.2s}
 .tag{margin-top:10px;font-size:14px;font-style:italic;background:linear-gradient(110deg,#d9b45b 40%,#fff8dc 50%,#d9b45b 60%) 0 0/220% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:in .8s .3s both,shine 3.5s linear infinite}
 .book{width:190px;margin:12px 0 18px;animation-delay:.4s}
 .panel{width:100%;display:grid;gap:12px;animation-delay:.5s}
@@ -35,7 +38,7 @@ h1{font:800 clamp(32px,10vw,42px)/1.05 "Playfair Display",Georgia,serif;margin-t
 form{display:grid;gap:11px;padding:18px;border-radius:20px;background:#ffffff14;border:1px solid #ffffff2e;backdrop-filter:blur(8px)}
 input{width:100%;padding:13px 14px;border-radius:12px;border:2px solid transparent;font:inherit;background:#fff;color:#10261d}input:focus{outline:0;border-color:#d9b45b}
 .err{background:#7a1f1fcc;border-radius:10px;padding:10px;font-size:14px}.note{font-size:14px;color:#fbe9b7;line-height:1.5}
-.link{background:none;border:0;color:#d9b45b;font:inherit;font-size:14px;cursor:pointer;padding:4px}
+.link{text-decoration:none;background:none;border:0;color:#d9b45b;font:inherit;font-size:14px;cursor:pointer;padding:4px}
 @keyframes in{from{opacity:0;transform:translateY(16px);filter:blur(8px)}}@keyframes shine{to{background-position:-220% 0}}@keyframes tw{0%,100%{opacity:.15}50%{opacity:1}}
 @keyframes sb{to{transform:translate(-100%,0);opacity:.1}}@keyframes st{to{transform:translate(100%,0);opacity:.1}}
 @media (max-height:760px){.logo{width:250px}.book{width:140px;margin:8px 0 12px}h1{font-size:30px}}
@@ -45,12 +48,12 @@ input{width:100%;padding:13px 14px;border-radius:12px;border:2px solid transpare
 <h1><img class="logo" width="640" height="570" src="${LOGO}" alt="Darul Uloom Memon Masjid"></h1>
 <p class="tag">New Memon Masjid, Karachi</p>${BOOK}
 <div class="panel" id="start"${open ? ' hidden' : ''}><button type="button" class="btn" data-go="login"><span>Login</span></button><button type="button" class="btn alt" data-go="reg"><span>Register</span></button></div>
-<div class="panel" id="login"${open ? '' : ' hidden'}>${error ? `<p class="err" role="alert">${error}</p>` : ''}
+${step}<div class="panel" id="login"${open && !step ? '' : ' hidden'}>${bad}
 <form method="post" action="/login">${setup ? '<p class="note">Pehli dafa: admin ka password banayein</p>' : ''}
-<input name="name" placeholder="Username" autocomplete="username" autocapitalize="none" required value="${setup ? 'admin' : ''}">
-<input name="password" type="password" placeholder="${setup ? 'Naya password (kam az kam 8)' : 'Password'}" autocomplete="${setup ? 'new-password' : 'current-password'}" required>
+<input name="name" placeholder="Email ya username" aria-label="Email ya username" autocomplete="username" autocapitalize="none" required value="${setup ? 'admin' : ''}">
+<input name="password" type="password" placeholder="${setup ? 'Naya password (kam az kam 10)' : 'Password'}" autocomplete="${setup ? 'new-password' : 'current-password'}" required>
 <button class="btn"><span>${setup ? 'Admin banayein' : 'Login'}</span></button></form><button type="button" class="link" data-go="start">← Wapas</button></div>
-<div class="panel" id="reg" hidden><p class="note">Naya account Admin banate hain.<br>Un se apna username aur password le kar Login karein.</p><button type="button" class="btn" data-go="login"><span>Login</span></button><button type="button" class="link" data-go="start">← Wapas</button></div>
+<div class="panel" id="reg" hidden><p class="note">Naya account Admin banate hain.<br>Un se apna email aur password le kar Login karein.</p><button type="button" class="btn" data-go="login"><span>Login</span></button><button type="button" class="link" data-go="start">← Wapas</button></div>
 </main>
 <script>document.addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(!b)return;for(const id of ['start','login','reg'])document.getElementById(id).hidden=id!==b.dataset.go;if(b.dataset.go==='login')document.querySelector('[name=name]').focus()})</script></body></html>`;
 };
