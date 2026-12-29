@@ -31,5 +31,6 @@ self.addEventListener('fetch', e => {
       return r;
     } catch { return (u.pathname === APP && await kept()) || page(OFF); }
   })());
+  else if (u.pathname.startsWith('/p/')) e.respondWith(caches.match(e.request, { ignoreVary: true }).then(async r => { if (r) return r; r = await fetch(e.request); if (r.ok) { const c = await caches.open(C); e.waitUntil(c.put(e.request, r.clone())); } return r; })); // bachon ki tasveer: logout par mit jati hai
   else if (u.search.startsWith('?v=') && /\.(js|jpg|png|woff2)$/.test(u.pathname)) e.respondWith(caches.match(e.request, { ignoreVary: true }).then(r => r || fetch(e.request)));
 });

@@ -44,6 +44,16 @@ ${H} body #gh .px-top{display:flex;justify-content:space-between;align-items:fle
 #px .in{overflow:auto;padding:6px 18px 18px}#px p{line-height:1.65;margin:12px 0;white-space:pre-line}
 .px-i{display:flex;gap:12px;align-items:flex-start;width:100%;text-align:start;padding:12px 0;border:0;border-top:1px solid var(--line);background:none;color:inherit;font:inherit;cursor:pointer}.px-i:first-child{border:0}
 .px-i i{flex:none;width:9px;height:9px;margin-top:8px;border-radius:50%;background:transparent}.px-i.new i{background:var(--acc2)}.px-i small{display:block;color:var(--fg2);line-height:1.5}
+.px-bar{height:9px;border-radius:99px;background:var(--soft2);overflow:hidden;margin:2px 0}.px-bar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,var(--acc),var(--acc2))}
+.px-no-att{font-style:normal;color:var(--bad);font-size:14px}
+.px-chips{display:flex;gap:8px;overflow-x:auto;padding:2px;margin:10px 0;scrollbar-width:thin}.px-chip{flex:none;font:inherit;font-size:14px;min-height:40px;padding:6px 14px;border-radius:99px;border:1px solid var(--line2);background:var(--field);color:var(--fg);cursor:pointer}.px-chip.on{background:linear-gradient(180deg,var(--acc2),var(--acc));color:var(--on);border-color:transparent}.px-chip:focus-visible{outline:2px solid var(--ring);outline-offset:2px}
+.px-find{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0}.px-find>*{flex:1 1 170px;min-width:0;margin:0!important}
+.px-w{overflow-x:auto}.px-t{width:100%;border-collapse:collapse;font-size:14px}.px-t th{font-size:12.5px;font-weight:600;color:var(--fg2);text-align:start;padding:8px 6px;white-space:nowrap}.px-t td{padding:10px 6px;border-top:1px solid var(--line);text-align:start;vertical-align:middle}.px-t small{display:block;color:var(--fg2);line-height:1.45}.px-num td:not(:first-child),.px-num th:not(:first-child){text-align:center}
+.px-two{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px 26px}.px-two .row{padding:5px 0}
+.px-rep{display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:8px 12px}.px-rep input,.px-rep select{margin-bottom:0}.px-rep label{margin:0}.px-rep .w{grid-column:1/-1}
+.px-save{position:sticky;bottom:84px;z-index:3;margin-top:12px}@media(min-width:1024px){.px-save{bottom:14px}}
+.px-pre{white-space:pre-wrap;unicode-bidi:plaintext;overflow-wrap:anywhere;font:inherit;font-size:15px;line-height:1.6;padding:12px 14px;border-radius:12px;background:var(--soft);margin:12px 0;user-select:all}
+.px-mad.px-aaj{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;align-items:start}.px-aaj .px-row{grid-column:1/-1}@media(min-width:900px){.px-mad.px-aaj{grid-template-columns:repeat(3,auto) 1fr;align-items:center;gap:28px}.px-aaj .px-row{grid-column:auto;justify-content:flex-end}}.px-ol{padding-inline-start:20px;line-height:1.7;margin:0}.px-meri{margin-bottom:14px}.px-sh .chip{min-height:36px;padding-inline:11px;cursor:pointer}@media(max-width:560px){.px-sh{flex-wrap:wrap}}
 @media(prefers-reduced-motion:reduce){.px-sk i{animation:none}}
 @media print{#px,.px-tb,.px-more{display:none!important}}`;
   document.head.append(css);
@@ -70,7 +80,6 @@ ${H} body #gh .px-top{display:flex;justify-content:space-between;align-items:fle
   const data = {}, busy = {};
   const fetchIt = (k, url) => busy[k] ||= SRV.api(url, 'GET').then(async r => { if (!r.ok) throw new Error(url); data[k] = await r.json(); }).catch(() => { data[k] ||= { fail: true }; }).finally(() => { busy[k] = null; if (!typing()) render(); });
   const need = (k, url) => { if (!data[k]) fetchIt(k, url); return data[k]; };
-  const URLS = { madaris: '/api/madaris', users: '/api/users' };
   const typing = () => $q('#app :is(input,textarea,select):focus');
   const skel = (n = 4) => `<div class="px-sk" role="status" aria-label="${L('Loading', 'کھل رہا ہے')}">${'<i></i>'.repeat(n)}</div>`;
   const failed = k => `<div class="card"><p>${L('This page needs internet. Your other work is safe on this device.', 'اس صفحے کے لیے انٹرنیٹ چاہیے۔ آپ کا باقی کام اس ڈیوائس پر محفوظ ہے۔')}</p><button class="px-b pri" onclick="pxAgain('${k}')">${L('Try again', 'دوبارہ کوشش کریں')}</button></div>`;
@@ -82,72 +91,29 @@ ${H} body #gh .px-top{display:flex;justify-content:space-between;align-items:fle
   };
 
   // ---------- menu aur ijazat ----------
-  if (!me.all) for (const r in PERM) PERM[r] = PERM[r].filter(p => p !== 'madaris');
-  NAV0.unshift(['Administration', [['madaris', 'Madaris', 'layers'], ['staff', 'Users & Roles', 'users'], ['portal', 'Accounts Portal', 'wallet']]]);
-  Object.assign(TT, { madaris: 'Madaris', staff: 'Users & Roles', portal: 'Accounts Portal' }); Object.assign(BACK, { madaris: 'home', staff: 'more', portal: 'more' });
-  const UT = { madaris: 'مدارس', staff: 'صارفین اور عہدے', portal: 'اکاؤنٹس پورٹل' };
+  if (!me.many) for (const r in PERM) PERM[r] = PERM[r].filter(p => p !== 'madaris');
+  const PN = { madaris: ['Madaris', 'layers'], jaiza: ['Madrasa Overview', 'chart'], staff: ['Users & Roles', 'users'], shazri: [me.role === 'teacher' ? 'My Attendance' : 'Staff Attendance', 'check'], portal: ['Accounts Portal', 'wallet'], daily: ['Daily Report', 'book'], register: ['Monthly Register', 'cal'], events: ['Events', 'bell'], mera: ['My Account', 'user'] }, nav = (...l) => l.map(k => [k, ...PN[k]]);
+  NAV0.unshift(['Administration', nav('madaris', 'jaiza', 'staff', 'shazri', 'portal')]); NAV0.find(g => g[0] === 'Academics')[1].push(...nav('daily', 'register')); NAV0.find(g => g[0] === 'Operations')[1].unshift(...nav('events')); NAV0.find(g => g[0] === 'Operations')[1].push(...nav('mera'));
+  for (const k in PN) { TT[k] = PN[k][0]; BACK[k] = k === 'madaris' || !can('more') ? 'home' : 'more'; }
+  const UT = { madaris: 'مدارس', staff: 'صارفین اور عہدے', portal: 'اکاؤنٹس پورٹل', jaiza: 'مدرسے کا جائزہ', shazri: me.role === 'teacher' ? 'میری حاضری' : 'عملے کی حاضری', daily: 'روزانہ رپورٹ', register: 'ماہانہ رجسٹر', events: 'پروگرام', mera: 'میرا اکاؤنٹ' };
   const BAR = { all: [['home', 'Home', 'home'], ['madaris', 'Madaris', 'layers'], ['students', 'Students', 'users'], ['accounts', 'Accounts', 'wallet'], ['more', 'More', 'grid']],
     money: [['home', 'Home', 'home'], ['accounts', 'Accounts', 'wallet'], ['fees', 'Fees', 'coins'], ['expenses', 'Expenses', 'receipt'], ['more', 'More', 'grid']],
-    naib: [['home', 'Home', 'home'], ['students', 'Students', 'users'], ['cattend', 'Attendance', 'check'], ['homework', 'Homework', 'book'], ['more', 'More', 'grid']] };
+    head: [['home', 'Home', 'home'], ['jaiza', 'Overview', 'chart'], ['cattend', 'Attendance', 'check'], ['accounts', 'Accounts', 'wallet'], ['more', 'More', 'grid']],
+    teacher: [['home', 'Home', 'home'], ['cattend', 'Attendance', 'check'], ['daily', 'Daily Report', 'book'], ['students', 'Students', 'users'], ['events', 'Events', 'bell']] };
   const role0 = applyRole;
-  applyRole = function () { role0(); const b = me.all ? BAR.all : money ? BAR.money : BAR[me.role] || (me.role === 'nazim' ? BN0 : null); if (b && ME) BN.splice(0, BN.length, ...b); };
+  applyRole = function () { role0(); const b = me.many ? BAR.all : money ? BAR.money : BAR[me.role] || BAR.head; if (ME) BN.splice(0, BN.length, ...b); };
   const more0 = R.more;
-  R.more = () => more0().replace('<div class="qa">', () => '<div class="qa">' + [['madaris', 'Madaris', 'layers'], ['staff', 'Users & Roles', 'users'], ['portal', 'Accounts Portal', 'wallet'], ['leave', 'Leave', 'cal'], ['homework', 'Homework', 'book']].filter(t => can(t[0])).map((t, i) => `<button style="--i:${i}" onclick="go('${t[0]}')"><span class="ibx">${ic(t[2], 22)}</span>${t[1]}</button>`).join(''));
+  R.more = () => more0().replace('<div class="qa">', () => '<div class="qa">' + [...nav('madaris', 'jaiza', 'staff', 'shazri', 'daily', 'register', 'events', 'portal'), ['leave', 'Leave', 'cal'], ['homework', 'Homework', 'book'], ...nav('mera')].filter(t => can(t[0])).map((t, i) => `<button style="--i:${i}" onclick="go('${t[0]}')"><span class="ibx">${ic(t[2], 22)}</span>${t[1]}</button>`).join(''));
 
-  // ---------- Madaris ----------
+  // ---------- portal.js: madaris, jaiza, users, amle ki hazri, events, daily report, register, mera account ----------
   const rs = n => 'Rs ' + fmt(n || 0), stat = (l, v) => `<span>${l}<b>${v}</b></span>`;
-  const mForm = (m = {}) => `<label>${L('Madrasa name', 'مدرسے کا نام')}<input id="f_mname" maxlength="120" value="${esc(m.name || '')}"></label><label>${L('Area / Masjid', 'علاقہ / مسجد')}<input id="f_marea" maxlength="120" value="${esc(m.area || '')}"></label><label>${L('City', 'شہر')}<input id="f_mcity" maxlength="60" value="${esc(m.city || 'Karachi')}"></label><label>${L('Phone', 'فون')}<input id="f_mphone" type="tel" maxlength="40" value="${esc(m.phone || '')}"></label>${btn(m.id ? L('Save changes', 'محفوظ کریں') : L('Add Madrasa', 'مدرسہ شامل کریں'), `pxMadSave(${m.id || 0})`)}`;
-  R.madaris = () => {
-    const d = need('madaris', URLS.madaris); if (!d) return skel(5); if (d.fail) return failed('madaris');
-    const on = d.list.filter(m => m.active), sum = k => on.reduce((n, m) => n + m[k], 0), edit = S.med && d.list.find(m => m.id === S.med);
-    if (edit) return `<h4>${esc(edit.name)}</h4>${mForm(edit)}${btn(L('Cancel', 'واپس'), 'pxForm(()=>S.med=0)', 'gr')}`;
-    return `<div class="card px-m"><div class="px-st">${stat(L('Madaris', 'مدارس'), on.length)}${stat(L('Students', 'طلباء'), fmt(sum('students')))}${stat(L('Teachers', 'اساتذہ'), fmt(sum('teachers')))}${stat(L('Present today', 'آج حاضر'), fmt(sum('present')))}</div></div>
-${d.boss ? `<details class="card"${S.madd ? ' open' : ''}><summary><b>+ ${L('Add Madrasa', 'نیا مدرسہ شامل کریں')}</b></summary><br>${mForm()}</details><details class="card"><summary><b>+ ${L('Add many at once', 'ایک ساتھ کئی مدارس')}</b></summary><br><label>${L('One madrasa per line: Name, Area', 'ہر لائن میں ایک مدرسہ: نام، علاقہ')}<textarea id="f_mmany" rows="6" placeholder="Madrasa Faizan e Madina, Saddar"></textarea></label>${btn(L('Add all', 'سب شامل کریں'), 'pxMadMany()')}</details>` : ''}
-${d.list.length > 6 ? `<input id="px-find" type="search" placeholder="${L('Search madrasa or area', 'مدرسہ یا علاقہ تلاش کریں')}" oninput="pxFind(this.value)">` : ''}
-<div class="px-list">${d.list.map(m => `<div class="card px-m" data-t="${esc((m.name + ' ' + m.area + ' ' + m.city).toLowerCase())}"><div class="px-row" style="justify-content:space-between"><h3>${esc(m.name)}</h3>${m.id === d.cur ? `<span class="px-tag">${L('Open now', 'ابھی کھلا ہے')}</span>` : m.active ? '' : `<span class="px-tag off">${L('Closed', 'بند')}</span>`}</div>
-<small>${esc([m.area, m.city, m.phone].filter(Boolean).join(' • '))}<br>${m.heads.length ? esc(m.heads.join(', ')) : L('No Nazim or Mohtamim added yet', 'ابھی ناظم یا مہتمم شامل نہیں')}</small>
-<div class="px-st">${stat(L('Students', 'طلباء'), fmt(m.students))}${stat(L('Teachers', 'اساتذہ'), fmt(m.teachers))}${stat(L('Classes', 'کلاسیں'), fmt(m.classes))}${stat(L('Present today', 'آج حاضر'), m.marked ? m.present + ' / ' + m.marked : '—')}${stat(L('Income this month', 'اس ماہ آمدن'), rs(m.income))}${stat(L('Expenses this month', 'اس ماہ خرچ'), rs(m.expense))}</div>
-<div class="px-row">${m.active && m.id !== d.cur ? `<button class="px-b pri" onclick="pxOpen(${m.id})">${L('Open', 'کھولیں')}</button>` : m.id === d.cur ? `<button class="px-b pri" onclick="go('home')">${L('Go to dashboard', 'ڈیش بورڈ دیکھیں')}</button>` : ''}${d.boss ? `<button class="px-b" onclick="pxForm(()=>S.med=${m.id})">${L('Edit', 'تبدیلی')}</button><button class="px-b" onclick="pxMadState(${m.id},${m.active ? 0 : 1})">${m.active ? L('Close madrasa', 'مدرسہ بند کریں') : L('Open again', 'دوبارہ کھولیں')}</button>` : ''}</div></div>`).join('')}</div>`;
-  };
-  window.pxFind = v => { const w = v.trim().toLowerCase(); $a('.px-list>[data-t]').forEach(c => c.classList.toggle('px-h', !c.dataset.t.includes(w))); };
-  window.pxOpen = id => leaveOk().then(y => { if (y) { pxClean(); SRV.open(id); } });
-  window.pxMadSave = async id => { const r = await post('/api/madaris', { id: id || undefined, name: val('mname'), area: val('marea'), city: val('mcity'), phone: val('mphone') }); if (!r) return; S.med = 0; S.madd = 0; delete data.users; await fetchIt('madaris', URLS.madaris); pxForm(); A(L('Saved ✔', 'محفوظ ہو گیا ✔')); };
-  window.pxMadMany = async () => { const r = await post('/api/madaris', { names: val('mmany').split('\n') }); if (!r) return; delete data.users; await fetchIt('madaris', URLS.madaris); pxForm(); ask(L('Madaris added', 'مدارس شامل ہو گئے'), L(`${r.added} added.`, `${r.added} شامل ہوئے۔`) + (r.skip.length ? '\n' + L('Already in the list or name too short: ', 'پہلے سے موجود یا نام نامکمل: ') + r.skip.join(', ') : ''), L('OK', 'ٹھیک ہے'), ''); };
-  window.pxMadState = async (id, on) => {
-    const m = data.madaris.list.find(x => x.id === id);
-    if (!on && !await ask(m.name, L('Close this madrasa? Its users will not be able to log in. All its data stays safe and you can open it again.', 'کیا یہ مدرسہ بند کریں؟ اس کے لوگ لاگ ان نہیں کر سکیں گے۔ سارا ڈیٹا محفوظ رہے گا اور دوبارہ کھول سکتے ہیں۔'), L('Close madrasa', 'مدرسہ بند کریں'))) return;
-    if (await post('/api/madaris/state', { id, active: !!on })) { if (!on && id === me.mid) return pxAfterClose(); fetchIt('madaris', URLS.madaris); }
-  };
-  const pxAfterClose = () => { SRV.wipe(); window.pxLeave = 1; location.href = '/'; };
-
-  // ---------- Users & Roles ----------
-  const ORDER = ['director', 'admin', 'principal', 'nazim', 'naib', 'teacher'], MONEY = ['accmanager', 'accounts'];
-  const DOES = () => ({ director: L('All madaris, all users', 'تمام مدارس، تمام صارفین'), admin: L('All madaris, adds madaris and users', 'تمام مدارس، مدرسہ اور صارف شامل کرنا'), principal: L('One madrasa or all, its users', 'ایک یا تمام مدارس، ان کے صارفین'), nazim: L('Everything in own madrasa', 'اپنے مدرسے کا سب کچھ'), naib: L('Studies, attendance, admissions', 'تعلیم، حاضری، داخلے'), teacher: L('Own class only', 'صرف اپنی کلاس'), accmanager: L('Accounts: add, change, remove', 'حساب: لکھنا، بدلنا، مٹانا'), accounts: L('Accounts: add only', 'حساب: صرف نیا اندراج') });
-  R.staff = () => {
-    const d = need('users', URLS.users); if (!d) return skel(5); if (d.fail) return failed('users');
-    const mname = id => id ? d.madaris.find(m => m.id === id)?.name || '' : L('All madaris', 'تمام مدارس'), ed = S.ued && d.list.find(u => u.id === S.ued);
-    const role = V.f_urole || ed?.role || (d.roles.includes('teacher') ? 'teacher' : d.roles[0]), all = role === 'director' || role === 'admin';
-    let mid = Number(V.f_umid ?? ed?.mid ?? me.mid); if (!mid && role !== 'principal' && !all) { mid = me.mid; V.f_umid = String(mid); }
-    const opt = (v, t, s) => `<option value="${esc(v)}"${s ? ' selected' : ''}>${esc(t)}</option>`, cls = d.madaris.find(m => m.id === mid)?.classes || [];
-    const form = `<label>${L('Username', 'یوزر نیم')}<input id="f_uname" maxlength="60" autocomplete="off" autocapitalize="none" ${ed ? `value="${esc(ed.name)}" readonly` : ''}></label><label>${L('Designation', 'عہدہ')}<select id="f_urole" onchange="render()">${d.roles.map(r => opt(r, roleName(r) + ' – ' + DOES()[r], r === role)).join('')}</select></label>${all || !me.all ? '' : `<label>${L('Madrasa', 'مدرسہ')}<select id="f_umid" onchange="delete V.f_ucls;render()">${role === 'principal' ? opt(0, L('All madaris', 'تمام مدارس'), mid === 0) : ''}${d.madaris.map(m => opt(m.id, m.name, m.id === mid)).join('')}</select></label>`}${role === 'teacher' ? (cls.length ? `<label>${L('Class', 'کلاس')}<select id="f_ucls">${cls.map(c => opt(c, c, c === (V.f_ucls || ed?.cls))).join('')}</select></label>` : `<p class="px-why">${L('This madrasa has no classes yet. Add a class first.', 'اس مدرسے میں ابھی کلاس نہیں ہے۔ پہلے کلاس بنائیں۔')}</p>`) : ''}<label>${ed ? L('New password (leave empty to keep)', 'نیا پاس ورڈ (خالی چھوڑیں تو پرانا رہے گا)') : L('Password (at least 8 letters)', 'پاس ورڈ (کم از کم 8 حروف)')}<input id="f_upass" type="password" autocomplete="new-password"></label>${btn(ed ? L('Save changes', 'محفوظ کریں') : L('Add user', 'صارف شامل کریں'), 'pxUser()')}`;
-    if (ed) return form + btn(L('Cancel', 'واپس'), 'pxForm(()=>S.ued=0)', 'gr');
-    const group = r => { const l = d.list.filter(u => u.role === r); return `<div class="px-g">${esc(roleName(r))} <small>(${l.length})</small></div>${l.map(u => `<div class="px-p"><div><b>${esc(u.name)}</b><small>${esc([mname(u.mid), u.cls].filter(Boolean).join(' • '))}${u.id === me.id ? ' • ' + L('you', 'آپ') : ''}</small></div>${u.can ? `<div class="px-row"><button class="px-b" onclick="pxForm(()=>S.ued=${u.id})">${L('Edit', 'تبدیلی')}</button><button class="px-b bad" onclick="pxUserDel(${u.id})">${L('Remove', 'ہٹائیں')}</button></div>` : ''}</div>`).join('') || `<div class="px-none">${L('No one yet', 'ابھی کوئی نہیں')}</div>`}`; };
-    return `<details class="card"${S.uadd ? ' open' : ''}><summary><b>+ ${L('Add user', 'نیا صارف')}</b></summary><br>${form}</details><div class="card"><h3>${L('Administration', 'انتظامیہ')}</h3>${ORDER.filter(r => d.list.some(u => u.role === r) || d.roles.includes(r)).map(group).join('')}</div><div class="card"><h3>${L('Accounts Portal', 'اکاؤنٹس پورٹل')}</h3>${MONEY.map(group).join('')}</div><button class="px-b" onclick="location.href='/users'">${L('My password, backup, audit log', 'میرا پاس ورڈ، بیک اپ، ریکارڈ')}</button>`;
-  };
-  window.pxUser = async () => {
-    const d = data.users, ed = S.ued && d.list.find(u => u.id === S.ued), role = val('urole'), name = val('uname').trim();
-    const r = await post('/api/users', { edit: !!ed, name, password: val('upass'), role, cls: val('ucls'), mid: $('umid') ? Number(val('umid')) : ed?.mid ?? me.mid }); if (!r) return;
-    S.ued = 0; S.uadd = 0; await fetchIt('users', URLS.users); pxForm();
-    if (ed) return A(L('Saved ✔', 'محفوظ ہو گیا ✔'));
-    S.slipPh = ''; S.slipTxt = `Assalamu Alaikum,\n${me.mname} app: ${location.origin}/${role === 'teacher' ? 'qari' : ''}\nUsername: ${name}\n${L('Designation', 'عہدہ')}: ${roleName(role)}\n${L('Password: ask the admin', 'پاس ورڈ: ایڈمن سے لیں')}`; modal(S.slipTxt);
-  };
-  window.pxUserDel = async id => { const u = data.users.list.find(x => x.id === id); if (!await ask(u.name, L('Remove this user? They will be logged out at once. The records they entered stay.', 'کیا یہ صارف ہٹا دیں؟ وہ فوراً لاگ آؤٹ ہو جائے گا۔ اس کے لکھے ہوئے ریکارڈ باقی رہیں گے۔'), L('Remove', 'ہٹائیں'))) return; if (await post('/api/users/delete', { id })) fetchIt('users', URLS.users); };
+  const X = PORTAL({ L, me, $q, $a, show, ask, close, data, fetchIt, need, post, skel, failed, roleName, day, stat, rs, leaveOk: () => leaveOk() });
 
   // ---------- Accounts Portal ----------
   R.portal = () => {
     const m = day().slice(0, 7), inM = x => String(x || '').startsWith(m), acc = DB.accounts.filter(a => inM(a.date)), by = (l, k, v) => Object.entries(l.reduce((o, x) => { o[x[k]] = (o[x[k]] || 0) + (Number(x[v]) || 0); return o; }, {})).sort((a, b) => b[1] - a[1]), tot = l => l.reduce((n, x) => n + x[1], 0);
     const inc = by(acc.filter(a => a.kind === 'Income'), 'type', 'amount'), exp = [...by(acc.filter(a => a.kind === 'Expense'), 'type', 'amount'), ...by(DB.expenses.filter(e => inM(e.d)), 'c', 'a')], sal = DB.salaries.filter(s => s.month === m && s.status === 'Paid'), due = unpaid();
-    const d = need('users', URLS.users), who = d?.list ? d.list.filter(u => side(u.role) && (u.mid === undefined || u.mid === me.mid)) : null, lines = l => l.map(x => `<div class="row"><span>${esc(x[0])}</span><b>${rs(x[1])}</b></div>`).join('') || `<div class="px-none">${L('Nothing this month', 'اس ماہ کچھ نہیں')}</div>`;
+    const d = need('users', X.uurl()), who = d?.list ? d.list.filter(u => side(u.role) && (u.mid === undefined || u.mid === me.mid)) : null, lines = l => l.map(x => `<div class="row"><span>${esc(x[0])}</span><b>${rs(x[1])}</b></div>`).join('') || `<div class="px-none">${L('Nothing this month', 'اس ماہ کچھ نہیں')}</div>`;
     return `<div class="card px-m"><h3>${esc(me.mname)}</h3><div class="px-st">${stat(L('Income this month', 'اس ماہ آمدن'), rs(tot(inc)))}${stat(L('Expenses this month', 'اس ماہ خرچ'), rs(tot(exp)))}${stat(L('Balance', 'بیلنس'), rs(tot(inc) - tot(exp)))}${stat(L('Fees due', 'باقی فیس'), due.length)}</div></div>
 <div class="card"><h3>${L('Enter or view', 'اندراج یا دیکھنا')}</h3>${qa([['accounts', 'Accounts', 'wallet'], ['fees', 'Fee Reminders', 'coins'], ['salary', 'Salary', 'coins'], ['expenses', 'Expenses', 'receipt'], ['reports', 'Reports', 'chart']].filter(t => can(t[0])))}</div>
 <div class="card"><h3>${L('Income', 'آمدن')}</h3>${lines(inc)}</div><div class="card"><h3>${L('Expenses', 'اخراجات')}</h3>${lines(exp)}<div class="row" style="margin-top:8px"><span>${L('Salaries paid (counted separately)', 'ادا شدہ تنخواہیں (الگ شمار)')}</span><b>${rs(sal.reduce((n, s) => n + (Number(s.total) || 0), 0))}</b></div></div>
@@ -157,16 +123,17 @@ ${d.list.length > 6 ? `<input id="px-find" type="search" placeholder="${L('Searc
   // ---------- home ----------
   const home0 = R.home;
   R.home = () => {
-    if (money) return R.portal();
-    let h = home0(); if (!h.includes('id="gh"')) return h;
+    if (money) return X.myCard() + R.portal();
+    let h = home0(); if (!h.includes('id="gh"')) return X.myCard() + h;
+    if (X.myCard() || X.aaj()) h = h.replace('<section', () => (me.all ? '' : X.myCard()) + X.aaj() + '<section');
     const extra = [['portal', 'wallet', 'Accounts Portal', 'اکاؤنٹس پورٹل'], ['staff', 'users', 'Users & Roles', 'صارفین اور عہدے']].filter(t => can(t[0]));
     h = h.replace(/<button style="--i:\d+" onclick="go\('more'\)"/, m => extra.map((t, i) => `<button style="--i:${i + 8}" onclick="go('${t[0]}')">${ic(t[1], 38)}${L(t[2], t[3])}</button>`).join('') + m); if (extra.length > 1) h = h.replace('class="dash"', 'class="dash px-12"');
-    if (!me.all) return h;
-    const d = need('madaris', URLS.madaris), on = d?.list?.filter(m => m.active), i = h.indexOf('<section');
-    return h.slice(0, i) + `<section class="gc px-mad"><div><small>${L('Madrasa open now', 'ابھی کھلا مدرسہ')}</small><b>${esc(me.mname)}</b></div><div><small>${L('All madaris', 'تمام مدارس')}</small><b>${on ? on.length + ' • ' + fmt(on.reduce((n, m) => n + m.students, 0)) + ' ' + L('students', 'طلباء') : '…'}</b></div><span class="px-row"><button class="px-b pri" onclick="go('madaris')">${L('View all madaris', 'تمام مدارس دیکھیں')}</button>${me.role === 'principal' ? '' : `<button class="px-b" onclick="S.madd=1;go('madaris')">+ ${L('Add Madrasa', 'نیا مدرسہ')}</button>`}</span></section>` + h.slice(i);
+    if (!me.many) return h;
+    const d = need('madaris', X.murl()), i = h.indexOf('<section');
+    return h.slice(0, i) + `<section class="gc px-mad"><div><small>${L('Madrasa open now', 'ابھی کھلا مدرسہ')}</small><b>${esc(me.mname)}</b></div><div><small>${L('All madaris', 'تمام مدارس')}</small><b>${d?.sum ? fmt(d.sum.n) + ' ' + L('madaris', 'مدارس') + ' • ' + fmt(d.sum.students) + ' ' + L('students', 'طلباء') : '…'}</b></div><span class="px-row"><button class="px-b pri" onclick="go('madaris')">${L('View all madaris', 'تمام مدارس دیکھیں')}</button>${me.role === 'principal' ? '' : `<button class="px-b" onclick="S.madd=1;go('madaris')">+ ${L('Add Madrasa', 'نیا مدرسہ')}</button>`}</span></section>` + h.slice(i);
   };
   // dashboard apni marzi se: upar neeche karna aur chhupana (is device par yaad rehta hai)
-  const BLOCK = { 'px-mad': ['Madaris', 'مدارس'], pipe: ['Overview', 'جائزہ'], dash: ['Buttons', 'بٹن'], ask: ['Search', 'تلاش'], goal: ['Attendance', 'حاضری'], two: ['Summary', 'خلاصہ'] };
+  const BLOCK = { 'px-meri': ['My attendance', 'میری حاضری'], 'px-aaj': ['Today', 'آج'], 'px-mad': ['Madaris', 'مدارس'], pipe: ['Overview', 'جائزہ'], dash: ['Buttons', 'بٹن'], ask: ['Search', 'تلاش'], goal: ['Attendance', 'حاضری'], two: ['Summary', 'خلاصہ'] };
   let arranging = false;
   const nameOf = b => Object.keys(BLOCK).find(k => b.classList.contains(k));
   function arrange() {
@@ -205,6 +172,7 @@ ${d.list.length > 6 ? `<input id="px-find" type="search" placeholder="${L('Searc
     if (can('fees')) { const u = unpaid(); if (u.length) add('fe' + t.slice(0, 7) + u.length, L(`Fees due: ${u.length} students`, `باقی فیس: ${u.length} طلباء`), rs(u.reduce((n, s) => n + +s.fee, 0)), 'fees'); }
     if (can('homework')) DB.homework.filter(h => h.due === t || h.due === day(1)).slice(0, 10).forEach(h => add('hw' + h.id, L(`Homework due: ${h.c}`, `ہوم ورک: ${h.c}`), h.due + ' • ' + String(h.d || '').slice(0, 60), 'homework'));
     if (can('works')) DB.works.filter(w => w.dl && w.dl <= day(3) && w.p < 100).slice(0, 10).forEach(w => add('wk' + w.id + w.dl, L(`Deadline: ${w.t}`, `آخری تاریخ: ${w.t}`), w.dl, 'works'));
+    X.news(add, can);
     DB.notices.filter(n => n.date >= day(-7) && (n.to === 'All' || !mine() || n.to === me.cls)).slice(0, 5).forEach(n => add('nt' + n.id, L(`Notice: ${n.title}`, `اعلان: ${n.title}`), String(n.body || '').slice(0, 80), can('notices') ? 'notices' : ''));
     return l;
   }
@@ -220,7 +188,7 @@ ${d.list.length > 6 ? `<input id="px-find" type="search" placeholder="${L('Searc
   }
 
   // ---------- likha hua zaya na ho ----------
-  const FORM = new Set(['admission', 'teachers', 'edit', 'accounts', 'salary', 'leave', 'homework', 'works', 'expenses', 'notices', 'results', 'madaris', 'staff', 'cattend', 'classes']), SKIP = new Set(['f_srch', 'f_rl', 'f_subs', 'f_bk', 'f_pay', 'f_newpin']);
+  const FORM = new Set(['admission', 'teachers', 'edit', 'accounts', 'salary', 'leave', 'homework', 'works', 'expenses', 'notices', 'results', 'madaris', 'staff', 'cattend', 'classes', 'events', 'daily', 'mera']), SKIP = new Set(['f_srch', 'f_rl', 'f_subs', 'f_bk', 'f_pay', 'f_newpin']);
   const touched = new Set(); let att = false;
   document.addEventListener('input', e => {
     const t = e.target; if (!t.id?.startsWith('f_') || !t.closest('#app')) return;
@@ -236,7 +204,7 @@ ${d.list.length > 6 ? `<input id="px-find" type="search" placeholder="${L('Searc
   const go0 = go;
   go = function (r) {
     const cancel = S.r === 'edit' && window.event?.target?.closest?.('.b.gr');
-    const on = () => { strip(); if (r !== S.r) { S.med = 0; S.ued = 0; } if (r === 'madaris' || r === 'staff') { const k = r === 'staff' ? 'users' : r; if (data[k]?.fail) delete data[k]; else if (data[k]) setTimeout(() => fetchIt(k, URLS[k]), 0); } go0(r); if (r !== 'madaris') S.madd = 0; if (r !== 'staff') S.uadd = 0; };
+    const on = () => { strip(); if (r !== S.r) { S.med = 0; S.ued = 0; S.eed = 0; S.umore = null; S.key = null; S.jn = 40; } if (r !== 'jaiza') S.jid = 0; if (r !== 'staff' && S.umid) { S.umid = 0; delete data.users; } for (const k in data) if (data[k].fail) delete data[k]; if (X.refresh[r]) setTimeout(X.refresh[r], 0); go0(r); if (r !== 'madaris') S.madd = 0; if (r !== 'staff') S.uadd = 0; };
     if (dirty() && !cancel) leaveOk().then(y => y && on()); else on();
   };
   addEventListener('beforeunload', e => { if (!window.pxLeave && dirty()) { e.preventDefault(); e.returnValue = ''; } });
@@ -253,7 +221,8 @@ ${d.list.length > 6 ? `<input id="px-find" type="search" placeholder="${L('Searc
     accounts: ['addA()', () => $('stu') && !val('stu') ? L('the student', 'طالب علم') : !(num('amt') > 0) && L('the amount', 'رقم')], expenses: ['addE()', () => !(num('a') > 0) && L('the amount', 'رقم')], salary: ['saveSal()', () => !S.tid && L('the teacher', 'استاد')],
     leave: ['addL()', () => !val('p') && L('the name', 'نام')], homework: ['addH()', () => !txt('d') && L('the homework', 'ہوم ورک')], works: ['addW()', () => !txt('t') && L('the title', 'عنوان')], notices: ['mkNote()', () => !txt('ntt') ? L('the title', 'عنوان') : !txt('ntb') && L('the message', 'پیغام')],
     results: ['saveRes()', () => $('ex') && !txt('ex') && L('the exam name', 'امتحان کا نام')], edit: ['saveE()', () => !txt('ename') && L('the name', 'نام')],
-    madaris: ['pxMadSave', () => txt('mname').length < 3 && L('the madrasa name', 'مدرسے کا نام')], staff: ['pxUser()', () => !txt('uname') ? L('the username', 'یوزر نیم') : $('urole')?.value === 'teacher' && !$('ucls') ? L('a class (add one in Classes first)', 'کلاس (پہلے کلاس بنائیں)') : (!S.ued || val('upass')) && val('upass').length < 8 && L('a password of 8 or more letters', 'کم از کم 8 حروف کا پاس ورڈ')] };
+    events: ['pxEv()', () => !txt('etitle') ? L('the event name', 'پروگرام کا نام') : !val('edate') && L('the date', 'تاریخ')],
+    madaris: ['pxMadSave', () => txt('mname').length < 3 ? L('the madrasa name', 'مدرسے کا نام') : (txt('pname') || txt('plogin')) && !(txt('plogin') && val('ppass').length > 9) && L('the Mohtamim email and a password of 10 or more', 'مہتمم کی ای میل اور کم از کم 10 حروف کا پاس ورڈ')], staff: ['pxUser()', () => !txt('uname') ? L('the name', 'نام') : !txt('ulogin') ? L('the login email', 'لاگ ان ای میل') : $('urole')?.value === 'teacher' && !$('ucls') ? L('a class (add one in Classes first)', 'کلاس (پہلے کلاس بنائیں)') : (!S.ued || val('upass')) && val('upass').length < 8 && L('a password of 8 or more letters', 'کم از کم 8 حروف کا پاس ورڈ')] };
   function reasons() {
     const n = NEED[S.r]; if (!n) return; const b = $q(`#app .b[onclick^="${n[0]}"]`); if (!b) return;
     const why = n[1](); b.disabled = !!why; let s = b.nextElementSibling; if (!s?.classList.contains('px-why')) { s = document.createElement('small'); s.className = 'px-why'; s.id = 'px-why'; b.after(s); }
@@ -272,7 +241,7 @@ ${d.list.length > 6 ? `<input id="px-find" type="search" placeholder="${L('Searc
   };
   window.pxMore = p => { limit[p] = (limit[p] || STEP) + STEP; if (p === 'students') render(); else trim(); };
   function trim() {
-    if (['students', 'cattend', 'madaris', 'staff', 'portal', 'home', 'login'].includes(S.r)) return; const n = limit[S.r] || STEP;
+    if (['students', 'cattend', 'portal', 'home', 'login', ...Object.keys(PN)].includes(S.r)) return; const n = limit[S.r] || STEP;
     $a('.px-more').forEach(b => b.remove());
     const rows = $a('.pg .card.row, .pg .it'); if (rows.length <= n) return;
     rows.forEach((r, i) => r.classList.toggle('px-h', i >= n));
@@ -283,7 +252,7 @@ ${d.list.length > 6 ? `<input id="px-find" type="search" placeholder="${L('Searc
 
   // ---------- purane versions ----------
   const when = t => new Date(t).toLocaleString('en-GB', { timeZone: 'Asia/Karachi', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', hour12: true });
-  const TN = { students: ['students', 'طلباء'], teachers: ['teachers', 'اساتذہ'], accounts: ['accounts', 'حساب'], satt: ['attendance', 'حاضری'], tatt: ['staff attendance', 'اساتذہ حاضری'], salaries: ['salaries', 'تنخواہیں'], leaves: ['leave', 'چھٹیاں'], homework: ['homework', 'ہوم ورک'], works: ['works', 'کام'], expenses: ['expenses', 'اخراجات'], classes: ['classes', 'کلاسیں'], prog: ['sabaq', 'سبق'], notices: ['notices', 'اعلانات'], results: ['results', 'نتائج'], khata: ['ledger', 'کھاتہ'] };
+  const TN = { students: ['students', 'طلباء'], teachers: ['teachers', 'اساتذہ'], accounts: ['accounts', 'حساب'], satt: ['attendance', 'حاضری'], tatt: ['staff attendance', 'اساتذہ حاضری'], salaries: ['salaries', 'تنخواہیں'], leaves: ['leave', 'چھٹیاں'], homework: ['homework', 'ہوم ورک'], works: ['works', 'کام'], expenses: ['expenses', 'اخراجات'], classes: ['classes', 'کلاسیں'], prog: ['sabaq', 'سبق'], notices: ['notices', 'اعلانات'], results: ['results', 'نتائج'], khata: ['ledger', 'کھاتہ'], hazri: ['staff attendance', 'عملے کی حاضری'], events: ['events', 'پروگرام'], pay: ['payment details', 'ادائیگی کی تفصیل'], name: ['madrasa name', 'مدرسے کا نام'] };
   const AN = { add: ['added', 'شامل'], edit: ['changed', 'تبدیل'], delete: ['removed', 'حذف'], restore: ['restored an older version', 'پرانا ورژن بحال'] };
   window.pxVersions = async () => {
     show(L('Version history', 'پرانے ورژن'), skel(4));
@@ -306,7 +275,7 @@ ${d.list.length > 6 ? `<input id="px-find" type="search" placeholder="${L('Searc
 
   // ---------- Urdu: pehle poora jumla, phir lafz ----------
   const FULL = Object.assign(Object.create(null), UR, {
-    'Assalamu Alaikum': 'السلام علیکم', Administration: 'انتظامیہ',Madaris: UT.madaris, 'Users & Roles': UT.staff, 'Accounts Portal': UT.portal, 'Absent Alerts': 'غیر حاضری الرٹ', 'Absent today': 'آج غیر حاضر', 'Education Today': 'آج تعلیم', 'A Better Tomorrow': 'بہتر کل', 'Madarsa ›': 'مدرسہ ›',
+    'Assalamu Alaikum': 'السلام علیکم', Administration: 'انتظامیہ', ...Object.fromEntries(Object.keys(PN).map(k => [PN[k][0], UT[k]])), 'Add Expense': 'خرچ شامل کریں', 'Absent Alerts': 'غیر حاضری الرٹ', 'Absent today': 'آج غیر حاضر', 'Education Today': 'آج تعلیم', 'A Better Tomorrow': 'بہتر کل', 'Madarsa ›': 'مدرسہ ›',
     'Edit Record': 'ریکارڈ میں تبدیلی', 'No absentees marked today': 'آج کوئی غیر حاضر نہیں', 'Not found': 'نہیں ملا', 'Monthly Fee (Rs)': 'ماہانہ فیس (روپے)', 'Fee Status (This Month)': 'فیس کی حالت (اس ماہ)', 'Payment details (JazzCash / Easypaisa / Bank)': 'ادائیگی کی تفصیل (جاز کیش / ایزی پیسہ / بینک)', 'e.g. Easypaisa 03XX-XXXXXXX': 'مثلاً ایزی پیسہ 03XX-XXXXXXX',
     Sabaq: 'سبق', Sabqi: 'سبقی', 'Manzil (Para / Surah / Line)': 'منزل (پارہ / سورۃ / سطر)', Holiday: 'چھٹی', Exam: 'امتحان', Meeting: 'اجلاس', 'Students List': 'طلباء کی فہرست', 'Financial Statement': 'مالی گوشوارہ',
     ...Object.fromEntries(Object.keys(RU).filter(r => ROLE[r] && r !== 'accounts').map(r => [ROLE[r], RU[r]])), 'Ustad / Qari Sahab': 'استاد / قاری صاحب', 'Nazim / Accountant': 'ناظم / اکاؤنٹنٹ', 'Mohtamim / Principal': 'مہتمم / پرنسپل',
@@ -330,6 +299,6 @@ ${d.list.length > 6 ? `<input id="px-find" type="search" placeholder="${L('Searc
     bell(); trim(); reasons(); if (S.r === 'home') arrange(); else arranging = false;
   };
   applyRole();
-  const to = location.hash.slice(1); if (UT[to] && can(to)) { history.replaceState(null, '', location.pathname); S.r = to; }
+  const to = location.hash.slice(1); if (PN[to] && can(to)) { history.replaceState(null, '', location.pathname); S.r = to; }
   render();
 })();
