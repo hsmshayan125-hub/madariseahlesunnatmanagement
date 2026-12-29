@@ -871,7 +871,7 @@ const genId=()=>[...crypto.getRandomValues(new Uint8Array(6))].map(x=>'ABCDEFGHJ
 async function doJoin(){const c=(val('jc')||'').trim().toUpperCase(),cfg=FBCFG;if(!cfg)return A('Cloud is not set up');if(c.length<4)return A('Enter madarsa code');
 try{const U='https://www.gstatic.com/firebasejs/10.12.2/',a=await import(U+'firebase-app.js'),d=await import(U+'firebase-database.js'),db=d.getDatabase(a.getApps().length?a.getApp():a.initializeApp(cfg)),m=(await d.get(d.ref(db,'madarsas/'+c+'/meta'))).val();
 if(!m)return A('Madarsa code not found');AUTH={n:m.n,h:'',id:c};localStorage.setItem('madarsa_auth',JSON.stringify(AUTH));localStorage.setItem('madarsa_fb',JSON.stringify(cfg));S.lg=null;location.reload()}catch(e){A('Could not connect. Check internet')}}
-let hid=0;document.addEventListener('visibilitychange',()=>{if(document.hidden)hid=Date.now();else if(ME&&hid&&Date.now()-hid>60000){hid=0;logout()}});
+let hid=0;document.addEventListener('visibilitychange',()=>{if(document.hidden)hid=Date.now();else if(ME&&hid&&Date.now()-hid>18e5){hid=0;logout()}});
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
 /* ===== v3: Parent Connect (notices, results, fee reminders, absent alerts, admission confirmation) ===== */
 Object.assign(ICO,{bell:'M6 9a6 6 0 0 1 12 0c0 6 3 7 3 7H3s3-1 3-7M10 20a2 2 0 0 0 4 0',send:'M22 2L11 13M22 2l-7 20-4-9-9-4z',award:'M12 14a6 6 0 1 0 0-12 6 6 0 0 0 0 12M8.5 13.5L7 22l5-3 5 3-1.5-8.5'});
