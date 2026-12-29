@@ -1,5 +1,6 @@
 // Login page ka design (Madarsa theme). Server par render hota hai.
-const png = f => 'data:image/png;base64,' + require('fs').readFileSync(require('path').join(__dirname, 'public', f)).toString('base64');
+// logo alag file: page foran khulta hai, aur logo browser aik hi dafa utarta hai
+const png = f => `/${f}?v=${require('crypto').createHash('sha256').update(require('fs').readFileSync(require('path').join(__dirname, 'public', f))).digest('hex').slice(0, 16)}`;
 const LOGO = png('logo.png'), ICON = png('icon.png');
 const svg = s => `url("data:image/svg+xml,${encodeURIComponent(s)}")`;
 const PATTERN = svg("<svg xmlns='http://www.w3.org/2000/svg' width='64' height='64' fill='none' stroke='#d9b45b' stroke-opacity='.13'><path d='M32 8l7 17 17 7-17 7-7 17-7-17-17-7 17-7z'/><path d='M15 15h34v34H15z'/><path d='M32 0v8M32 56v8M0 32h8M56 32h8'/></svg>");
@@ -11,7 +12,7 @@ module.exports = function loginPage({ setup = false, error = '' } = {}) {
   const open = setup || error;
   const stars = Array.from({ length: 18 }, (_, i) => `<i style="left:${(i * 53) % 100}%;top:${(i * 37) % 55}%;animation-delay:${(i % 7) * .4}s"></i>`).join('');
   return `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#04382a"><title>Darul Uloom Memon</title><link rel="icon" href="${ICON}">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;800&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;800&display=swap" media="print" onload="this.media='all'">
 <style>
 *{box-sizing:border-box;margin:0}[hidden]{display:none!important}
 body{min-height:100vh;min-height:100dvh;display:flex;justify-content:center;background:#01150f;font:16px system-ui,sans-serif;color:#fff}
@@ -21,7 +22,7 @@ main::before{content:"";position:absolute;inset:12px 14px auto;height:330px;bord
 main::after{content:"";position:absolute;left:0;right:0;bottom:0;height:92px;background:${SKY} bottom/cover no-repeat;pointer-events:none}
 main>*{position:relative;z-index:1;animation:in .8s both}
 .stars{position:absolute;inset:0;z-index:0;animation:none;pointer-events:none}.stars i{position:absolute;width:3px;height:3px;border-radius:50%;background:#ffe6a3;animation:tw 2.8s ease-in-out infinite}
-.logo{display:block;width:min(80vw,310px);margin:20px auto 4px;filter:drop-shadow(0 8px 20px #0007)}
+.logo{display:block;height:auto;width:min(80vw,310px);margin:20px auto 4px;filter:drop-shadow(0 8px 20px #0007)}
 h1{font:800 clamp(32px,10vw,42px)/1.05 "Playfair Display",Georgia,serif;margin-top:8px;text-shadow:0 4px 14px #0008;animation-delay:.2s}
 .tag{margin-top:10px;font-size:14px;font-style:italic;background:linear-gradient(110deg,#d9b45b 40%,#fff8dc 50%,#d9b45b 60%) 0 0/220% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:in .8s .3s both,shine 3.5s linear infinite}
 .book{width:190px;margin:12px 0 18px;animation-delay:.4s}
@@ -41,7 +42,7 @@ input{width:100%;padding:13px 14px;border-radius:12px;border:2px solid transpare
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important}}
 </style>
 <body><main><div class="stars">${stars}</div>
-<h1><img class="logo" src="${LOGO}" alt="Darul Uloom Memon Masjid"></h1>
+<h1><img class="logo" width="640" height="570" src="${LOGO}" alt="Darul Uloom Memon Masjid"></h1>
 <p class="tag">New Memon Masjid, Karachi</p>${BOOK}
 <div class="panel" id="start"${open ? ' hidden' : ''}><button type="button" class="btn" data-go="login"><span>Login</span></button><button type="button" class="btn alt" data-go="reg"><span>Register</span></button></div>
 <div class="panel" id="login"${open ? '' : ' hidden'}>${error ? `<p class="err" role="alert">${error}</p>` : ''}

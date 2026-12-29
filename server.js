@@ -272,9 +272,9 @@ function sendScript(req, res, f) {
 }
 // tasveerein, font aur intro video page se alag: page foran khulta hai aur yeh files browser aik hi dafa utarta hai
 const TYPE = { jpg: 'image/jpeg', png: 'image/png', mp4: 'video/mp4', woff2: 'font/woff2' };
-const MEDIA = new Map(fs.readdirSync(path.join(__dirname, 'public', 'm')).filter(f => TYPE[f.split('.').pop()]).map(f => {
-  const raw = fs.readFileSync(path.join(__dirname, 'public', 'm', f));
-  return ['/m/' + f, { raw, type: TYPE[f.split('.').pop()], tag: crypto.createHash('sha256').update(raw).digest('hex').slice(0, 16) }];
+const MEDIA = new Map([...fs.readdirSync(path.join(__dirname, 'public', 'm')).filter(f => TYPE[f.split('.').pop()]).map(f => 'm/' + f), 'logo.png', 'icon.png'].map(f => {
+  const raw = fs.readFileSync(path.join(__dirname, 'public', f));
+  return ['/' + f, { raw, type: TYPE[f.split('.').pop()], tag: crypto.createHash('sha256').update(raw).digest('hex').slice(0, 16) }];
 }));
 function sendMedia(req, res, f) {
   const v = new URLSearchParams(req.url.split('?')[1]).get('v') === f.tag, n = f.raw.length;
@@ -333,6 +333,7 @@ const server = http.createServer(async (req, res) => {
     if (url === '/healthz') { db.prepare('SELECT 1').get(); return send(res, 200, { ok: true }); }
     if (url === '/robots.txt') return send(res, 200, 'User-agent: *\nDisallow: /\n', 'text/plain');
     if (url === '/sw.js') return sendScript(req, res, FILES.get(url));
+    if (url === '/logo.png' || url === '/icon.png') return sendMedia(req, res, MEDIA.get(url)); // login page ke liye
     const sid = /(?:^|; )sid=([a-f0-9]+)/.exec(req.headers.cookie || '')?.[1];
     const ses = session(sid);
     const acct = ses ? db.prepare('SELECT * FROM accounts WHERE id=?').get(ses.uid) : null, me = acct ? seat(acct, ses) : null;
