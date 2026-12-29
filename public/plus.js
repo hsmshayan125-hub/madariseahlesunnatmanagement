@@ -50,10 +50,10 @@ ${H} body #gh .px-top{display:flex;justify-content:space-between;align-items:fle
 .px-find{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0}.px-find>*{flex:1 1 170px;min-width:0;margin:0!important}
 .px-w{overflow-x:auto}.px-t{width:100%;border-collapse:collapse;font-size:14px}.px-t th{font-size:12.5px;font-weight:600;color:var(--fg2);text-align:start;padding:8px 6px;white-space:nowrap}.px-t td{padding:10px 6px;border-top:1px solid var(--line);text-align:start;vertical-align:middle}.px-t small{display:block;color:var(--fg2);line-height:1.45}.px-num td:not(:first-child),.px-num th:not(:first-child){text-align:center}
 .px-two{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px 26px}.px-two .row{padding:5px 0}
-.px-rep{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px 12px}.px-rep label{margin:0}.px-rep .w{grid-column:1/-1}
+.px-rep{display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:8px 12px}.px-rep input,.px-rep select{margin-bottom:0}.px-rep label{margin:0}.px-rep .w{grid-column:1/-1}
 .px-save{position:sticky;bottom:84px;z-index:3;margin-top:12px}@media(min-width:1024px){.px-save{bottom:14px}}
-.px-pre{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;font-size:15px;line-height:1.6;padding:12px 14px;border-radius:12px;background:var(--soft);margin:12px 0;user-select:all}
-.px-ol{padding-inline-start:20px;line-height:1.7;margin:0}.px-meri{margin-bottom:14px}.px-sh .chip{min-height:36px;padding-inline:11px;cursor:pointer}@media(max-width:560px){.px-sh{flex-wrap:wrap}}
+.px-pre{white-space:pre-wrap;unicode-bidi:plaintext;overflow-wrap:anywhere;font:inherit;font-size:15px;line-height:1.6;padding:12px 14px;border-radius:12px;background:var(--soft);margin:12px 0;user-select:all}
+.px-mad.px-aaj{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;align-items:start}.px-aaj .px-row{grid-column:1/-1}@media(min-width:900px){.px-mad.px-aaj{grid-template-columns:repeat(3,auto) 1fr;align-items:center;gap:28px}.px-aaj .px-row{grid-column:auto;justify-content:flex-end}}.px-ol{padding-inline-start:20px;line-height:1.7;margin:0}.px-meri{margin-bottom:14px}.px-sh .chip{min-height:36px;padding-inline:11px;cursor:pointer}@media(max-width:560px){.px-sh{flex-wrap:wrap}}
 @media(prefers-reduced-motion:reduce){.px-sk i{animation:none}}
 @media print{#px,.px-tb,.px-more{display:none!important}}`;
   document.head.append(css);
@@ -130,7 +130,7 @@ ${H} body #gh .px-top{display:flex;justify-content:space-between;align-items:fle
     h = h.replace(/<button style="--i:\d+" onclick="go\('more'\)"/, m => extra.map((t, i) => `<button style="--i:${i + 8}" onclick="go('${t[0]}')">${ic(t[1], 38)}${L(t[2], t[3])}</button>`).join('') + m); if (extra.length > 1) h = h.replace('class="dash"', 'class="dash px-12"');
     if (!me.many) return h;
     const d = need('madaris', X.murl()), i = h.indexOf('<section');
-    return h.slice(0, i) + `<section class="gc px-mad"><div><small>${L('Madrasa open now', 'ابھی کھلا مدرسہ')}</small><b>${esc(me.mname)}</b></div><div><small>${L('All madaris', 'تمام مدارس')}</small><b>${d?.sum ? fmt(d.sum.n) + ' • ' + fmt(d.sum.students) + ' ' + L('students', 'طلباء') : '…'}</b></div><span class="px-row"><button class="px-b pri" onclick="go('madaris')">${L('View all madaris', 'تمام مدارس دیکھیں')}</button>${me.role === 'principal' ? '' : `<button class="px-b" onclick="S.madd=1;go('madaris')">+ ${L('Add Madrasa', 'نیا مدرسہ')}</button>`}</span></section>` + h.slice(i);
+    return h.slice(0, i) + `<section class="gc px-mad"><div><small>${L('Madrasa open now', 'ابھی کھلا مدرسہ')}</small><b>${esc(me.mname)}</b></div><div><small>${L('All madaris', 'تمام مدارس')}</small><b>${d?.sum ? fmt(d.sum.n) + ' ' + L('madaris', 'مدارس') + ' • ' + fmt(d.sum.students) + ' ' + L('students', 'طلباء') : '…'}</b></div><span class="px-row"><button class="px-b pri" onclick="go('madaris')">${L('View all madaris', 'تمام مدارس دیکھیں')}</button>${me.role === 'principal' ? '' : `<button class="px-b" onclick="S.madd=1;go('madaris')">+ ${L('Add Madrasa', 'نیا مدرسہ')}</button>`}</span></section>` + h.slice(i);
   };
   // dashboard apni marzi se: upar neeche karna aur chhupana (is device par yaad rehta hai)
   const BLOCK = { 'px-meri': ['My attendance', 'میری حاضری'], 'px-aaj': ['Today', 'آج'], 'px-mad': ['Madaris', 'مدارس'], pipe: ['Overview', 'جائزہ'], dash: ['Buttons', 'بٹن'], ask: ['Search', 'تلاش'], goal: ['Attendance', 'حاضری'], two: ['Summary', 'خلاصہ'] };
