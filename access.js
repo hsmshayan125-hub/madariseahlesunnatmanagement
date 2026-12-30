@@ -4,7 +4,7 @@ const ALL = ['students','teachers','tatt','satt','accounts','salaries','leaves',
 const ROLES = {
   director: { rank: 100, en: 'Admin Director', all: true },
   admin: { rank: 90, en: 'Admin', all: true },
-  principal: { rank: 70, en: 'Mohtamim (Nazim-e-Ala)', all: true }, // tamam madaris ka zimmedar; madrasa add ya band sirf Admin
+  principal: { rank: 70, en: 'Mohtamim (Nazim-e-Ala)', all: true }, // apne idare ke tamam madaris ka zimmedar; madrasa add ya band sirf Admin
   nazim: { rank: 50, en: 'Nazim / Principal' },
   naib: { rank: 40, en: 'Naib Nazim / Vice Principal' },
   teacher: { rank: 10, en: 'Qari / Ustad' },
@@ -31,8 +31,8 @@ const PERM = {
 };
 const rank = role => ROLES[role]?.rank || 0;
 const head = role => rank(role) >= 40; // jo doosron ki hazri dekhta aur lagata hai
-// kaun kis ka account bana, badal ya hata sakta hai: jis ke paas Users ka page hai, sirf apne se neeche wale. Nazim: sirf apne madrase ke. u.mid 0 = tamam madaris wala
-const manages = (me, u) => !!PERM[me.role]?.includes('staff') && (rank(u.role) < rank(me.role) || me.role === 'director') && (me.all || u.mid === me.mid);
+// kaun kis ka account bana, badal ya hata sakta hai: jis ke paas Users ka page hai, sirf apne se neeche wale. Nazim: sirf apne madrase ke. Mohtamim (me.only): sirf apne idare ke. u.mid 0 = tamam madaris wala
+const manages = (me, u) => !!PERM[me.role]?.includes('staff') && (rank(u.role) < rank(me.role) || me.role === 'director') && (me.all ? !me.only || u.idara === me.only : u.mid === me.mid);
 const key = x => x && typeof x === 'object' ? String(x.id) : String(x);
 const safeUser = ({ h, ...u }) => u;
 const myStudents = (db, me) => new Set((db.students || []).filter(s => me.cls && s.cls === me.cls).map(s => String(s.id)));
