@@ -32,7 +32,7 @@ test('har ohda, madaris aur users', async t => {
   assert.equal((await add(top, 'u-tamam', 'principal', { mid: 0 })).code, 400, 'idara lazmi'); assert.equal((await add(top, 'u-tamam', 'principal', { mid: 0, idara: 1 })).code, 200); const roam = client(s); await roam.login('u-tamam', pw);
 
   await t.test('kaun kya dekhta hai', async () => {
-    const all = TABLES, see = { director: [], admin: [], principal: [], nazim: all, // bare ohday kisi madrase ke andar nahin: un ki app mein kisi ka data nahin bharta naib: all, teacher: ['classes', 'students', 'satt', 'prog', 'notices', 'results', 'events'], accmanager: ['classes', 'students', 'teachers', 'events', ...MONEY], accounts: ['classes', 'students', 'teachers', 'events', ...MONEY] };
+    const all = TABLES, see = { director: [], admin: [], principal: [], nazim: all, naib: all, teacher: ['classes', 'students', 'satt', 'prog', 'notices', 'results', 'events'], accmanager: ['classes', 'students', 'teachers', 'events', ...MONEY], accounts: ['classes', 'students', 'teachers', 'events', ...MONEY] };
     for (const r in see) { const d = (await who[r].data()).data; assert.deepEqual(TABLES.filter(x => d.db[x].length).sort(), [...see[r]].sort(), r); assert.equal(!!d.pay, see[r].includes('accounts'), r + ' payment'); }
     const q = (await who.teacher.data()).data.db; assert.deepEqual([q.students.map(x => x.name), q.classes, q.satt.length, q.students[0].fee], [['Ahmed'], ['Hifz'], 1, undefined], 'Qari sirf apni class, fees nahin');
   });
