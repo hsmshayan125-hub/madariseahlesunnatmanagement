@@ -9,11 +9,12 @@ const BOOK = `<svg class="book" viewBox="0 0 220 70" aria-hidden="true"><path d=
 const SKY = svg("<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 80' fill='#f7f1dd' fill-opacity='.16'><path d='M0 80V62h20V30l5-12 5 12v32h22V50c0-14 14-16 18-28 4 12 18 14 18 28v12h30V44h12c0-12 16-14 22-26 2-4 4-8 6-12 2 4 4 8 6 12 6 12 22 14 22 26h12v18h30V50c0-14 14-16 18-28 4 12 18 14 18 28v12h22V30l5-12 5 12v32h220v18z'/></svg>");
 
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
-// code: password theek, ab mobile ka 6 hindson wala code. fresh: pehli dafa login, apna naya password banana.
-module.exports = function loginPage({ setup = false, error = '', code = '', fresh = '' } = {}) {
-  const open = setup || error || code || fresh, bad = error ? `<p class="err" role="alert">${esc(error)}</p>` : '';
+// code: password theek, ab mobile ka 6 hindson wala code. fresh: apna naya password banana. join: invite link ka raaz (true = link abhi khula hai, raaz page khud # se leta hai)
+module.exports = function loginPage({ setup = false, error = '', code = '', fresh = '', login = '', join = '' } = {}) {
+  const bad = error ? `<p class="err" role="alert">${esc(error)}</p>` : '';
   const step = code ? `<div class="panel" id="step">${bad}<form method="post" action="/login/code"><p class="note">Mobile ki Authenticator app mein dikhne wala 6 hindson ka code likhein.</p><input type="hidden" name="token" value="${esc(code)}"><input name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="7" placeholder="6 hindson ka code" aria-label="6 hindson ka code" required autofocus><button class="btn"><span>Login</span></button></form><a class="link" href="/">← Wapas</a></div>`
-    : fresh ? `<div class="panel" id="step">${bad}<form method="post" action="/naya-password"><p class="note"><b>${esc(fresh)}</b>, apna naya password banayein. Yeh sirf aap ko maloom hoga.<br>Kam az kam 8 harf (bare ohdon ke liye 10), harf aur number dono.</p><input name="password" type="password" placeholder="Naya password" aria-label="Naya password" autocomplete="new-password" minlength="8" required autofocus><input name="again" type="password" placeholder="Naya password dobara" aria-label="Naya password dobara" autocomplete="new-password" minlength="8" required><button class="btn"><span>Mehfooz karein</span></button></form><a class="link" href="/logout">Logout</a></div>` : '';
+    : join === true ? `<div class="panel" id="step"><form method="post" action="/join" id="jf"><p class="note" id="jn">Aap ka link khul raha hai...</p><input type="hidden" name="token"><button class="btn"><span>Aage barhein</span></button></form></div><script>{const t=location.hash.slice(1),f=document.getElementById('jf');history.replaceState(null,'','/join');if(/^[a-f0-9]{48}$/.test(t)){f.token.value=t;f.submit()}else{f.querySelector('button').remove();document.getElementById('jn').textContent='Yeh link adhoora hai. WhatsApp ya email wala poora link kholein.'}}</script>`
+    : fresh ? `<div class="panel" id="step">${bad}<form method="post" action="${join ? '/join' : '/naya-password'}">${join ? `<input type="hidden" name="token" value="${esc(join)}">` : ''}<p class="note"><b>${esc(fresh)}</b>, apna naya password banayein. Yeh sirf aap ko maloom hoga.<br>Kam az kam 8 harf (bare ohdon ke liye 10), harf aur number dono.</p>${login ? `<input name="name" value="${esc(login)}" aria-label="Aap ka login" autocomplete="username" readonly>` : ''}<input name="password" type="password" placeholder="Naya password" aria-label="Naya password" autocomplete="new-password" minlength="8" required autofocus><input name="again" type="password" placeholder="Naya password dobara" aria-label="Naya password dobara" autocomplete="new-password" minlength="8" required><button class="btn"><span>Mehfooz karein</span></button></form>${join ? '' : '<a class="link" href="/logout">Logout</a>'}</div>` : '';
   const stars = Array.from({ length: 18 }, (_, i) => `<i style="left:${(i * 53) % 100}%;top:${(i * 37) % 55}%;animation-delay:${(i % 7) * .4}s"></i>`).join('');
   return `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#04382a"><title>Darul Uloom Memon</title><link rel="icon" href="${ICON}">
 <style>
@@ -32,13 +33,14 @@ h1{font:800 clamp(32px,10vw,42px)/1.05 Georgia,serif;margin-top:8px;text-shadow:
 .panel{width:100%;display:grid;gap:12px;animation-delay:.5s}
 .btn{position:relative;overflow:hidden;width:100%;padding:2px;border:0;border-radius:14px;background:#d9b45b55;cursor:pointer;font:700 17px system-ui}
 .btn span{position:relative;display:block;padding:13px;border-radius:12px;background:linear-gradient(180deg,#149a63,#0a6b45);color:#fff}
-.btn.alt span{background:#fff;color:#0a5c3c}
+
 .btn::before,.btn::after{content:"";position:absolute;width:300%;height:50%;opacity:.9;border-radius:50%;background:radial-gradient(circle,#fff3c4,transparent 10%)}
 .btn::before{bottom:-11px;right:-250%;animation:sb 5s linear infinite alternate}.btn::after{top:-10px;left:-250%;animation:st 5s linear infinite alternate}
 form{display:grid;gap:11px;padding:18px;border-radius:20px;background:#ffffff14;border:1px solid #ffffff2e;backdrop-filter:blur(8px)}
 input{width:100%;padding:13px 14px;border-radius:12px;border:2px solid transparent;font:inherit;background:#fff;color:#10261d}input:focus{outline:0;border-color:#d9b45b}
 .err{background:#7a1f1fcc;border-radius:10px;padding:10px;font-size:14px}.note{font-size:14px;color:#fbe9b7;line-height:1.5}
-.link{text-decoration:none;background:none;border:0;color:#d9b45b;font:inherit;font-size:14px;cursor:pointer;padding:4px}
+.link{text-decoration:none;color:#d9b45b;font-size:14px;padding:4px}input[readonly]{background:#e7efe9}
+.help{font-size:14px}.help summary{cursor:pointer;color:#d9b45b;list-style:none;padding:4px}.help summary::-webkit-details-marker{display:none}.help summary:focus-visible,.btn:focus-visible,.link:focus-visible{outline:2px solid #ffe6a3;outline-offset:3px;border-radius:8px}
 @keyframes in{from{opacity:0;transform:translateY(16px);filter:blur(8px)}}@keyframes shine{to{background-position:-220% 0}}@keyframes tw{0%,100%{opacity:.15}50%{opacity:1}}
 @keyframes sb{to{transform:translate(-100%,0);opacity:.1}}@keyframes st{to{transform:translate(100%,0);opacity:.1}}
 @media (max-height:760px){.logo{width:250px}.book{width:140px;margin:8px 0 12px}h1{font-size:30px}}
@@ -47,13 +49,11 @@ input{width:100%;padding:13px 14px;border-radius:12px;border:2px solid transpare
 <body><main><div class="stars">${stars}</div>
 <h1><img class="logo" width="640" height="570" src="${LOGO}" alt="Darul Uloom Memon Masjid"></h1>
 <p class="tag">New Memon Masjid, Karachi</p>${BOOK}
-<div class="panel" id="start"${open ? ' hidden' : ''}><button type="button" class="btn" data-go="login"><span>Login</span></button><button type="button" class="btn alt" data-go="reg"><span>Register</span></button></div>
-${step}<div class="panel" id="login"${open && !step ? '' : ' hidden'}>${bad}
+${step || `<div class="panel" id="login">${bad}
 <form method="post" action="/login">${setup ? '<p class="note">Pehli dafa: admin ka password banayein</p>' : ''}
 <input name="name" placeholder="Email ya username" aria-label="Email ya username" autocomplete="username" autocapitalize="none" required value="${setup ? 'admin' : ''}">
-<input name="password" type="password" placeholder="${setup ? 'Naya password (kam az kam 10)' : 'Password'}" autocomplete="${setup ? 'new-password' : 'current-password'}" required>
-<button class="btn"><span>${setup ? 'Admin banayein' : 'Login'}</span></button></form><button type="button" class="link" data-go="start">← Wapas</button></div>
-<div class="panel" id="reg" hidden><p class="note">Naya account Admin banate hain.<br>Un se apna email aur password le kar Login karein.</p><button type="button" class="btn" data-go="login"><span>Login</span></button><button type="button" class="link" data-go="start">← Wapas</button></div>
-</main>
-<script>document.addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(!b)return;for(const id of ['start','login','reg'])document.getElementById(id).hidden=id!==b.dataset.go;if(b.dataset.go==='login')document.querySelector('[name=name]').focus()})</script></body></html>`;
+<input name="password" type="password" placeholder="${setup ? 'Naya password (kam az kam 10)' : 'Password'}" aria-label="Password" autocomplete="${setup ? 'new-password' : 'current-password'}" required>
+<button class="btn"><span>${setup ? 'Admin banayein' : 'Login'}</span></button></form>
+<details class="help"><summary>Password bhool gaye?</summary><p class="note">Apne madrase ke Nazim ya Admin se naya link mangwayein. Us link se aap khud naya password banayenge.</p></details></div>`}
+</main></body></html>`;
 };
