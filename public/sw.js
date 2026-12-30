@@ -1,6 +1,6 @@
 // Offline mode: app ka page, scripts, font aur tasveerein is device par rehti hain (intro video nahin). Data (/api/) yahan kabhi nahin rakha jata.
 const C = 'madarsa-app-1', APP = '/';
-const kept = () => caches.match(APP, { ignoreVary: true });
+const kept = () => caches.match(APP, { ignoreVary: true }), isApp = p => p === APP || p === '/portal' || p.startsWith('/portal/'); // har safhe ka apna pata hai, app aik hi
 const OFF = `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Internet nahin</title><body style="margin:0;min-height:100vh;display:grid;place-content:center;gap:14px;text-align:center;padding:24px;background:#04382a;color:#fff;font:17px/1.6 system-ui"><b>Internet nahin hai</b><span>Internet aate hi dobara koshish karein.</span><a href="/" style="color:#ffd76a">Dobara kholein</a>`;
 const page = t => new Response(t, { headers: { 'Content-Type': 'text/html; charset=utf-8' } });
 
@@ -20,16 +20,16 @@ self.addEventListener('message', e => { if (e.data === 'rakho') e.waitUntil(fetc
 self.addEventListener('fetch', e => {
   const u = new URL(e.request.url);
   if (e.request.method !== 'GET' || u.origin !== location.origin) return;
-  if (e.request.mode === 'navigate' && (u.pathname === APP || u.pathname === '/logout')) e.respondWith((async () => {
+  if (e.request.mode === 'navigate' && (isApp(u.pathname) || u.pathname === '/logout')) e.respondWith((async () => {
     const net = fetch(e.request);
     try {
       // server jawab na de (deploy ho raha ho ya internet bohat slow ho) to 8 second baad is device wali copy
-      const r = await Promise.race([net, new Promise(ok => setTimeout(ok, 8000))]).then(async r => r || (u.pathname === APP && await kept()) || net);
+      const r = await Promise.race([net, new Promise(ok => setTimeout(ok, 8000))]).then(async r => r || (isApp(u.pathname) && await kept()) || net);
       if (u.pathname === '/logout') { if (r.ok) await caches.delete(C); return r; }
       if (r.status >= 502 && r.status <= 504) return (await kept()) || r;
       if (r.ok && r.headers.get('x-app')) { if (r.url) e.waitUntil(keep(r.clone()).catch(() => {})); } else if (r.ok) await caches.delete(C); // login page aaya: is device ki copy hatao
       return r;
-    } catch { return (u.pathname === APP && await kept()) || page(OFF); }
+    } catch { return (isApp(u.pathname) && await kept()) || page(OFF); }
   })());
   else if (u.pathname.startsWith('/p/')) e.respondWith(caches.match(e.request, { ignoreVary: true }).then(async r => { if (r) return r; r = await fetch(e.request); if (r.ok) { const c = await caches.open(C); e.waitUntil(c.put(e.request, r.clone())); } return r; })); // bachon ki tasveer: logout par mit jati hai
   else if (u.search.startsWith('?v=') && /\.(js|jpg|png|woff2)$/.test(u.pathname)) e.respondWith(caches.match(e.request, { ignoreVary: true }).then(r => r || fetch(e.request)));
