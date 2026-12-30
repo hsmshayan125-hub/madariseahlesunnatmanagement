@@ -40,13 +40,14 @@
   SRV.wipe = wipe;
   // is device par pehle se poora data hai to server se sirf "kuch badla?" poochte hain
   const was = get('srv_me'), ready = !!(was && get('srv_user') === was.id && get('srv_base')?.v && LS.getItem('madarsa'));
-  let code = 0;
-  const ask = q => { const x = new XMLHttpRequest(); code = 0; try { x.open('GET', '/api/data' + q, false); x.send(); code = x.status; return code === 200 ? JSON.parse(x.responseText) : null; } catch { return null; } };
+  let code = 0, said = '';
+  const ask = q => { const x = new XMLHttpRequest(); code = 0; try { x.open('GET', '/api/data' + q, false); x.send(); code = x.status; said = x.responseText; return code === 200 ? JSON.parse(x.responseText) : null; } catch { return null; } };
   const twin = (a, b) => a.id === b.id && a.role === b.role && a.cls === b.cls && a.mid === b.mid;
   let r = ask(ready && LS.getItem('srv_rev') ? `?rev=${encodeURIComponent(LS.getItem('srv_rev'))}&mid=${was.mid}` : '');
   if (r?.same && !twin(r.me, was)) r = ask('');
   const enter = (me, rev) => { SRV.me = me; SRV.rev = rev; sessionStorage.setItem('ok', '1'); sessionStorage.setItem('me', JSON.stringify(me)); };
   if (!r) {
+    if (code === 403 && said.includes('"choose"')) { wipe(); (self.caches ? caches.keys().then(k => Promise.all(k.map(n => caches.delete(n)))) : Promise.resolve()).catch(() => {}).then(() => location.replace('/')); return; } // kai madaris wala banda: pehle chune
     if (code >= 400 && code < 500) return location.replace('/logout'); // login khatam
     if (ready) { SRV.off = true; return enter(was, Number(LS.getItem('srv_rev')) || 0); } // internet ya server nahin: is device wali copy se kaam chalta rahe
     document.write('<div style="position:fixed;inset:0;z-index:2147483647;display:grid;place-content:center;gap:12px;text-align:center;padding:24px;background:#04382a;color:#fff;font:17px/1.6 system-ui"><b>Internet ya server nahin mil raha</b><span>Khud dobara koshish ho rahi hai...</span></div>');

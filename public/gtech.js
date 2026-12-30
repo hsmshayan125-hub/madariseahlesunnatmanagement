@@ -1,31 +1,55 @@
-// Gtech AI ka panel (likh kar ya bol kar)
+// Gtech AI ka panel (likh kar ya bol kar) + forms par duplicate ki rok
+window.guard = (t, o) => {
+  const same = (a, b) => String(a ?? '').trim().toLowerCase() === String(b ?? '').trim().toLowerCase();
+  let msg = '';
+  if (t === 'accounts') {
+    const m = o.type === 'Fees' && o.sid ? (/\d{4}-\d{2}/.exec(o.desc || '')?.[0] || String(o.date || '').slice(0, 7)) : '';
+    if (m && DB.accounts.some(a => a.type === 'Fees' && a.sid == o.sid && (String(a.desc || '').includes(m) || String(a.date || '').startsWith(m)))) msg = `Is talib ki ${m} ki fees pehle se darj hai.`;
+    else if (DB.accounts.some(a => same(a.type, o.type) && a.amount == o.amount && same(a.desc, o.desc) && same(a.date, o.date))) msg = 'Aisa hi record pehle se mojood hai.';
+    msg = (msg ? msg + '\n' : '') + `${o.kind} ${o.type}: Rs. ${o.amount}\nSave karein? (OK = Haan, Cancel = Nahin)`;
+  } else if (t === 'expenses') {
+    const dup = DB.expenses.some(a => same(a.c, o.c) && a.a == o.a && same(a.d, o.d));
+    msg = (dup ? 'Aisa hi kharcha pehle se mojood hai.\n' : '') + `Kharcha Rs. ${o.a}\nSave karein? (OK = Haan, Cancel = Nahin)`;
+  } else if (t === 'salaries') {
+    const dup = DB.salaries.some(a => same(a.name, o.name) && a.month === o.month);
+    msg = (dup ? 'Is maah ki salary pehle se darj hai.\n' : '') + `${o.name}: Rs. ${o.total}\nSave karein? (OK = Haan, Cancel = Nahin)`;
+  } else if (t === 'students' && DB.students.some(a => same(a.name, o.name) && same(a.father, o.father)))
+    msg = 'Isi naam aur walid ka talib pehle se dakhil hai. Phir bhi dakhla karein?';
+  if (msg && !confirm(msg)) throw new Error('User ne Nahin kaha');
+};
 (() => {
   const css = document.createElement('style');
   css.textContent = `
+#mg-btn{position:fixed;right:14px;bottom:154px;z-index:99990;width:50px;height:50px;border-radius:50%;border:2px solid transparent;cursor:pointer;color:var(--on,#fff);font-size:22px;box-shadow:0 14px 34px -10px var(--glow,#3d5ffd),inset 0 1px 0 rgba(255,255,255,.35);
+ background:linear-gradient(180deg,var(--acc2,#4c6cff),var(--acc,#3d5ffd)) padding-box,conic-gradient(from 210deg,var(--at,#9dabff),var(--acc,#3d5ffd),#fff,var(--acc,#3d5ffd),var(--at,#9dabff)) border-box;transition:transform .16s ease-out}
+#mg-btn:hover{transform:scale(1.07)}#mg-btn:active{transform:scale(.95)}
 @keyframes mg-in{from{opacity:0;transform:translateY(8px)}}
-#mg{width:min(94vw,440px);max-height:84vh;padding:0;border:1px solid var(--line);border-radius:14px;background:var(--pop);color:var(--fg);font:15px Outfit,system-ui;box-shadow:var(--shadow)}
+#mg{width:min(94vw,440px);max-height:84vh;padding:0;border:0;border-radius:20px;background:linear-gradient(160deg,var(--sheen,#ffffff0e),transparent 40%),var(--pop,#111b42);color:var(--fg,#f4f7ff);font:15px Outfit,system-ui;box-shadow:var(--shadow,0 24px 70px #000a)}
 #mg[open]{display:flex;flex-direction:column;animation:mg-in .16s ease-out}
-#mg header{display:flex;justify-content:space-between;align-items:center;padding:12px 16px;border-bottom:1px solid var(--line)}
-#mg button{display:inline-grid;place-items:center;font:inherit;min-height:40px;min-width:40px;border:1px solid var(--line2);border-radius:9px;padding:6px 12px;background:var(--card);color:inherit;cursor:pointer}#mg button:hover{background:var(--soft)}
-#mg header button{border:0;background:none;color:var(--mut);padding:0}
-#mg-tools{display:flex;gap:2px}
-#mg #mg-mic.on{background:#c5221f;color:#fff;animation:mg-pulse 1s ease-in-out infinite}
+#mg::backdrop{background:rgba(3,6,18,.68)}
+#mg header{display:flex;justify-content:space-between;align-items:center;padding:14px 16px;background:radial-gradient(240px circle at var(--x,20%) 0,color-mix(in srgb,var(--acc,#3d5ffd) 34%,transparent),transparent 70%)}
+#mg button{font:inherit;border:1px solid var(--line2,#ffffff2a);border-radius:10px;padding:9px 14px;background:var(--field,#ffffff0d);color:inherit;cursor:pointer}
+#mg-tools{display:flex;gap:6px}
+#mg-btn.on::after{content:'';position:absolute;top:-2px;right:-2px;width:13px;height:13px;border-radius:50%;background:#ff3b30;border:2px solid #fff}
+#mg-mic.on{background:#c5221f;animation:mg-pulse 1s ease-in-out infinite}
 @keyframes mg-pulse{50%{box-shadow:0 0 0 7px #c5221f33}}
 #mg-log{overflow:auto;padding:0 14px;flex:1;min-height:120px}
-.mg-m{margin:10px 0;padding:10px 13px;border-radius:12px;background:var(--soft,#ffffff12);white-space:pre-wrap;animation:mg-in .3s ease-out}
-.mg-u{background:var(--tint);margin-inline-start:18%}
+.mg-m{margin:8px 0;padding:10px 12px;border-radius:14px;background:var(--soft,#ffffff12);white-space:pre-wrap;animation:mg-in .3s ease-out}
+.mg-u{background:color-mix(in srgb,var(--acc,#3d5ffd) 30%,transparent);margin-left:18%}
 .mg-m table{width:100%;border-collapse:collapse;margin-top:6px;font-size:13px}
 .mg-m td{padding:4px 6px 4px 0;border-top:1px solid var(--line,#ffffff1c)}
 .mg-w{color:var(--warn,#f5c765)}
 .mg-m,.mg-c{font-family:'SA Nastaliq','Noto Nastaliq Urdu','Jameel Noori Nastaleeq','Urdu Typesetting',system-ui;font-size:17px;line-height:2;text-align:start}
-.mg-yn{display:flex;gap:8px;margin-top:8px}#mg .mg-yn button:first-child,#mg form button:last-child{background:var(--acc);border-color:var(--acc);color:var(--on)}
+.mg-yn{display:flex;gap:8px;margin-top:8px}.mg-yn button:first-child{background:linear-gradient(180deg,var(--acc2,#4c6cff),var(--acc,#3d5ffd))!important;color:var(--on,#fff)!important}
 .mg-c{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}.mg-c button{font-size:13px!important;padding:5px 11px!important;border-radius:16px!important}
-#mg form{display:flex;gap:8px;padding:12px 14px;border-top:1px solid var(--line)}#mg input{flex:1;min-width:0;width:auto}
+#mg form{display:flex;gap:8px;padding:12px 14px}
+#mg input{flex:1;min-width:0;font:inherit;padding:10px 12px;border-radius:10px;border:1px solid var(--line2,#ffffff2a);background:var(--field,#ffffff0d);color:var(--fg,#fff)}
 @media (prefers-reduced-motion:reduce){#mg[open],.mg-m,#mg-mic.on{animation:none}}`;
-  const box = document.createElement('dialog'); box.id = 'mg';
-  box.innerHTML = `<header><b>Gtech AI</b><span id="mg-tools"><button type="button" id="mg-vol" title="آواز" aria-label="آواز">${ic('vol', 18)}</button><button type="button" id="mg-x" title="بند کریں" aria-label="بند کریں">${ic('x', 18)}</button></span></header><div id="mg-log" aria-live="polite"></div>
-    <form><button type="button" id="mg-mic" title="بول کر بتائیں" aria-label="بول کر بتائیں">${ic('mic', 18)}</button><input id="mg-in" type="text" autocomplete="off" maxlength="600" placeholder="بولیں یا لکھیں" aria-label="بولیں یا لکھیں" dir="auto"><button title="بھیجیں" aria-label="بھیجیں">${ic('send', 18)}</button></form>`;
-  document.head.append(css); document.body.append(box);
+  const btn = document.createElement('button'), box = document.createElement('dialog');
+  btn.id = 'mg-btn'; btn.textContent = '✦'; btn.title = 'Gtech AI'; box.id = 'mg';
+  box.innerHTML = `<header><b>Gtech AI</b><span id="mg-tools"><button type="button" id="mg-vol" title="آواز">🔊</button><button type="button" id="mg-x">بند</button></span></header><div id="mg-log" aria-live="polite"></div>
+    <form><button type="button" id="mg-mic" title="بول کر بتائیں">🎤</button><input id="mg-in" autocomplete="off" maxlength="600" placeholder="بولیں یا لکھیں" dir="auto"><button>بھیجیں</button></form>`;
+  document.head.append(css); document.body.append(btn, box);
   const log = box.querySelector('#mg-log'), input = box.querySelector('#mg-in');
   const el = (tag, text, cls) => { const e = document.createElement(tag); if (text !== undefined) e.textContent = text; if (cls) e.className = cls; return e; };
   const add = (text, cls = '') => { const d = el('div', text, 'mg-m ' + cls); d.dir = 'auto'; log.append(d); log.scrollTop = log.scrollHeight; return d; };
@@ -75,7 +99,7 @@
     return t.replace(/^[\s،,.!؟?:\-]+/, '').trim();
   };
   const beep = () => { try { const c = beep.c ||= new AudioContext(), o = c.createOscillator(), g = c.createGain(); o.frequency.value = 880; g.gain.value = .08; o.connect(g).connect(c.destination); o.start(); o.stop(c.currentTime + .12); } catch {} };
-  const paint = () => { mic.classList.toggle('on', on); document.body.classList.toggle('mic', on); input.placeholder = on ? 'پہلے «جی ٹیک» بولیں' : HINT; };
+  const paint = () => { mic.classList.toggle('on', on); btn.classList.toggle('on', on); input.placeholder = on ? 'پہلے «جی ٹیک» بولیں' : HINT; };
   const off = msg => { on = false; called = 0; clearTimeout(timer); rec?.abort(); paint(); if (msg) { if (!box.open) box.showModal(); add(msg, 'mg-w'); } };
   function start() { clearTimeout(timer); if (on) timer = setTimeout(open, 300); }
   function open() {
@@ -124,7 +148,7 @@
     for (const a of r.actions || []) {
       if (a.type === 'go') {
         if (a.page === 'audit' && SRV.me.all) location.href = '/audit';
-
+        else if (a.page === 'users') { go(can('staff') ? 'staff' : 'mera'); box.close(); }
         else if (can(a.page)) { go(a.page); box.close(); } else r = { ...r, text: 'آپ کو اس صفحے کی اجازت نہیں ہے۔', say: '' };
       } else if (a.type === 'receipt') { box.close(); showRc(Number(a.id)); }
     }
@@ -163,12 +187,12 @@
     for (const t of ['آج کا کل حساب اور بیلنس بتاؤ', 'کس کی فیس باقی ہے', 'آج کون نہیں آیا', '5 ہزار روپے راشن کا خرچہ لکھو', 'ایک نیا بچہ آیا ہے']) { const b = el('button', t); b.type = 'button'; b.onclick = () => { send(t); }; c.append(b); }
     log.append(c);
   };
-  window.pxAI = () => { if (!log.children.length) chips(); box.showModal(); input.focus(); };
+  btn.onclick = () => { if (!log.children.length) chips(); box.showModal(); input.focus(); };
   box.querySelector('#mg-x').onclick = () => { stopAll(); box.close(); };
   box.oncancel = stopAll; // panel band ho tab bhi "جی ٹیک" suna jata hai; mic ka button dabane se sunna band
   mic.onclick = listen;
-  vol.onclick = () => { voiceOn = !voiceOn; vol.innerHTML = ic(voiceOn ? 'vol' : 'mute', 18); if (!voiceOn) stopAll(); };
-
+  vol.onclick = () => { voiceOn = !voiceOn; vol.textContent = voiceOn ? '🔊' : '🔇'; if (!voiceOn) stopAll(); };
+  box.querySelector('header').onpointermove = e => e.currentTarget.style.setProperty('--x', e.offsetX + 'px');
   box.querySelector('form').onsubmit = e => {
     e.preventDefault();
     const text = input.value.trim(); if (!text) return;
@@ -180,7 +204,7 @@
 (() => {
   const img = new Image(), SRC = '/poster.jpg'; if (document.getElementById('iv')) img.src = SRC; // intro chal raha ho tab hi
   const css = document.createElement('style');
-  css.textContent = `
+  css.textContent = `.iv-on #mg-btn,.iv-on button[title=Gmail]{visibility:hidden}
 #mp{position:fixed;inset:0;z-index:100000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:14px;background:radial-gradient(circle at 50% 30%,#0f6b4c,#01150f 75%);animation:mp-in .5s both}
 #mp img{max-width:100%;max-height:calc(100% - 90px);object-fit:contain;border-radius:14px;box-shadow:0 20px 60px #000a;border:1px solid #d9b45b88}
 #mp button{font:700 16px system-ui;padding:11px 34px;border-radius:30px;border:2px solid #d9b45b;background:#06392b;color:#fff;cursor:pointer}

@@ -1,16 +1,16 @@
 // Database sync + Gmail
 (() => {
   const set = Storage.prototype.setItem, mid = SRV.me.mid;
-  let timer, busy = false, again = false, poll = null;
+  let timer, busy = false, again = false, poll = null; const here = m => m?.mid === mid && m.id === SRV.me.id;
   // page chhorne se pehle "likha hua reh jayega" wala sawal na aaye
   const leave = to => { window.pxLeave = 1; to ? location.href = to : location.reload(); };
   const later = () => { clearTimeout(timer); poll?.abort('naya'); timer = setTimeout(sync, 700); }; // naya kaam aaya: purani poochh-gachh cancel
   Storage.prototype.setItem = function (k, v) {
-    if (this === localStorage && k === 'madarsa' && SRV.get('srv_me')?.mid !== mid) return leave(); // doosri tab mein doosra madrasa khul chuka hai
+    if (this === localStorage && k === 'madarsa' && !here(SRV.get('srv_me'))) return leave(); // doosri tab mein doosra madrasa khul chuka hai
     set.call(this, k, v);
     if (this === localStorage && ['madarsa', 'madarsa_auth', 'madarsa_pay'].includes(k) && !busy) later();
   };
-  addEventListener('storage', e => { if (e.key === 'srv_me' && e.newValue && JSON.parse(e.newValue).mid !== mid) leave(); });
+  addEventListener('storage', e => { if (e.key === 'srv_me' && e.newValue && !here(JSON.parse(e.newValue))) leave(); });
   window.xSync = later;
   const api = (url, method, body, ctl = new AbortController()) => {
     const stop = setTimeout(() => ctl.abort('der'), method === 'GET' ? 20000 : 90000); // atki hui request hamesha ke liye na roke
@@ -32,6 +32,7 @@
       const res = await (dirty ? api('/api/data', 'POST', { changes }) : api(`/api/data?rev=${SRV.rev}&mid=${mid}`, 'GET', undefined, poll));
       if (res.status === 401) return leave();
       if (res.status === 409) { SRV.wipe(); return leave(); }
+      if (res.status === 403 && (await res.json()).choose) { SRV.wipe(); return leave('/'); } // jahan baithe thay woh band ho gaya: login ke baad wala chunne ka page
       if (!res.ok) throw new Error('sync failed');
       const s = await res.json();
       if (s.me.id !== SRV.me.id || s.me.role !== SRV.me.role || s.me.cls !== SRV.me.cls || s.me.mid !== mid) return leave();
@@ -42,7 +43,7 @@
       SRV.store(m); localStorage.setItem('srv_base', JSON.stringify(SRV.sig(s.data))); localStorage.setItem('srv_rev', s.rev);
       AUTH = m.auth;
       if (changed && !typing()) render();
-      if (s.denied) A(L('Some changes were not accepted: you do not have permission for them, or a value was wrong.', 'کچھ تبدیلیاں قبول نہیں ہوئیں: ان کی اجازت نہیں یا کوئی چیز غلط تھی۔'));
+      if (s.denied) alert('Kuch badlao server ne qabool nahin kiye (ijazat nahin ya data ghalat).');
       status(true);
     } catch (e) { if (poll?.signal.aborted && poll.signal.reason === 'naya') again = true; else { console.error(e); status(false); } }
     finally { busy = false; poll = null; if (again) { again = false; later(); } }
@@ -52,27 +53,48 @@
   // login, password aur users ab server sambhalta hai
   logout = async () => {
     await sync();
-    if (!CONN) return A(L('No internet. You can sign out when it returns. Your work is safe on this device.', 'انٹرنیٹ نہیں ہے۔ واپس آنے پر لاگ آؤٹ ہو سکے گا۔ آپ کا کام اس ڈیوائس پر محفوظ ہے۔'));
-    if (waiting() && !await UI.ask(L('Some work is not saved', 'کچھ کام محفوظ نہیں ہوا'), L('Part of your work has not reached the server yet. If you sign out now, it will be lost.', 'آپ کا کچھ کام ابھی سرور تک نہیں پہنچا۔ ابھی لاگ آؤٹ کیا تو وہ ضائع ہو جائے گا۔'), L('Sign out anyway', 'پھر بھی لاگ آؤٹ'))) return;
+    if (!CONN) return A('Internet nahin hai. Logout internet aane par hoga. Aap ka kaam is device par mehfooz hai.');
+    if (waiting() && !confirm('Kuch data server par save nahin hua. Phir bhi logout?')) return;
     leave('/logout');
   };
   // doosra madrasa kholna: pehle is madrase ka kaam server tak pahunchna zaroori
-  SRV.open = async id => {
+  SRV.open = async (id, url = '/api/madaris/open') => { // url '/api/madrasa': apni doosri rukniyat
     await sync();
-    if (!CONN || waiting()) return A(L('Check the internet first: some work of this madrasa has not reached the server yet.', 'پہلے انٹرنیٹ دیکھیں: اس مدرسے کا کچھ کام ابھی سرور تک نہیں پہنچا۔'));
-    const r = await api('/api/madaris/open', 'POST', { id });
-    if (!r.ok) return A((await r.json()).error || L('This madrasa could not be opened.', 'یہ مدرسہ نہیں کھل سکا۔'));
+    if (!CONN || waiting()) return alert('Pehle internet check karein: is madrase ka kuch kaam abhi server tak nahin pahuncha.');
+    const r = await api(url, 'POST', { id });
+    if (!r.ok) return alert((await r.json()).error || 'Madrasa nahin khula.');
     SRV.wipe(); leave('/');
   };
+  chPw = chPin = () => go('mera');
+  addU = rstU = () => go('staff');
+  forgot = () => leave('/logout');
 
-  // email: menu se khulti hai
-  SRV.mail = () => {
-    const box = UI.show(L('Send an email', 'ای میل بھیجیں'), `<label>${L('To', 'کس کو')}<input data-to type="email" autocomplete="off" placeholder="name@example.com"></label><label>${L('Subject', 'عنوان')}<input data-sub type="text" maxlength="200"></label><label>${L('Message', 'پیغام')}<textarea data-msg rows="6"></textarea></label><p data-st role="status" hidden></p><div class="end"><button type="button" class="b" data-send>${L('Send email', 'ای میل بھیجیں')}</button>${SRV.me.all ? `<button type="button" class="b gr" data-bak>${L('Send backup to our Gmail', 'بیک اپ ہمارے Gmail پر بھیجیں')}</button>` : ''}</div>`), q = i => box.querySelector(`[data-${i}]`);
-    const post = async (url, body) => {
-      const st = q('st'), say = t => { st.hidden = false; st.textContent = t; }, b = [...box.querySelectorAll('.end .b')]; say(L('Sending...', 'بھیجی جا رہی ہے...')); b.forEach(x => x.disabled = true);
-      try { const r = await api(url, 'POST', body), j = await r.json(); say(r.ok ? L('Email sent.', 'ای میل چلی گئی۔') : j.error); } catch { say(L('No internet. The email was not sent.', 'انٹرنیٹ نہیں ہے۔ ای میل نہیں گئی۔')); }
-      b.forEach(x => x.disabled = false);
-    };
-    q('send').onclick = () => post('/api/email', { to: q('to').value.trim(), subject: q('sub').value, text: q('msg').value }); if (q('bak')) q('bak').onclick = () => post('/api/backup-email', {}); q('to').focus();
+  // Gmail
+  const btn = document.createElement('button');
+  btn.textContent = '✉'; btn.title = 'Gmail';
+  btn.style.cssText = 'position:fixed;right:14px;bottom:96px;z-index:99990;width:50px;height:50px;border-radius:50%;border:0;background:#c5221f;color:#fff;font-size:22px';
+  const box = document.createElement('dialog');
+  box.style.cssText = 'width:min(92vw,380px);border:0;border-radius:16px;padding:18px;font:15px system-ui';
+  box.innerHTML = `<h3 style="margin:0 0 10px">Gmail</h3>
+    <input id="em-to" type="email" placeholder="Parent ka email"><input id="em-sub" placeholder="Subject">
+    <textarea id="em-msg" rows="6" placeholder="Message"></textarea>
+    <button id="em-send">Email bhejein</button><button id="em-bak">Backup mere Gmail par</button>
+    <button id="em-x">Band karein</button><p id="em-st"></p>`;
+  box.querySelectorAll('input,textarea,button').forEach(e => e.style.cssText = 'display:block;width:100%;box-sizing:border-box;margin:6px 0;padding:10px;border:1px solid #bbb;border-radius:10px;font:inherit;background:#fff;color:#111');
+  if (SRV.me.role !== 'teacher') document.body.append(btn, box);
+  const q = i => box.querySelector('#em-' + i);
+  btn.onclick = () => {
+    if (typeof S.m === 'string' && S.m === S.slipTxt) q('msg').value = S.m;
+    q('st').textContent = ''; box.showModal();
   };
+  q('x').onclick = () => box.close();
+  async function post(url, body) {
+    q('st').textContent = 'Bhej raha hai...';
+    q('send').disabled = q('bak').disabled = true;
+    try { const r = await api(url, 'POST', body), j = await r.json(); q('st').textContent = r.ok ? 'Email chali gayi ✔' : j.error; }
+    catch { q('st').textContent = 'Internet / server check karein'; }
+    q('send').disabled = q('bak').disabled = false;
+  }
+  q('send').onclick = () => post('/api/email', { to: q('to').value.trim(), subject: q('sub').value, text: q('msg').value });
+  q('bak').onclick = () => post('/api/backup-email', {});
 })();
