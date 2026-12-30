@@ -18,23 +18,27 @@ test('page, headers aur hadd', async t => {
   for (const h of ['content-security-policy', 'x-content-type-options', 'x-frame-options', 'referrer-policy', 'permissions-policy']) assert.ok(first.head.get(h), h);
   assert.equal((await c.get('/healthz')).json.ok, true); assert.match((await c.get('/robots.txt')).text, /Disallow: \//); assert.equal((await c.get('/sw.js')).code, 200);
   assert.ok(first.text.length < 4e4, 'login page halka: ' + first.text.length); for (const m of ['logo', 'icon']) { const x = new RegExp(`/${m}\\.png\\?v=\\w+`).exec(first.text); assert.ok(x, m); const r = await c.get(x[0]); assert.equal(r.code, 200, m); assert.match(r.head.get('cache-control'), /immutable/); assert.match(r.head.get('content-type'), /^image\/png/); }
-  for (const u of ['/api/data', '/plus.js', '/portal.js', '/m/logo.png', '/api/users', '/api/madaris', '/api/jaiza', '/api/register', '/api/mera', '/p/abc.jpeg', '/khazana.js', '/backup.json', '/audit', '/data/madarsa.db', '/../server.js', '/.env']) assert.equal((await c.get(u)).code, 401, u);
+  for (const u of ['/api/data', '/plus.js', '/portal.js', '/safhe.js', '/api/bache?id=1', '/api/madaris/amla?role=nazim', '/api/log', '/m/logo.png', '/api/users', '/api/madaris', '/api/jaiza', '/api/register', '/api/mera', '/p/abc.jpeg', '/khazana.js', '/backup.json', '/audit', '/data/madarsa.db', '/../server.js', '/.env']) assert.equal((await c.get(u)).code, 401, u);
   assert.equal(await c.login('admin', p, { 'accept-language': '' }), 403, 'program'); assert.equal(await c.login('admin', p, { origin: 'https://bura.example' }), 403, 'doosri site');
   assert.equal(await c.login('admin', p), 303);
   const page = await c.get('/'), tag = page.head.get('etag');
-  for (const f of ['boot', 'sync', 'gtech', 'portal', 'plus']) { const m = new RegExp(`<script src="(/${f}\\.js\\?v=\\w+)"`).exec(page.text); assert.ok(m, f); const r = await c.get(m[1]); assert.equal(r.code, 200); assert.match(r.head.get('cache-control'), /immutable/); assert.equal((await c.get(m[1], { 'if-none-match': r.head.get('etag') })).code, 304); }
+  // har safhe ka apna pata: login ke baad app, us se pehle login page
+  for (const u of ['/portal', '/portal/madaris', '/portal/madaris/1/students', '/portal/account/two-step']) { const r = await c.get(u), x = await client(s).get(u); assert.deepEqual([r.code, r.head.get('etag'), r.head.get('x-app')], [200, tag, '1'], u); assert.deepEqual([x.code, x.head.get('x-app')], [200, null], u); assert.match(x.text, /action="\/login"/); }
+  for (const u of ['/portal/a.js', '/portal/%3Cb%3E', '/portalx', '/portal/1/2/3/4/5/6/7']) assert.notEqual((await c.get(u)).head.get('x-app'), '1', u);
+  for (const f of ['boot', 'sync', 'gtech', 'portal', 'safhe', 'plus']) { const m = new RegExp(`<script src="(/${f}\\.js\\?v=\\w+)"`).exec(page.text); assert.ok(m, f); const r = await c.get(m[1]); assert.equal(r.code, 200); assert.match(r.head.get('cache-control'), /immutable/); assert.equal((await c.get(m[1], { 'if-none-match': r.head.get('etag') })).code, 304); }
   assert.ok(page.text.length < 6e5, 'page halka rahe: ' + page.text.length); assert.doesNotMatch(page.text, /\/m\/[\w-]+\.\w+(?!\?v=|\w)/, 'har file ke saath nishan');
   const files = [...new Set([...page.text.matchAll(/\/m\/[\w-]+\.\w+\?v=\w+/g)].map(m => m[0]))]; assert.ok(files.length >= 8, files.join()); const video = files.find(x => x.includes('iv-en.mp4'));
   for (const x of files) { const r = await c.get(x); assert.equal(r.code, 200, x); assert.match(r.head.get('cache-control'), /immutable/); assert.equal((await client(s).get(x)).code, 401, 'login ke baghair nahin: ' + x); }
-  const bit = await c.get(video, { range: 'bytes=100-199' }), n = Number(bit.head.get('content-range').split('/')[1]); assert.equal(bit.code, 206); assert.equal(bit.head.get('content-length') ?? '100', '100'); assert.match(bit.head.get('content-range'), /^bytes 100-199\//); assert.match(bit.head.get('content-type'), /^video\/mp4/);
-  assert.equal((await c.get(video, { range: 'bytes=0-' })).head.get('content-range'), `bytes 0-${n - 1}/${n}`); assert.equal((await c.get(video, { range: `bytes=${n + 5}-` })).code, 416); assert.equal((await c.get('/m/nahin.png')).code, 404);
+  const bit = await c.get(video, { range: 'bytes=100-199' }), size = Number(bit.head.get('content-range').split('/')[1]); assert.equal(bit.code, 206); assert.equal(bit.head.get('content-length') ?? '100', '100'); assert.match(bit.head.get('content-range'), /^bytes 100-199\//); assert.match(bit.head.get('content-type'), /^video\/mp4/);
+  assert.equal((await c.get(video, { range: 'bytes=0-' })).head.get('content-range'), `bytes 0-${size - 1}/${size}`); assert.equal((await c.get(video, { range: `bytes=${size + 5}-` })).code, 416); assert.equal((await c.get('/m/nahin.png')).code, 404);
   assert.match(page.text, /const ROLE=\{"director":"Admin Director"/); assert.equal(page.head.get('x-app'), '1'); assert.equal((await c.get('/', { 'if-none-match': tag })).code, 304);
   assert.equal((await c.get('/', { 'accept-encoding': 'br' })).head.get('content-encoding'), 'br');
-  const d = await c.data(); assert.equal((await c.get(`/api/data?rev=${d.rev}&mid=1`)).json.same, true); assert.equal((await c.get(`/api/data?rev=${d.rev}&mid=2`)).json.same, undefined);
+  const d = await c.data(); assert.equal((await c.get(`/api/data?rev=${d.rev}&mid=0`)).json.same, true); assert.equal((await c.get(`/api/data?rev=${d.rev}&mid=2`)).json.same, undefined);
+  const n = await c.naib(), v = await n.data(); assert.equal((await n.get(`/api/data?rev=${v.rev}&mid=1`)).json.same, true); assert.equal((await n.get(`/api/data?rev=${v.rev}&mid=2`)).json.same, undefined);
   assert.equal((await c.post('/api/data', { changes: {} }, { 'x-app': '' })).code, 404); assert.equal((await c.post('/api/data', '{adhoora')).code, 400); assert.equal((await c.post('/api/data', { changes: {} }, { 'sec-fetch-site': 'cross-site' })).code, 403);
   assert.equal(look(dir, x => x.prepare('SELECT COUNT(*) n FROM sessions WHERE id=?').get(c.cookie.slice(4)).n), 0, 'asal cookie database mein nahin');
   await s.kill(); s = await start(dir); c.at = s; assert.equal((await c.get('/api/data')).code, 200, 'server dobara chalne par bhi login');
-  assert.equal((await c.get('/api/sehat')).json.err, 0);
+  assert.equal((await c.get('/api/sehat?mid=1')).json.err, 0);
   const x = client(s); for (let i = 0; i < 5; i++) assert.equal(await x.login('admin', 'ghalat-lafz'), 401); assert.equal(await x.login('admin', p), 429, 'password andaze rokna');
   await c.post('/password', new URLSearchParams({ old: p, password: p + '9' }).toString()); assert.equal((await c.data()).me.role, 'director', 'password badalne se ohda na badle');
   assert.equal((await c.get('/logout')).code, 200); assert.equal((await c.get('/api/data')).code, 401);
@@ -42,7 +46,7 @@ test('page, headers aur hadd', async t => {
 
 test('bijli jana: jo save hua woh hamesha mojood', async t => {
   const dir = folder(), p = pass(); oldDatabase(dir, [['admin', 'principal', '', p]]); let s = await start(dir); t.after(() => s.kill('SIGKILL'));
-  const c = client(s); await c.login('admin', p); const done = []; let id = 1000;
+  const top = client(s); await top.login('admin', p); const c = await top.naib(), done = []; let id = 1000;
   for (let round = 0; round < 6; round++) {
     let on = true; const write = async () => { while (on) { const n = id++; try { const r = await c.save('students', [{ id: n, name: 'Bacha ' + n, cls: 'Hifz' }]); if (r?.denied === 0) done.push(n); } catch { return; } } };
     const jobs = [write(), write(), write()]; await wait(150 + round * 90); on = round % 2 === 0; await s.kill('SIGKILL'); on = false; await Promise.all(jobs);
@@ -56,20 +60,20 @@ test('bijli jana: jo save hua woh hamesha mojood', async t => {
 
 test('ek saath likhna: kisi ka kaam zaya nahin', async t => {
   const dir = folder(), p = pass(); oldDatabase(dir, [['admin', 'principal', '', p]]); const s = await start(dir); t.after(() => s.kill());
-  const c = client(s); await c.login('admin', p); await Promise.all(Array.from({ length: 60 }, (_, i) => c.save('homework', [{ id: 5000 + i, c: 'Hifz', d: 'x' }])));
-  assert.equal((await c.data()).data.db.homework.filter(x => x.id >= 5000).length, 60); assert.ok((await c.get('/api/versions')).json.list.length <= 30);
+  const top = client(s); await top.login('admin', p); const c = await top.naib(); await Promise.all(Array.from({ length: 60 }, (_, i) => c.save('homework', [{ id: 5000 + i, c: 'Hifz', d: 'x' }])));
+  assert.equal((await c.data()).data.db.homework.filter(x => x.id >= 5000).length, 60); const l = (await top.get('/api/versions?mid=1')).json.list.length; assert.ok(l > 0 && l <= 30);
 });
 
 test('backup wapas lane ki mashq', async t => {
   const dir = folder(), p = pass(); oldDatabase(dir, [['admin', 'principal', '', p]]); const s = await start(dir); t.after(() => s.kill());
-  const c = client(s); await c.login('admin', p); const good = (await c.get('/backup.json')).text, rev = (await c.data()).rev, now = async () => (await c.data()).data.db;
+  const c = client(s); await c.login('admin', p); const n = await c.naib(), good = (await c.get('/backup.json?m=1')).text, rev = (await n.data()).rev, now = async () => (await n.data()).data.db; // n indraj karta hai, c (Admin) wapas lata hai
   assert.deepEqual(JSON.parse(good), STORE());
-  const ruin = async () => { await c.save('students', [], ['1', '2']); await c.save('accounts', [], ['7']); assert.equal((await now()).students.length, 0); };
-  await ruin(); assert.equal((await c.post('/api/versions', { rev, mid: 2 })).code, 404); assert.equal((await c.post('/api/versions', { rev, mid: 1 })).code, 200); assert.deepEqual((await now()).students, STORE().db.students, 'purana version');
-  await ruin(); assert.equal((await c.post('/api/restore', { data: good, sure: 'nahin' })).code, 400); const t0 = Date.now(); assert.equal((await c.post('/api/restore', { data: good, sure: 'HAAN' })).code, 200); assert.deepEqual((await now()).accounts, STORE().db.accounts, 'file se'); console.log(`file se wapas: ${Date.now() - t0} ms`);
-  await ruin(); const file = fs.readdirSync(path.join(dir, 'backups')).find(f => f.startsWith('madarsa-')); assert.equal((await c.post('/restore', new URLSearchParams({ file, sure: 'HAAN' }).toString())).code, 200); assert.deepEqual((await now()).students, STORE().db.students, 'rozana copy se');
-  for (const bad of ['{}', '{"db":5}', 'kuch bhi', '{"db":{"students":"x"}}']) assert.equal((await c.post('/api/restore', { data: bad, sure: 'HAAN' })).code, 400, bad); assert.equal((await now()).students.length, 2);
-  assert.equal((await c.post('/restore', new URLSearchParams({ file: '../madarsa.db', sure: 'HAAN' }).toString())).code, 400, 'bahar ki file nahin'); assert.ok(fs.readdirSync(path.join(dir, 'backups')).some(f => f.startsWith('pehle-restore-')));
+  const ruin = async () => { await n.save('students', [], ['1', '2']); await n.save('accounts', [], ['7']); assert.equal((await now()).students.length, 0); };
+  await ruin(); assert.equal((await c.post('/api/versions', { rev, mid: 2 })).code, 403); assert.equal((await c.post('/api/versions', { rev })).code, 403, 'madrasa bataye baghair nahin'); assert.equal((await c.post('/api/versions', { rev: 99999, mid: 1 })).code, 404); assert.equal((await c.post('/api/versions', { rev, mid: 1 })).code, 200); assert.deepEqual((await now()).students, STORE().db.students, 'purana version');
+  await ruin(); for (const x of [{ sure: 'nahin', m: 1 }, { sure: 'HAAN' }, { sure: 'HAAN', m: 9 }]) assert.equal((await c.post('/api/restore', { data: good, ...x })).code, 400); assert.equal((await n.post('/api/restore', { data: good, sure: 'HAAN', m: 1 })).code, 403); const t0 = Date.now(); assert.equal((await c.post('/api/restore', { data: good, sure: 'HAAN', m: 1 })).code, 200); assert.deepEqual((await now()).accounts, STORE().db.accounts, 'file se'); console.log(`file se wapas: ${Date.now() - t0} ms`);
+  await ruin(); const file = fs.readdirSync(path.join(dir, 'backups')).find(f => f.startsWith('madarsa-')); assert.equal((await c.post('/restore', new URLSearchParams({ file, sure: 'HAAN', m: 1 }).toString())).code, 200); assert.deepEqual((await now()).students, STORE().db.students, 'rozana copy se');
+  for (const bad of ['{}', '{"db":5}', 'kuch bhi', '{"db":{"students":"x"}}']) assert.equal((await c.post('/api/restore', { data: bad, sure: 'HAAN', m: 1 })).code, 400, bad); assert.equal((await now()).students.length, 2);
+  assert.equal((await c.post('/restore', new URLSearchParams({ file: '../madarsa.db', sure: 'HAAN', m: 1 }).toString())).code, 400, 'bahar ki file nahin'); assert.ok(fs.readdirSync(path.join(dir, 'backups')).some(f => f.startsWith('pehle-restore-')));
   // doosre madrase ka restore pehle ko na chhue
-  const id = (await c.post('/api/madaris', { name: 'Madrasa Do' })).json.id; await c.open(id); assert.equal((await c.post('/api/restore', { data: good, sure: 'HAAN' })).code, 200); assert.equal((await c.data()).data.auth.n, 'Madrasa Do'); await c.save('students', [], ['1']); await c.open(1); assert.equal((await now()).students.length, 2);
+  const id = (await c.post('/api/madaris', { name: 'Madrasa Do' })).json.id, two = await c.naib(id); assert.equal((await c.post('/api/restore', { data: good, sure: 'HAAN', m: id })).code, 200); const d = (await two.data()).data; assert.deepEqual([d.auth.n, d.db.students.length], ['Madrasa Do', 2]); await two.save('students', [], ['1']); assert.equal((await now()).students.length, 2);
 });

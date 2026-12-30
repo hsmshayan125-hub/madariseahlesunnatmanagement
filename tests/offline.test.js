@@ -35,6 +35,11 @@ test('font aur tasveerein mehfooz, intro video nahin', async () => {
   for (const m of b.stores.values()) m.delete('https://app.test/m/outfit.woff2?v=c3'); b.net = u => u.pathname === '/' ? full() : new Response('file ' + u.pathname); await b.go('/'); assert.ok(b.kept().includes('/m/outfit.woff2?v=c3'), 'reh gayi file khud theek');
   b.asked.length = 0; await b.go('/'); assert.deepEqual(b.asked, ['/'], 'sab mojood ho to dobara nahin mangta');
 });
+test('har safhe ka apna pata hai, offline bhi khulta hai', async () => {
+  const b = browser(), all = v => u => /^\/portal(\/|$)/.test(u.pathname) ? app(v) : site(v)(u); b.net = all('a1'); assert.match(await (await b.go('/portal/madaris/1/students')).text(), /app a1/); assert.deepEqual(b.kept(), ['/', '/boot.js?v=a1', '/plus.js?v=a1'], 'app aik hi dafa rakhi jati hai');
+  b.net = off; for (const u of ['/portal/attendance/qari', '/portal', '/']) assert.match(await (await b.go(u)).text(), /app a1/, u); assert.equal(await b.go('/portalx'), undefined);
+  b.net = () => new Response('login'); assert.equal(await (await b.go('/portal/madaris')).text(), 'login'); assert.deepEqual(b.kept(), [], 'login page aaya to copy mit gayi');
+});
 test('login ke baad app khud ko mehfooz karti hai', async () => { const b = browser(); b.net = site('a1'); await b.say('rakho'); assert.equal(b.kept().length, 3); });
 test('server deploy ho raha ho ya internet bohat slow', async () => {
   const b = browser(); b.net = site('a1'); await b.go('/');
