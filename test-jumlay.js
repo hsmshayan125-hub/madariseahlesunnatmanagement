@@ -4,7 +4,7 @@ const { parse, today } = require('../madadgar');
 const { build } = require('../agent');
 const { bol } = require('../zaban');
 const guftagu = require('../guftagu');
-const me = { id: 1, name: 'admin', role: 'principal', cls: '' }, D = today(), M = D.slice(0, 7);
+const me = { id: 1, name: 'Naib', role: 'naib', cls: '' }, D = today(), M = D.slice(0, 7);
 
 const KIDS = { 'احمد': 'Ahmed', 'محمد حسان': 'Muhammad Hassan', 'عبداللہ': 'Abdullah', 'عمر فاروق': 'Umar Farooq', 'زید خان': 'Zaid Khan', 'حمزہ علی': 'Hamza Ali', 'سعد رضا': 'Saad Raza', 'انس رشید': 'Anas Rasheed', 'ابوبکر': 'Abu Bakar', 'معاذ': 'Muaz', 'طلحہ': 'Talha', 'اسامہ': 'Usama' };
 const TEACH = { 'مولانا حبیب': 'Maulana Habib', 'قاری سلمان': 'Qari Salman', 'حافظ کاشف': 'Hafiz Kashif', 'مولوی ناصر': 'Molvi Nasir', 'قاری عثمان': 'Qari Usman', 'مولانا ادریس': 'Maulana Idrees' };
@@ -124,6 +124,7 @@ async function more() {
   r = await g.ask(me, ses, 'نہیں'); add('nahin par save na ho', (count() !== was || !/نہیں کیا/.test(r.text)) && r.text);
   r = await g.ask(me, ses, 'یوسف صاحب نے زکوٰۃ کے 5 ہزار دیے'); const tok = r.token; r = await g.ask(me, ses, 'ہاں جی'); add('haan par save ho', (count() !== was + 1 || !r.saved || !r.receipt) && r.text);
   g.confirm(me, tok, true); add('dobara haan par do dafa save na ho', count() !== was + 1 && 'do dafa'); r = await g.ask(me, ses, 'زکوٰۃ فنڈ میں کتنے پیسے ہیں'); add('save ke baad jawab', !/5,000 روپے باقی/.test(r.text) && r.text);
+  for (const role of ['admin', 'principal', 'nazim']) { r = await g.ask({ id: 3, name: 'A', role, cls: '' }, {}, 'یوسف صاحب نے زکوٰۃ کے 5 ہزار دیے'); add(role + ' sirf dekhe, raqam na likhe', !/اجازت نہیں/.test(r.text) && r.text); }
   const ust = { id: 2, name: 'U', role: 'teacher', cls: 'حفظ' }; r = await g.ask(ust, {}, 'یوسف صاحب نے زکوٰۃ کے 5 ہزار دیے'); add('ustad raqam na likh sake', !/اجازت نہیں/.test(r.text) && r.text); r = await g.ask(ust, {}, 'آج کا کل حساب اور بیلنس بتاؤ'); add('ustad hisaab na dekh sake', !/اجازت نہیں/.test(r.text) && r.text);
   return { n, fails };
 }

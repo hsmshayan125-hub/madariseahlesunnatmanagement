@@ -127,6 +127,8 @@ function khazana(db, { staff = () => [], ready = false } = {}) { // ready: backu
   const live = (day = pkt()) => Object.fromEntries(COLS.map(c => [c, DAY.includes(c) ? `(CASE WHEN k.day='${day}' THEN k.${c} ELSE 0 END)` : MONTH.includes(c) || c === 'paidsum' ? `(CASE WHEN k.day>='${day.slice(0, 7)}-01' THEN k.${c} ELSE 0 END)` : 'k.' + c]));
   const size = mid => sql('SELECT COALESCE(SUM(length(j)),0) n FROM rows WHERE mid=?').get(mid).n;
   const month = (mid, m) => { const s = load(mid), d = { ...s.db }; for (const t of DAILY) d[t] = sql('SELECT j FROM rows WHERE mid=? AND t=? AND k>=? AND k<=?').all(mid, t, m + '-01', m + '-31').flatMap(r => unpack(r.j)); return d; }; // purana mahina bhi
-  return { rev, load, loadAll, whole, commit, replace, back, versions, summary, live, size, month, picture, forget: mid => mid === undefined ? cache.clear() : cache.del(mid), lru };
+  // tamam madaris ki amle wali fehrist: poora madrasa khole baghair sirf ustad aur us din ki hazri
+  const amla = (mid, day) => ({ teachers: sql("SELECT j FROM rows WHERE mid=? AND t='teachers' ORDER BY ord DESC").all(mid).map(r => JSON.parse(r.j)), ...Object.fromEntries(['hazri', 'tatt'].map(t => { const r = sql('SELECT j FROM rows WHERE mid=? AND t=? AND k=?').get(mid, t, day); return [t, r ? unpack(r.j) : []]; })) });
+  return { amla, rev, load, loadAll, whole, commit, replace, back, versions, summary, live, size, month, picture, forget: mid => mid === undefined ? cache.clear() : cache.del(mid), lru };
 }
 module.exports = { khazana, lru, pkt, DAILY, unpack };
