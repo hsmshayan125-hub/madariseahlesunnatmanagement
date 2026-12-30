@@ -37,7 +37,10 @@ function client(server) {
   c.first = async (name, given, own) => { const code = await c.login(name, given); if (code !== 303 || !c.must) return code; const r = await c.post('/naya-password', new URLSearchParams({ password: own, again: own }).toString()); if (r.code === 303) { c.must = false; c.mid = (await c.get('/api/data')).json.me.mid; } return r.code; };
   c.data = async () => (await c.get('/api/data')).json;
   c.save = async (table, put = [], del = []) => (await c.post('/api/data', { changes: { db: { [table]: { put, del } } } })).json;
-  c.open = async id => { const r = await c.post('/api/madaris/open', { id }); if (r.code === 200) c.mid = id; return r.code; };
+  // invite link kholna (p ke baghair) ya us par password dena
+  c.join = async (token, p, again = p) => { const r = await c.post('/join', new URLSearchParams({ token, ...(p ? { password: p, again } : {}) }).toString()), k = /sid=[a-f0-9]+/.exec(r.head.get('set-cookie') || ''); if (k) { c.cookie = k[0]; c.mid = (await c.data()).me?.mid; } return r; };
+  // madrase ka Naib Nazim: data wohi dalta hai (Admin aur Mohtamim sirf dekhte hain). c: jo us ka invite bana sakta ho
+  c.naib = async (mid = 1, name = 'Naib Imtihan') => { const k = (await c.post('/api/users', { name, login: `naib-${crypto.randomBytes(5).toString('hex')}@imtihan.pk`, role: 'naib', mid })).json, n = client(c.at); if ((await n.join(k.key, pass())).code !== 303 || n.mid !== mid) throw new Error('Naib nahin bana'); return n; };
   return c;
 }
 

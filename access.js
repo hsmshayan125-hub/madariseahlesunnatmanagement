@@ -12,10 +12,10 @@ const ROLES = {
   accounts: { rank: 20, en: 'Accounts', side: 'accounts' }
 };
 const MAAL = ['accounts','salaries','expenses','khata'], SCHOOLWIDE = ALL.filter(t => t !== 'users');
-const FULL = { read: ALL, write: ALL };
+const SEE = { read: ALL, write: [] }; // Admin aur Mohtamim har madrase ka data dekhte hain; likhta sirf madrasa khud hai
 const RULES = {
-  director: FULL, admin: FULL, principal: FULL,
-  nazim: { read: ALL, write: SCHOOLWIDE }, // apna poora madrasa
+  director: SEE, admin: SEE, principal: SEE,
+  nazim: { read: ALL, write: ['tatt','hazri','leaves','notices'] }, // apna poora madrasa dekhta hai; amle ki hazri, chhutti aur elaan us ke. Baqi indraj Naib Nazim ka.
   naib: { read: ALL, write: SCHOOLWIDE }, // madrase ka poora nizam: fees, fund, bacho aur ustad ka record, events
   // hazri: neeche walay sirf apni dekhte aur lagate hain (hazriOk)
   teacher: { read: ['students','classes','satt','prog','results','notices','users','hazri','events'], write: ['satt','prog','results','hazri'] },
@@ -23,11 +23,15 @@ const RULES = {
   accounts: { read: ['students','classes','teachers','users','hazri','events', ...MAAL], write: [...MAAL, 'hazri'], addOnly: true } // sirf naya darj kare; badalna ya mitana Accounts Manager ka kaam
 };
 // app ke kaun se page khulte hain
-const SCHOOL = ['notices','results','alerts','edit','home','admission','students','teachers','classes','cattend','homework','leave','works','backup','more'];
-const ALLP = [...SCHOOL, 'jaiza','shazri','daily','register','events','reports','fees','accounts','salary','expenses','portal','mera'], MONEYP = ['home','portal','accounts','fees','expenses','salary','shazri','events','backup','more','mera'];
+// PLAT: tamam madaris ke safhe. MAD: kisi aik madrase ke safhe, sirf dekhne ke liye (Nazim ke liye wohi safhe apne madrase ke). ENTRY: madrase ka rozana ka indraj.
+const MAD = ['jaiza','mbache','mhazri','mamla','register','mfees','mfunds','mevents','musers','minvite','mback'];
+const PLAT = ['home','madaris','hbache','hqari','hnaib','hnazim','hala','pfees','pfunds','preport','log','staff','mera','backup','more', ...MAD], BOSS = [...PLAT,'addm','addmany','idare','addi','invite','medit'];
+const ENTRY = ['home','admission','students','edit','classes','homework','results','cattend','daily','register','shazri','teachers','salary','leave','portal','fees','accounts','expenses','notices','alerts','events','works','reports','mera','backup','more'];
+const MONEYP = ['home','portal','accounts','fees','expenses','salary','shazri','events','backup','more','mera'];
 const PERM = {
-  director: ['madaris','staff', ...ALLP], admin: ['madaris','staff', ...ALLP], principal: ['madaris','staff', ...ALLP],
-  nazim: ['staff', ...ALLP], naib: ALLP, teacher: ['results','alerts','home','students','cattend','daily','shazri','register','events','backup','mera'], accmanager: MONEYP, accounts: MONEYP
+  director: BOSS, admin: BOSS, principal: [...PLAT,'shazri'],
+  nazim: ['home','mbache','daily','results','mhazri','alerts','shazri','register','mfees','mfunds','mevents','leave','notices','staff','invite','mera','backup','more'],
+  naib: ENTRY, teacher: ['results','alerts','home','students','cattend','daily','shazri','register','events','backup','mera'], accmanager: MONEYP, accounts: MONEYP
 };
 const rank = role => ROLES[role]?.rank || 0;
 const head = role => rank(role) >= 40; // jo doosron ki hazri dekhta aur lagata hai

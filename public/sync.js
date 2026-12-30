@@ -57,8 +57,8 @@
     if (waiting() && !confirm('Kuch data server par save nahin hua. Phir bhi logout?')) return;
     leave('/logout');
   };
-  // doosra madrasa kholna: pehle is madrase ka kaam server tak pahunchna zaroori
-  SRV.open = async (id, url = '/api/madaris/open') => { // url '/api/madrasa': apni doosri rukniyat
+  // apni doosri rukniyat (doosra madrasa ya ohda) kholna: pehle is madrase ka kaam server tak pahunchna zaroori
+  SRV.open = async (id, url = '/api/madrasa') => {
     await sync();
     if (!CONN || waiting()) return alert('Pehle internet check karein: is madrase ka kuch kaam abhi server tak nahin pahuncha.');
     const r = await api(url, 'POST', { id });
@@ -81,7 +81,7 @@
     <button id="em-send">Email bhejein</button><button id="em-bak">Backup mere Gmail par</button>
     <button id="em-x">Band karein</button><p id="em-st"></p>`;
   box.querySelectorAll('input,textarea,button').forEach(e => e.style.cssText = 'display:block;width:100%;box-sizing:border-box;margin:6px 0;padding:10px;border:1px solid #bbb;border-radius:10px;font:inherit;background:#fff;color:#111');
-  if (SRV.me.role !== 'teacher') document.body.append(btn, box);
+  if (SRV.me.role !== 'teacher' && !SRV.me.many) document.body.append(btn, box);
   const q = i => box.querySelector('#em-' + i);
   btn.onclick = () => {
     if (typeof S.m === 'string' && S.m === S.slipTxt) q('msg').value = S.m;

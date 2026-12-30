@@ -147,9 +147,8 @@ window.guard = (t, o) => {
   function show(r) {
     for (const a of r.actions || []) {
       if (a.type === 'go') {
-        if (a.page === 'audit' && SRV.me.all) location.href = '/audit';
-        else if (a.page === 'users') { go(can('staff') ? 'staff' : 'mera'); box.close(); }
-        else if (can(a.page)) { go(a.page); box.close(); } else r = { ...r, text: 'آپ کو اس صفحے کی اجازت نہیں ہے۔', say: '' };
+        const p = pxPage(a.page); // har ohde ka apna safha
+        if (p) { go(p); box.close(); } else r = { ...r, text: 'آپ کو اس صفحے کی اجازت نہیں ہے۔', say: '' };
       } else if (a.type === 'receipt') { box.close(); showRc(Number(a.id)); }
     }
     const d = add(r.text);
@@ -176,7 +175,7 @@ window.guard = (t, o) => {
     log.querySelectorAll('.mg-yn').forEach(x => x.remove());
     const wait = add('…');
     try {
-      const r = await post('/api/ask', { text }); wait.remove();
+      const r = await post('/api/ask', { text, mid: pxMid() }); wait.remove();
       if (r.type === 'done') return finish(r);
       show(r);
     } catch { wait.remove(); add('سرور یا انٹرنیٹ چیک کیجیے۔'); ready(); }
@@ -184,7 +183,7 @@ window.guard = (t, o) => {
   const chips = () => { // pehli dafa: salam aur chand misalein
     add('السلام علیکم! میں جی ٹیک اے آئی ہوں۔ لکھیں، یا مائیک دبا کر ہر بات سے پہلے «جی ٹیک» بولیں۔ میں مدرسے کا کام کر دوں گا۔');
     const c = el('div', undefined, 'mg-c'); c.dir = 'rtl';
-    for (const t of ['آج کا کل حساب اور بیلنس بتاؤ', 'کس کی فیس باقی ہے', 'آج کون نہیں آیا', '5 ہزار روپے راشن کا خرچہ لکھو', 'ایک نیا بچہ آیا ہے']) { const b = el('button', t); b.type = 'button'; b.onclick = () => { send(t); }; c.append(b); }
+    for (const t of ['آج کا کل حساب اور بیلنس بتاؤ', 'کس کی فیس باقی ہے', 'آج کون نہیں آیا', ...(can('admission') ? ['5 ہزار روپے راشن کا خرچہ لکھو', 'ایک نیا بچہ آیا ہے'] : [])]) { const b = el('button', t); b.type = 'button'; b.onclick = () => { send(t); }; c.append(b); }
     log.append(c);
   };
   btn.onclick = () => { if (!log.children.length) chips(); box.showModal(); input.focus(); };

@@ -27,7 +27,8 @@ const money = (d, month) => {
   const inM = x => String(x || '').startsWith(month), acc = (d.accounts || []).filter(a => inM(a.date)), exp = (d.expenses || []).filter(e => inM(e.d));
   const by = (l, k, v) => Object.entries(l.reduce((o, x) => { const n = x[k] || '-'; o[n] = (o[n] || 0) + num(x[v]); return o; }, {})).sort((a, b) => b[1] - a[1]);
   const inc = acc.filter(a => a.kind === 'Income'), out = acc.filter(a => a.kind === 'Expense');
-  return { income: by(inc, 'type', 'amount'), expense: [...by(out, 'type', 'amount'), ...by(exp, 'c', 'a')], in: sum(inc, 'amount'), out: sum(out, 'amount') + sum(exp, 'a') };
+  const list = [...acc.map(a => ({ d: a.date, k: a.kind, t: a.type || '', x: String(a.desc || '').slice(0, 80), a: num(a.amount), r: a.rec || '' })), ...exp.map(e => ({ d: e.d, k: 'Expense', t: e.c || '', x: '', a: num(e.a), r: '' }))].sort((a, b) => a.d < b.d ? 1 : a.d > b.d ? -1 : 0).slice(0, 300);
+  return { list, income: by(inc, 'type', 'amount'), expense: [...by(out, 'type', 'amount'), ...by(exp, 'c', 'a')], in: sum(inc, 'amount'), out: sum(out, 'amount') + sum(exp, 'a') };
 };
 
 function ginti(d, staff, day) {
@@ -37,11 +38,14 @@ function ginti(d, staff, day) {
 }
 // poori tafseel: aik din ki hazri (class waar aur amla), is mahine ki fees aur fund
 function jaiza(d, staff, day) {
-  const month = day.slice(0, 7), now = (d.satt || []).filter(x => x.date === day), pr = (d.prog || []).filter(x => x.date === day), who = people(d, staff, day);
+  const month = day.slice(0, 7), now = (d.satt || []).filter(x => x.date === day), pr = (d.prog || []).filter(x => x.date === day), who = people(d, staff, day), S = new Map((d.students || []).map(s => [String(s.id), s])), ev = d.events || [], cost = e => sum((d.expenses || []).filter(x => x.ev === e.id), 'a');
   return { day, sum: ginti(d, staff, day), staff: who, fees: fees(d, month), money: money(d, month),
     classes: (d.classes || []).map(c => { const l = now.filter(x => x.cls === c), n = s => l.filter(x => x.status === s).length; return { name: c, students: (d.students || []).filter(s => s.cls === c).length, marked: l.length, present: n('Present') + n('Late'), absent: n('Absent'), leave: n('Leave'), sabaq: pr.filter(x => x.cls === c).length, ustad: who.filter(x => x.role === 'teacher' && x.cls === c).map(x => x.name).join(', '), by: l.find(x => x.by)?.by || '' }; }),
-    events: (d.events || []).filter(e => e.date >= day && e.st !== 'Done').sort((a, b) => a.date < b.date ? -1 : 1).slice(0, 6), leaves: (d.leaves || []).filter(x => x.st === 'Pending').length };
+    ghair: now.filter(x => x.status !== 'Present' && S.has(String(x.sid))).map(x => { const s = S.get(String(x.sid)); return { name: s.name, father: s.father || '', cls: x.cls, status: x.status }; }),
+    events: ev.filter(e => e.date >= day && e.st !== 'Done').sort((a, b) => a.date < b.date ? -1 : 1).slice(0, 60).map(e => ({ ...e, cost: cost(e) })), past: ev.filter(e => e.date < day || e.st === 'Done').sort((a, b) => a.date < b.date ? 1 : -1).slice(0, 60).map(e => ({ ...e, cost: cost(e) })), leaves: (d.leaves || []).filter(x => x.st === 'Pending').length };
 }
+// bachon ki fehrist: sirf dekhne ke liye
+const bache = d => (d.students || []).map(s => ({ id: s.id, name: s.name, father: s.father || '', roll: s.roll || '', cls: s.cls || '', age: s.age || '', phone: s.phone || '', fee: s.free ? 0 : num(s.fee), free: !!s.free, date: s.date || '', photo: typeof s.photo === 'string' && s.photo.startsWith('/p/') ? s.photo : '' }));
 // mahine ka register: har bache aur har amle ke hazir, ghair hazir, chhutti
 function register(d, staff, month, cls) {
   const tally = (l, k) => { const m = new Map(); for (const x of l) if (String(x.date || '').startsWith(month)) { const id = String(x[k]); let r = m.get(id); if (!r) m.set(id, r = { p: 0, a: 0, t: 0, l: 0 }); r[{ Present: 'p', Absent: 'a', Late: 't', Leave: 'l' }[x.status] || 'a']++; } return m; };
@@ -49,4 +53,4 @@ function register(d, staff, month, cls) {
   return { month, days: new Set((d.satt || []).filter(x => String(x.date || '').startsWith(month) && (!cls || x.cls === cls)).map(x => x.date)).size, students: (d.students || []).filter(x => !cls || x.cls === cls).map(x => ({ id: x.id, name: x.name, roll: x.roll || '', cls: x.cls, ...(s.get(String(x.id)) || none) })),
     staff: people(d, staff, '').map(x => ({ name: x.name, role: x.role, cls: x.cls, ...(x.uid && h.get(String(x.uid)) || t.get(String(x.tid)) || none) })) };
 }
-module.exports = { COLS, DAY, MONTH, people, record, fees, ginti, jaiza, register, here };
+module.exports = { COLS, DAY, MONTH, people, record, fees, ginti, jaiza, register, bache, here };
