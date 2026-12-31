@@ -101,7 +101,24 @@
     } catch { show(L('Security check', 'حفاظت کی جانچ'), `<p>${L('No internet. Try again.', 'انٹرنیٹ نہیں ہے۔ دوبارہ کوشش کریں۔')}</p>`); }
   };
 
+  // ---------- side bar: patli patti aur upar / neeche ke teer, sirf jab us taraf aur safhe hon ----------
+  const Z = 'html' + [1, 2, 3, 4, 5, 6, 7].map(n => `:not(#${'_'.repeat(n)})`).join('') + ' body', sc = document.createElement('style');
+  sc.textContent = `${Z}:not(.mini):not(.dock) aside.su-s{scrollbar-width:thin!important;scrollbar-color:var(--mut) transparent!important}
+${Z} aside.su-s>.su-sd{position:sticky!important;z-index:5;height:0;margin:0;padding:0;opacity:0;visibility:hidden;transition:opacity .2s}${Z} aside.su-s>.su-sd.on{opacity:1;visibility:visible}
+.su-sd.up{top:0}.su-sd.dn{bottom:0}${Z}.dock aside>.su-sd{display:none}${Z}.mini:not(.dock) aside .ni>span{display:none!important}${Z}.mini:not(.dock) aside>.su-sd button{inset-inline-end:11px}
+.su-sd button{position:absolute;inset-inline-end:0;width:38px;height:38px;display:grid;place-items:center;border-radius:12px;border:1px solid var(--line2);background:var(--pop);color:var(--fg);box-shadow:0 8px 22px -8px #000a;cursor:pointer;touch-action:manipulation}.su-sd.up button{top:8px}.su-sd.dn button{bottom:10px}.su-sd button:hover{background:linear-gradient(180deg,var(--acc2),var(--acc));color:var(--on)}
+@media(prefers-reduced-motion:reduce){${Z} aside.su-s>.su-sd{transition:none}}`;
+  document.head.append(sc); let safha = '';
+  function patti() {
+    const a = $q('aside'); if (!a || a.classList.contains('su-s')) return; a.classList.add('su-s');
+    const mk = (c, d, t) => { const w = document.createElement('div'); w.className = 'su-sd ' + c; w.innerHTML = `<button type="button" tabindex="-1" aria-hidden="true" data-tip="${t}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="${c === 'up' ? 'M6 15l6-6 6 6' : 'M6 9l6 6 6-6'}"/></svg></button>`; w.firstChild.onclick = () => a.scrollBy({ top: d * a.clientHeight * .65, behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' }); return w; };
+    const up = mk('up', -1, L('Up', 'اوپر')), dn = mk('dn', 1, L('More pages', 'اور صفحے')); a.prepend(up); a.append(dn);
+    const look = () => { up.classList.toggle('on', a.scrollTop > 8); dn.classList.toggle('on', a.scrollHeight - a.clientHeight - a.scrollTop > 8); }; a.addEventListener('scroll', look, { passive: true }); new ResizeObserver(look).observe(a);
+    requestAnimationFrame(() => { // khula hua safha nazar se bahar ho to samne lao
+      if (!a.isConnected) return; const o = $q('.ni.on', a); if (o && safha !== S.r) { safha = S.r; const r = o.getBoundingClientRect(), b = a.getBoundingClientRect(); if (r.top < b.top + 50 || r.bottom > b.bottom - 50) { a.scrollTop += r.top - b.top - a.clientHeight / 2; a.dispatchEvent(new Event('scroll')); } } look(); });
+  }
+
   const more0 = R.more; R.more = () => `<button type="button" class="px-b" style="width:100%;margin:4px 0" onclick="pxKholo()">${L('Search every page', 'ہر صفحے میں تلاش')}</button>` + more0();
-  const render0 = render; render = function () { render0(); if (S.r !== 'login') offer(); };
+  const render0 = render; render = function () { render0(); if (S.r !== 'login') { offer(); patti(); } };
   render();
 })();
