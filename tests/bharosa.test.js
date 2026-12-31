@@ -39,7 +39,7 @@ test('page, headers aur hadd', async t => {
   assert.equal(look(dir, x => x.prepare('SELECT COUNT(*) n FROM sessions WHERE id=?').get(c.cookie.slice(4)).n), 0, 'asal cookie database mein nahin');
   await s.kill(); s = await start(dir); c.at = s; assert.equal((await c.get('/api/data')).code, 200, 'server dobara chalne par bhi login');
   assert.equal((await c.get('/api/sehat?mid=1')).json.err, 0);
-  const x = client(s); for (let i = 0; i < 5; i++) assert.equal(await x.login('admin', 'ghalat-lafz'), 401); assert.equal(await x.login('admin', p), 429, 'password andaze rokna');
+  const x = client(s); for (let i = 0; i < 3; i++) assert.equal(await x.login('admin', 'ghalat-lafz'), 401); assert.equal(await x.login('admin', p), 429, 'password andaze rokna');
   await c.post('/password', new URLSearchParams({ old: p, password: p + '9' }).toString()); assert.equal((await c.data()).me.role, 'director', 'password badalne se ohda na badle');
   assert.equal((await c.get('/logout')).code, 200); assert.equal((await c.get('/api/data')).code, 401);
 });

@@ -115,7 +115,7 @@ ${H} body #gh .px-top{display:flex;justify-content:space-between;align-items:fle
   R.more = () => Y.fill(Y.MENU, ITEM).filter(g => g[1].some(n => n[0] !== 'home')).map(g => `<div class="px-g">${g[0]}</div>${qa(g[1].filter(n => n[0] !== 'home').map(n => [n[0], n[1], n[2]]))}`).join('');
   // ---------- portal.js: madaris, jaiza, users, amle ki hazri, events, daily report, register, mera account ----------
   const rs = n => 'Rs ' + fmt(n || 0), stat = (l, v) => `<span>${l}<b>${v}</b></span>`;
-  const kit = { L, me, $q, $a, show, ask, close, data, fetchIt, need, post, skel, failed, roleName, day, stat, rs, leaveOk: () => leaveOk() }, X = PORTAL(kit), Y = SAFHE(kit, X);
+  const kit = { L, me, $q, $a, show, ask, close, data, fetchIt, need, post, skel, failed, roleName, day, stat, rs, leaveOk: () => leaveOk() }, X = PORTAL(kit), Y = SAFHE(kit, X); Object.assign(kit, { FORM_OK: () => FORM.has(S.r), pageName: k => UT(k), attOn: () => { att = true; } }); window.KIT = kit; // suhulat.js ke liye
 
   // ---------- maali goshwara: is mahine ki aamdan aur kharch ----------
   R.portal = () => {

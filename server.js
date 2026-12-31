@@ -61,8 +61,18 @@ if (!hasCol('sessions', 'at')) db.exec("ALTER TABLE sessions ADD COLUMN at INTEG
 if (!hasCol('sessions', 'ms')) db.exec('ALTER TABLE sessions ADD COLUMN ms INTEGER NOT NULL DEFAULT 0'); // is waqt kis rukniyat par baitha hai; 0 = abhi chunna baqi
 if (!hasCol('invites', 'ms')) db.exec('ALTER TABLE invites ADD COLUMN ms INTEGER NOT NULL DEFAULT 0'); // kis rukniyat ka invite; 0 = sirf naya password banane ka link
 db.exec('CREATE INDEX IF NOT EXISTS audit_mid ON audit(mid, id)');
-const audit = (me, action, tbl = '', rid = '', before, after) => db.prepare('INSERT INTO audit(at,name,role,action,tbl,rid,before,after,mid) VALUES(?,?,?,?,?,?,?,?,?)')
-  .run(new Date().toISOString(), me.name, me.role || '', action, tbl, rid, JSON.stringify(before) ?? null, JSON.stringify(after) ?? null, me.mid || 0);
+// record ki zanjeer: har satar mein pichli satar ka nishan. Koi purani satar badle ya beech se hataye to aage ke nishan nahin milte.
+if (!hasCol('audit', 'chain')) db.exec("ALTER TABLE audit ADD COLUMN chain TEXT NOT NULL DEFAULT ''");
+const link = (prev, r) => crypto.createHash('sha256').update(JSON.stringify([prev, r.at, r.name, r.role, r.action, r.tbl, r.rid, r.before, r.after, r.mid])).digest('hex');
+const audit = (me, action, tbl = '', rid = '', before, after) => {
+  const r = { at: new Date().toISOString(), name: String(me.name ?? ''), role: me.role || '', action, tbl, rid: String(rid), before: JSON.stringify(before) ?? null, after: JSON.stringify(after) ?? null, mid: me.mid || 0 };
+  db.prepare('INSERT INTO audit(at,name,role,action,tbl,rid,before,after,mid,chain) VALUES(?,?,?,?,?,?,?,?,?,?)').run(r.at, r.name, r.role, r.action, r.tbl, r.rid, r.before, r.after, r.mid, link(db.prepare('SELECT chain FROM audit ORDER BY id DESC LIMIT 1').get()?.chain || '', r));
+};
+function zanjeer(max = 20000) { // aakhri itni satrein dobara ginta hai. Pehli satar sirf shuru ka nishan hai: 2 saal purana record roz hatta rehta hai.
+  const l = db.prepare("SELECT * FROM audit WHERE chain<>'' ORDER BY id DESC LIMIT ?").all(max).reverse(); let prev = l[0]?.chain;
+  for (let i = 1; i < l.length; i++) { if (l[i].chain !== link(prev, l[i])) return { ok: false, n: i, at: l[i].at }; prev = l[i].chain; }
+  return { ok: true, n: l.length };
+}
 function tx(fn) { db.exec('BEGIN'); try { const r = fn(); db.exec('COMMIT'); return r; } catch (e) { db.exec('ROLLBACK'); K.forget(); throw e; } }
 
 // madaris: pehla madrasa wahi hai jis ka data pehle se mojood hai
@@ -324,7 +334,7 @@ function usersPage(me) {
 }
 
 // chhoti script files memory mein: naam ke saath nishan (?v=) lagta hai, is liye browser badalne tak dobara nahin mangta
-const APP = ['boot.js', 'sync.js', 'gtech.js', 'portal.js', 'safhe.js', 'plus.js'], FILES = new Map([...APP, 'sw.js'].map(f => { // APP: isi tarteeb se chalti hain
+const APP = ['boot.js', 'sync.js', 'gtech.js', 'portal.js', 'safhe.js', 'plus.js', 'suhulat.js'], FILES = new Map([...APP, 'sw.js'].map(f => { // APP: isi tarteeb se chalti hain
   const raw = fs.readFileSync(path.join(__dirname, 'public', f));
   return ['/' + f, { raw, gz: zlib.gzipSync(raw), tag: crypto.createHash('sha256').update(raw).digest('hex').slice(0, 16) }];
 }));
@@ -464,7 +474,7 @@ const server = http.createServer(async (req, res) => {
       }
       const name = (f.get('name') || '').trim().slice(0, 120), pass = (f.get('password') || '').slice(0, 200), low = name.toLowerCase();
       const tag = low + '|' + ip, bad = fails.get(tag) || { n: 0, until: 0 };
-      if (Date.now() < bad.until) return deny(429, 'Zyada ghalat koshishein. Ek minute baad try karein.');
+      if (Date.now() < bad.until) return deny(429, '3 dafa ghalat password. Thori der baad try karein.', { hold: Math.ceil((bad.until - Date.now()) / 1000) });
       if (!count()) {
         const w = local ? P.weak(pass, { role: 'director' }) : 'Online server par APP_PASSWORD set karein.'; if (w) return deny(403, w);
         boss(await P.mark(pass));
@@ -472,7 +482,7 @@ const server = http.createServer(async (req, res) => {
       const u = byLogin(name), dev = cookie(req, 'dev'), known = u && dev && db.prepare('SELECT 1 FROM devices WHERE id=? AND uid=?').get(sha(dev), u.id);
       // alag alag internet se aik hi account par andaze: account 15 minute band. Jis device se pehle sahi login hua hai woh phir bhi khulta hai.
       if (!known && many('acc:' + low, 15)) return deny(429, 'Is account par bohat ghalat koshishein hui hain. 15 minute baad try karein.');
-      if (!await P.check(u, pass)) { over('login:' + ip, 40, 9e5); over('acc:' + low, 15, 9e5); if (++bad.n >= 5) { bad.until = Date.now() + 60000; bad.n = 0; } bad.seen = Date.now(); fails.set(tag, bad); audit({ name: name.slice(0, 60), mid: u?.mid }, 'login-fail'); return deny(401, 'Ghalat email / username ya password.'); }
+      if (!await P.check(u, pass)) { over('login:' + ip, 40, 9e5); over('acc:' + low, 15, 9e5); if (++bad.n >= 3) { bad.until = Date.now() + 30000; bad.n = 0; } bad.seen = Date.now(); fails.set(tag, bad); audit({ name: name.slice(0, 60), mid: u?.mid }, 'login-fail'); return deny(401, 'Ghalat email / username ya password.', bad.until > Date.now() ? { hold: 30 } : {}); }
       if (!spots(u.id).length) return deny(403, db.prepare('SELECT 1 FROM rishte WHERE uid=? AND ok=1').get(u.id) ? 'Aap ka madrasa band kar diya gaya hai. Admin se rabta karein.' : 'Aap abhi kisi madrase mein shamil nahin. Apna invite link kholein.');
       fails.delete(tag);
       if (u.totp) { const token = crypto.randomBytes(24).toString('hex'); steps.set(token, { uid: u.id, exp: Date.now() + 5 * 60e3, n: 0 }); return page(loginPage({ code: token })); }
@@ -501,7 +511,7 @@ const server = http.createServer(async (req, res) => {
       if (r) refresh(r.mid); endSession(sid);
       return u.totp ? step2() : go('/', { 'Set-Cookie': enter(req, u, r?.id) });
     }
-    if (url === '/logout') { endSession(sid); return page(`<script>['madarsa','madarsa_auth','madarsa_pay','srv_base','srv_user','srv_me','srv_rev','madarsa_read'].forEach(k=>localStorage.removeItem(k));sessionStorage.clear();(self.caches?caches.keys().then(k=>Promise.all(k.map(n=>caches.delete(n)))):Promise.resolve()).catch(()=>{}).then(()=>location.replace('/'))</script>`); }
+    if (url === '/logout') { endSession(sid); return page(`<script>['madarsa','madarsa_auth','madarsa_pay','srv_base','srv_user','srv_me','srv_rev','madarsa_read'].forEach(k=>localStorage.removeItem(k));Object.keys(localStorage).filter(k=>k.startsWith('adhoora:')).forEach(k=>localStorage.removeItem(k));sessionStorage.clear();(self.caches?caches.keys().then(k=>Promise.all(k.map(n=>caches.delete(n)))):Promise.resolve()).catch(()=>{}).then(()=>location.replace('/'))</script>`); }
     if (url === '/' || url === '/index.html' || /^\/portal(\/[\w-]{1,40}){0,6}\/?$/.test(url)) { // app ke har safhe ka apna pata
       if (!me) return page(loginPage({ setup: !count() && !env.RENDER }));
       if (me.must) return page(loginPage({ fresh: me.name }));
@@ -671,10 +681,14 @@ const server = http.createServer(async (req, res) => {
     }
     if (url === '/api/mera') { // apna account: email, password, 2-step, kahan kahan login hai
       const here = sha(sid);
-      if (req.method === 'GET') return json({ name: me.name, login: me.login, role: me.role, two: !!me.totp, seen: me.seen, spots: spots(me.uid).map(r => ({ id: r.id, name: r.mname || '', idara: r.iname || '', role: r.role, now: r.id === me.id })), list: db.prepare('SELECT id, at, ua FROM sessions WHERE uid=? AND exp>? ORDER BY at DESC LIMIT 20').all(me.uid, Date.now()).map(s => ({ at: s.at, ua: s.ua, now: s.id === here })) });
+      if (req.method === 'GET') return json({ name: me.name, login: me.login, role: me.role, two: !!me.totp, seen: me.seen, spots: spots(me.uid).map(r => ({ id: r.id, name: r.mname || '', idara: r.iname || '', role: r.role, now: r.id === me.id })), list: db.prepare('SELECT id, at, ua FROM sessions WHERE uid=? AND exp>? ORDER BY at DESC LIMIT 20').all(me.uid, Date.now()).map(s => ({ id: sha(s.id).slice(0, 24), at: s.at, ua: s.ua, now: s.id === here })) });
       if (req.method !== 'POST' || !mine) return send(res, 404, { error: 'not found' });
       const b = JSON.parse(await read(req, 2000)), bad = (error, code = 400) => send(res, code, { error });
       if (b.act === 'out') { kick(me.uid, sid); audit(me, 'signout-all'); return json({ ok: true }); }
+      if (b.act === 'out1') { // sirf aik device (e.g. gum shuda phone): apne hi login mein se
+        const s = db.prepare('SELECT id FROM sessions WHERE uid=?').all(me.uid).find(x => sha(x.id).slice(0, 24) === b.id); if (!s || s.id === here) return bad('Yeh device pehle hi logout hai.');
+        db.prepare('DELETE FROM sessions WHERE id=?').run(s.id); for (const k of sessions.keys()) if (sha(k) === s.id) sessions.delete(k); audit(me, 'signout-one'); return json({ ok: true });
+      }
       const mk = 'mera:' + me.uid; if (many(mk, 8)) return bad('Bohat ghalat koshishein. 15 minute baad try karein.', 429);
       if (b.act === '2yes') {
         if (!ses.key || !P.rightCode({ id: me.uid }, ses.key, b.code)) { over(mk, 8, 9e5); return bad('Code ghalat hai. App mein dikhne wala naya code likhein.'); }
@@ -726,7 +740,7 @@ const server = http.createServer(async (req, res) => {
     if (url === '/api/log' && req.method === 'GET') { // kis ne kab kya kiya: Admin sab ka, Mohtamim apne idare ka
       if (!me.many) return send(res, 403, { error: 'Ijazat nahin' });
       const q = new URLSearchParams(req.url.split('?')[1]), id = Number(q.get('mid')) || 0, p = Math.max(0, Number(q.get('p')) || 0), m = id && at(me, id); if (id && !m) return send(res, 403, { error: 'Ijazat nahin' });
-      return json({ page: p, list: db.prepare(`SELECT a.id, a.at, a.name, a.role, a.action, a.tbl t, m.name mname FROM audit a LEFT JOIN madaris m ON m.id=a.mid WHERE ${m ? 'a.mid=' + m.mid : me.only ? `a.mid IN (SELECT id FROM madaris WHERE idara=${me.only | 0})` : '1'} ORDER BY a.id DESC LIMIT 60 OFFSET ${p * 60}`).all() });
+      return json({ page: p, chain: p || !me.all || me.only ? undefined : zanjeer(), list: db.prepare(`SELECT a.id, a.at, a.name, a.role, a.action, a.tbl t, m.name mname FROM audit a LEFT JOIN madaris m ON m.id=a.mid WHERE ${m ? 'a.mid=' + m.mid : me.only ? `a.mid IN (SELECT id FROM madaris WHERE idara=${me.only | 0})` : '1'} ORDER BY a.id DESC LIMIT 60 OFFSET ${p * 60}`).all() });
     }
     if (url === '/users' && req.method === 'GET') return page(usersPage(at(me, new URLSearchParams(req.url.split('?')[1]).get('m')) || me));
     if (url === '/password' && req.method === 'POST') {

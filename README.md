@@ -62,5 +62,7 @@ App mein ✦ button, phir 🎤. `.env` mein (Render par Environment mein):
 - Kam az kam 99.5% requests theek (Settings > Version history mein asal ginti).
 - Server achanak band ho to: save shuda kuch zaya nahin (RPO 0), chand second mein wapas. Disk hi kharab ho jaye to: aakhri bahar wali copy tak (RPO = us copy ki tareekh), naya server lagane mein taqreeban aadha ghanta (RTO).
 - Har upload par GitHub Actions (`.github/workflows/check.yml`) khud jaanchta hai: ohday aur ijazat, madaris ka alag rehna, server ko achanak band karna, backup wapas lana, 1000 jumle AI ke, aur code ya purani history mein koi password to nahin.
+- 3 dafa ghalat password par 30 second ka intezar. Mera Account > Devices se kisi aik device ko logout kiya ja sakta hai.
+- Admin: Mera Account > Security check portal ko ajnabi ki tarah aazmata hai. Activity par likha aata hai ke record mukammal hai ya bahar se badla gaya. `tests/hamla.test.js` har upload par yahi darwaze khud aazmata hai.
 ## Password bhool jayein
 `.env` (ya Render) mein `APP_PASSWORD=naya` aur `ADMIN_RESET=1` rakh kar ek dafa chalayein, phir `ADMIN_RESET` hata dein.
