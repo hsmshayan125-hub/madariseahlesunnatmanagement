@@ -215,5 +215,10 @@ html[dir=rtl] .ny-dial p{line-height:2!important}
 @media(max-width:900px){.ny-att{grid-template-columns:minmax(0,1fr)!important}.ny-dial{position:static!important}.ny-dial svg{width:200px!important}#app main.pg.nar:has(.ny-att){padding:10px!important}}
 @media(prefers-reduced-motion:reduce){.tour .ny-rail .on i::after{animation:none!important}.ny-c canvas{transition:none!important}}
 @media print{.ny3,.ny-dial{display:none!important}}
+/* asal website (markaz) ka logo baghair likhai ke; madrase ka web pata; darkhwastein */
+html.markaz .lgo:not(.brand .lgo){background-image:url(NDIR/nishan.webp)!important;aspect-ratio:640/370!important}
+#app .px-pata{display:flex!important;align-items:center!important;gap:8px!important;flex-wrap:wrap!important}#app .px-pata input{flex:1 1 150px!important;min-width:0!important;width:auto!important;margin:0!important}#app .px-pata b{font-weight:600!important;overflow-wrap:anywhere!important}
+#app a.px-url{display:inline-block!important;padding:8px 0!important;font-weight:600!important;color:inherit!important;text-decoration:underline!important;text-underline-offset:4px!important;overflow-wrap:anywhere!important}#app td small[dir=ltr]{overflow-wrap:anywhere!important}
+#app .px-dar .px-row,#app .px-dar .px-p{flex-wrap:wrap!important}#app .px-dar .px-p>div:first-child{flex:1 1 220px!important}#app .px-dar select{width:auto!important;min-width:130px!important;max-width:100%!important;margin:0!important}#app .px-dar small{overflow-wrap:anywhere!important}
 }
 @keyframes nyRail{from{transform:scaleX(0)}}

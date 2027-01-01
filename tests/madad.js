@@ -18,11 +18,17 @@ async function start(dir, more = {}) {
   return { port, url: `http://127.0.0.1:${port}`, log: () => out, kill: (sig = 'SIGTERM') => { p.kill(sig); return gone; } };
 }
 
-// ek banda apne browser ke saath
+// fetch Host nahin badalne deta; do website wale test ko woh chahiye. Jawab ki shakal fetch wali.
+const kholo = (url, host, { method, headers, body }) => new Promise((ok, no) => {
+  const q = require('http').request(url, { method, headers: { ...headers, host } }, r => { const l = []; r.on('data', d => l.push(d)).on('end', () => ok({ status: r.statusCode, text: async () => Buffer.concat(l).toString(), headers: { get: k => { const v = r.headers[k.toLowerCase()]; return Array.isArray(v) ? v.join(', ') : v ?? null; } } })); });
+  q.on('error', no); q.end(body);
+});
+
+// ek banda apne browser ke saath. c.host: kis pate (website) par hai
 function client(server) {
-  const c = { cookie: '', dev: '', mid: 1, at: server };
+  const c = { cookie: '', dev: '', mid: 1, at: server, host: '' };
   c.call = async (method, url, body, head = {}) => {
-    const r = await fetch(c.at.url + url, { method, redirect: 'manual', headers: { 'accept-language': 'ur', 'user-agent': 'Mozilla/5.0 test', cookie: [c.cookie, c.dev].filter(Boolean).join('; '), 'x-app': '1', 'x-mid': String(c.mid), ...head }, body: body === undefined ? undefined : typeof body === 'string' ? body : JSON.stringify(body) });
+    const r = await (c.host ? kholo.bind(null, c.at.url + url, c.host) : fetch.bind(null, c.at.url + url))({ method, redirect: 'manual', headers: { 'accept-language': 'ur', 'user-agent': 'Mozilla/5.0 test', cookie: [c.cookie, c.dev].filter(Boolean).join('; '), 'x-app': '1', 'x-mid': String(c.mid), ...head }, body: body === undefined ? undefined : typeof body === 'string' ? body : JSON.stringify(body) });
     const text = await r.text(); let json = null; try { json = JSON.parse(text); } catch {}
     return { code: r.status, text, json, head: r.headers };
   };

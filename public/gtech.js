@@ -203,7 +203,7 @@ window.guard = (t, o) => {
 
 // GTech logo ke baad poster: 5 second, Skip ke saath
 (() => {
-  const img = new Image(), SRC = '/poster.jpg'; if (document.getElementById('iv')) img.src = SRC; // intro chal raha ho tab hi
+  const img = new Image(), SRC = '/poster.jpg'; if (document.getElementById('iv') && SRV.me.ghar?.apna) img.src = SRC; // intro chal raha ho tab hi
   const css = document.createElement('style');
   css.textContent = `.iv-on #mg-btn,.iv-on button[title=Gmail]{visibility:hidden}
 #mp{position:fixed;inset:0;z-index:100000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:14px;background:radial-gradient(circle at 50% 30%,#0f6b4c,#01150f 75%);animation:mp-in .5s both}

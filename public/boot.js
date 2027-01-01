@@ -45,7 +45,7 @@
   const twin = (a, b) => a.id === b.id && a.role === b.role && a.cls === b.cls && a.mid === b.mid;
   let r = ask(ready && LS.getItem('srv_rev') ? `?rev=${encodeURIComponent(LS.getItem('srv_rev'))}&mid=${was.mid}` : '');
   if (r?.same && !twin(r.me, was)) r = ask('');
-  const enter = (me, rev) => { SRV.me = me; SRV.rev = rev; sessionStorage.setItem('ok', '1'); sessionStorage.setItem('me', JSON.stringify(me)); };
+  const enter = (me, rev) => { document.title = me.ghar?.n[0] || document.title; document.documentElement.classList.toggle('markaz', !!me.ghar && !me.ghar.apna); SRV.me = me; SRV.rev = rev; sessionStorage.setItem('ok', '1'); sessionStorage.setItem('me', JSON.stringify(me)); };
   if (!r) {
     if (code === 403 && said.includes('"choose"')) { wipe(); (self.caches ? caches.keys().then(k => Promise.all(k.map(n => caches.delete(n)))) : Promise.resolve()).catch(() => {}).then(() => location.replace('/')); return; } // kai madaris wala banda: pehle chune
     if (code >= 400 && code < 500) return location.replace('/logout'); // login khatam

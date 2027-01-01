@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><!--BOOT--><script>try{if(!localStorage.getItem('madarsa_poster')){localStorage.setItem('madarsa_poster','1');localStorage.setItem('madarsa_gem','Emerald');localStorage.setItem('madarsa_theme','light')}if(!localStorage.getItem('madarsa_look')){localStorage.setItem('madarsa_look','1');localStorage.setItem('madarsa_gem','Sapphire');localStorage.setItem('madarsa_theme2','dark')}if(!localStorage.getItem('madarsa_look2')){localStorage.setItem('madarsa_look2','1');localStorage.setItem('madarsa_gem','Madrasa');localStorage.setItem('madarsa_theme2','light')}}catch(e){}</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, minimum-scale=1, user-scalable=no, viewport-fit=cover">
-<title>Darul Uloom Memon</title>
+<title>Madaris-e-Ahle Sunnat</title>
 <meta name="theme-color" content="#000000">
 <link rel="icon" type="image/png" href="/m/icon.png">
 <link rel="apple-touch-icon" href="/m/icon.png">
@@ -328,7 +328,7 @@ h3,.sh{overflow-wrap:anywhere}
 .iv-ring{position:absolute;left:50%;top:50%;border-radius:50%;border:3px solid #b1b1b1;pointer-events:none;opacity:0}
 .iv-top button:focus-visible,.iv-btn:focus-visible,.iv-play:focus-visible{outline:2px solid #d8d8d8;outline-offset:3px}
 @media(prefers-reduced-motion:reduce){.iv-fr,.iv-lg .lgo,.iv-lg b,.iv-lg small,.iv-fr.sw .iv-sw,.iv-snd.hint::after{animation:none}.iv-v,.iv-th{transition:none}}
-.brand .lgo{background-image:var(--mark)!important;aspect-ratio:1;width:54px}</style></head><body><script>document.getElementById('px-wait')?.remove()</script><div id="iv" role="dialog" aria-label="Darul Uloom Memon presentation"><div class="iv-fr" id="ivf">
+.brand .lgo{background-image:var(--mark)!important;aspect-ratio:1;width:54px}</style></head><body><script>document.getElementById('px-wait')?.remove()</script><div id="iv" role="dialog" aria-label="Presentation"><div class="iv-fr" id="ivf">
 <video class="iv-v on" id="iven" playsinline preload="metadata" poster="/m/iv-en.jpg"></video>
 <video class="iv-v" id="ivur" playsinline preload="none" poster="/m/iv-ur.jpg"></video>
 <div class="iv-bar"><i id="ivb"></i></div>
@@ -336,7 +336,7 @@ h3,.sh{overflow-wrap:anywhere}
 <button class="iv-play" id="ivp" aria-label="Play"><span><svg viewBox="0 0 24 24"><path d="M6 4l14 8-14 8z"/></svg></span></button>
 <div class="iv-bot"><button class="iv-btn iv-snd" id="ivs" aria-label="Sound" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M11 5L6 9H3v6h3l5 4z"/><path class="w" d="M15.5 8.5a5 5 0 010 7M18.5 5.5a9 9 0 010 13"/><path class="x" d="M16 9l5 6M21 9l-5 6"/></svg></button><button class="iv-btn iv-skip" id="ivk" lang="en">Skip</button></div>
 <div class="iv-sw"></div></div>
-<div class="iv-lg" id="ivl"><div class="lgo"></div><b>Darul Uloom Memon</b><small>New Memon Masjid, Karachi</small></div></div><div id="bgx"><div class="sc"><b></b><i><u></u></i></div><div class="sc s2"><b></b><i><u></u></i></div><div class="vl"></div></div><div id="splash"><div class="lgo"></div></div><div id="app"></div>
+<div class="iv-lg" id="ivl"><div class="lgo"></div><b></b><small></small></div></div><div id="bgx"><div class="sc"><b></b><i><u></u></i></div><div class="sc s2"><b></b><i><u></u></i></div><div class="vl"></div></div><div id="splash"><div class="lgo"></div></div><div id="app"></div>
 <style id="gt-css">
 #gt{position:fixed;inset:0;z-index:99;background:#030a1b;display:grid;place-items:center;overflow:hidden;opacity:0;cursor:pointer;-webkit-tap-highlight-color:transparent;user-select:none}
 #gt.on{animation:gtBg .45s ease-out forwards!important}
@@ -723,7 +723,7 @@ function logout(){sessionStorage.removeItem('ok');go('login')}
 const TT={admission:'New Admission',students:'Students Directory',teachers:'Teachers',cattend:'Class Attendance',accounts:'Accounts',salary:'Salary',leave:'Leave Request',homework:'Homework',works:'Works & Projects',expenses:'Expenses',backup:'Settings',more:'More',home:'Dashboard',classes:'Classes',reports:'Reports & Analytics',notices:'Notices',results:'Results',fees:'Fee Reminders',alerts:'Absent Alerts'};
 const BACK={works:'more',expenses:'more',cattend:'more',backup:'more',classes:'more',reports:'more',admission:'students',notices:'more',results:'more',fees:'more',alerts:'more'};
 function hx(s){return String(s==null?'':s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';')}
-const side=()=>`<aside><div class="brand"><div class="lgo"></div><b>${hx((!SRV.me.all||SRV.me.only)&&SRV.me.iname||'Darul Uloom Memon')}</b><small>${window.pxName?hx(pxName()):''}</small></div>${NAV.map(g=>`<div class="ng">${g[0]}</div>${g[1].map(n=>`<button class="ni ${S.r==n[0]?'on':''}" title="${n[1]}" onclick="go('${n[0]}')">${ic(n[2],20)}<span>${n[1]}</span></button>`).join('')}`).join('')}<button class="ni" onclick="logout()">${ic('out',20)}<span>Logout</span></button><div class="sbf">${ic('book',26)}<div>Education Today<br>A Better Tomorrow</div></div></aside>`;
+const side=()=>`<aside><div class="brand"><div class="lgo"></div><b>${hx(SRV.me.ghar?.n[lang=='ur'?1:0]||SRV.me.iname)}</b><small>${window.pxName?hx(pxName()):''}</small></div>${NAV.map(g=>`<div class="ng">${g[0]}</div>${g[1].map(n=>`<button class="ni ${S.r==n[0]?'on':''}" title="${n[1]}" onclick="go('${n[0]}')">${ic(n[2],20)}<span>${n[1]}</span></button>`).join('')}`).join('')}<button class="ni" onclick="logout()">${ic('out',20)}<span>Logout</span></button><div class="sbf">${ic('book',26)}<div>Education Today<br>A Better Tomorrow</div></div></aside>`;
 function render(){
 const ae=document.activeElement,fid=ae&&ae.id&&ae.id.startsWith('f_')?ae.id:null,pos=fid&&ae.selectionStart;
 document.querySelectorAll('[id^=f_]').forEach(e=>V[e.id]=e.value);
@@ -933,13 +933,13 @@ v.ontimeupdate=()=>{if(l==L&&v.duration)B.style.transform=`scaleX(${v.currentTim
 function setLang(l){if(l==L||busy||done)return;busy=1;F.classList.remove('sw');F.classList.toggle('rev',l=='en');void F.offsetWidth;F.classList.add('sw');T.dataset.l=l;T.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.l==l));
 setTimeout(async()=>{const o=cur();o.pause();o.classList.remove('on');L=l;await src(l);const v=cur();v.currentTime=0;v.classList.add('on');K.lang=l;K.textContent=l=='ur'?'چھوڑیں':'Skip';B.style.transform='scaleX(0)';F.classList.remove('paused');busy=0;play()},red?0:350)}
 const bye=()=>{H.classList.remove('iv-on');for(const l in V){V[l].removeAttribute('src');V[l].load()}$('iv')?.remove()};let gtOn=0;function exit(){const iv=$('iv'),fin=()=>{iv.remove();Object.values(U).forEach(p=>p.then(u=>URL.revokeObjectURL(u)))},gone=()=>{H.classList.remove('iv-on');if(red||!iv.animate)return fin();iv.animate([{opacity:1},{opacity:0}],{duration:520,easing:'ease-out',fill:'forwards'}).onfinish=fin},d=document.getElementById('gt-img');
-if(gtOn||!d||!iv)return gone();gtOn=1;let end=0;const kd=e=>{if(e.key=='Escape'||e.key=='Enter')out(e)},out=e=>{if(end)return;end=1;removeEventListener('keydown',kd);!e&&window.madPoster?madPoster(gone):bye()};
+if(gtOn||!d||!iv)return gone();gtOn=1;let end=0;const kd=e=>{if(e.key=='Escape'||e.key=='Enter')out(e)},out=e=>{if(end)return;end=1;removeEventListener('keydown',kd);!e&&window.madPoster&&SRV.me.ghar?.apna?madPoster(gone):bye()};
 const u=window.__gtu||(window.__gtu=d.textContent.trim()),mk=c=>{const i=new Image();i.className='gt-l '+c;i.alt='';i.src=u;return i},a=mk('gt-t'),b=mk('gt-b'),g=document.createElement('div');
 g.id='gt';g.setAttribute('role','img');g.setAttribute('aria-label','Made by GTech Global Technologies');g.innerHTML='<div class="gt-s"><div class="gt-glow"></div></div><div class="gt-bar"><i></i></div>';
 const s=g.firstChild;s.append(a,b);s.insertAdjacentHTML('beforeend','<div class="gt-rg"></div><div class="gt-sw"><i></i></div><div class="gt-vg"></div>');iv.append(g);g.onclick=out;addEventListener('keydown',kd);
 Promise.race([Promise.all([a.decode(),b.decode()]),new Promise(r=>setTimeout(r,800))]).catch(()=>{}).then(()=>{g.classList.add('on');setTimeout(out,red?1200:3700)})}
 const stop=()=>{done=1;V.en.pause();V.ur.pause()},skip=()=>{if(done)return;stop();exit()},
-ended=()=>{if(done)return;stop();const u=L=='ur';G.lang=L;G.querySelector('b').textContent=u?'دارالعلوم میمن':'Darul Uloom Memon';G.querySelector('small').textContent=u?'نیو میمن مسجد، کراچی':'New Memon Masjid, Karachi';G.classList.add('on');setTimeout(exit,red?500:1600)};
+ended=()=>{if(done)return;stop();const u=L=='ur';G.lang=L;G.querySelector('b').textContent=SRV.me.ghar?.n[u?1:0]||'';G.querySelector('small').textContent=SRV.me.ghar?.t[u?1:0]||'';G.classList.add('on');setTimeout(exit,red?500:1600)};
 T.onclick=e=>{const b=e.target.closest('button');b&&setLang(b.dataset.l)};K.onclick=skip;S.onclick=()=>{M=M?0:1;S.classList.remove('hint');snd()};P.onclick=()=>{F.classList.remove('paused');play()};
 addEventListener('keydown',e=>{if(!done&&e.key=='Escape')skip()});document.addEventListener('visibilitychange',()=>{if(document.hidden&&!done)cur().pause()});
 if(sessionStorage.intro){done=1;$('iv').remove();return}sessionStorage.intro=1;for(const l in V)V[l].onerror=()=>{l==L&&V[l].getAttribute('src')&&skip()};H.classList.add('iv-on');snd();play();setTimeout(()=>{const d=document.getElementById('gt-img');if(d){window.__gtu=d.textContent.trim();const i=new Image();i.src=window.__gtu;i.decode&&i.decode().catch(()=>{})}},4000)})()}catch(e){const n=document.getElementById('iv');n&&n.remove();document.documentElement.classList.remove('iv-on')}</script><script type="text/plain" id="gt-img">/m/gtech.jpg</script><style id="bw">

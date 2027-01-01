@@ -111,7 +111,14 @@ if (!db.prepare('SELECT 1 FROM rishte LIMIT 1').get()) tx(() => { // ek dafa: ha
   for (const r of db.prepare('SELECT DISTINCT mid FROM rishte WHERE mid>0').all()) K.summary(r.mid);
 });
 db.exec(`CREATE TEMP VIEW amla AS SELECT r.id, r.uid, r.name, r.role, r.cls, r.mid, r.ok, r.seen, COALESCE(m.idara, r.idara) idara, a.login, a.must, a.totp FROM rishte r JOIN accounts a ON a.id=r.uid LEFT JOIN madaris m ON m.id=r.mid`);
-daily(); setInterval(() => { try { daily(); db.prepare('DELETE FROM audit WHERE at<?').run(new Date(Date.now() - 730 * 864e5).toISOString()); db.prepare('DELETE FROM devices WHERE at<?').run(Date.now() - 400 * 864e5); } catch (e) { console.error('Backup:', e.message); } }, 3600e3).unref();
+// website ke pate (pata.js) aur darkhwastein: jo madrase ki apni website par khud account banaye us ka account Nazim ya Admin ki ijazat tak kuch nahin dekhta
+const PT = require('./pata')(db, env);
+db.exec('CREATE TABLE IF NOT EXISTS darkhwast(id INTEGER PRIMARY KEY AUTOINCREMENT, uid INTEGER NOT NULL, mid INTEGER NOT NULL, name TEXT NOT NULL, role TEXT NOT NULL, at TEXT NOT NULL, UNIQUE(uid, mid))');
+if (env.RENDER && !db.prepare("SELECT 1 FROM nishan WHERE k='pate'").get()) { // ek dafa, asli server par: Darul Uloom Memon ki apni website, aur pehle idare ka naam wahi jo asal website ka hai
+  if (!PT.slug(1)) snapshot('pehle-pate');
+  tx(() => { if (!PT.slug(1)) PT.rakho(1, 'darululoommemon'); db.prepare("UPDATE idare SET name=? WHERE id=1 AND name='Darul Uloom Memon'").run(PT.MARKAZ.n[0]); db.prepare("INSERT INTO nishan VALUES('pate','1')").run(); });
+}
+daily(); setInterval(() => { try { daily(); for (const d of db.prepare('SELECT id, uid FROM darkhwast WHERE at<?').all(new Date(Date.now() - 60 * 864e5).toISOString())) tx(() => radd(d)); db.prepare('DELETE FROM audit WHERE at<?').run(new Date(Date.now() - 730 * 864e5).toISOString()); db.prepare('DELETE FROM devices WHERE at<?').run(Date.now() - 400 * 864e5); } catch (e) { console.error('Backup:', e.message); } }, 3600e3).unref();
 
 const load = me => K.load(me.mid), khali = me => JSON.stringify(view({ db: {}, auth: { n: me.mname } }, me)); // khali: Admin aur Mohtamim ki app mein kisi madrase ka data nahin bhara jata
 // har role/class ka tayyar jawab, jab tak data na badle. Number (rev) badalte hi naya banta hai.
@@ -138,9 +145,12 @@ const amla = id => db.prepare('SELECT * FROM amla WHERE id=?').get(Number(id) ||
 const sole = (me, uid) => db.prepare('SELECT role, mid, idara FROM amla WHERE uid=? AND ok=1').all(uid).every(r => manages(me, r)); // us ka login ya password wohi badal sakta hai jo us ki har rukniyat ka bara ho
 const bara = uid => db.prepare('SELECT role FROM rishte WHERE uid=?').all(uid).map(r => r.role).sort((a, b) => rank(b) - rank(a))[0] || '';
 // jahan banda abhi baith sakta hai: qubool shuda aur khuli hui
-const SPOTS = db.prepare(`SELECT r.id, r.name, r.role, r.cls, r.mid, r.idara AS only, m.name mname, i.name iname FROM rishte r LEFT JOIN madaris m ON m.id=r.mid LEFT JOIN idare i ON i.id=r.idara
+const SPOTS = db.prepare(`SELECT r.id, r.name, r.role, r.cls, r.mid, r.idara AS only, m.name mname, i.name iname, COALESCE(p.slug,'') slug FROM rishte r LEFT JOIN madaris m ON m.id=r.mid LEFT JOIN idare i ON i.id=r.idara LEFT JOIN pate p ON p.mid=r.mid
   WHERE r.uid=? AND r.ok=1 AND CASE WHEN r.mid>0 THEN m.active=1 WHEN r.idara>0 THEN EXISTS(SELECT 1 FROM madaris x WHERE x.idara=r.idara AND x.active=1) ELSE 1 END ORDER BY r.id`);
-const spots = uid => SPOTS.all(uid), jagah = r => r.mid ? r.mname || madrasa(r.mid)?.name || '' : r.idara || r.only ? `${r.iname || idara(r.idara || r.only)?.name}: tamam madaris` : 'Tamam idare aur madaris';
+// darkhwast mein se kuch na bache aur kahin rukniyat bhi na ho to account bhi khatam
+const khali0 = uid => { if (db.prepare('SELECT 1 FROM rishte WHERE uid=?1 UNION ALL SELECT 1 FROM darkhwast WHERE uid=?1').get(uid)) return false; for (const t of ['devices', 'invites', 'sessions']) db.prepare(`DELETE FROM ${t} WHERE uid=?`).run(uid); db.prepare('DELETE FROM accounts WHERE id=?').run(uid); return true; };
+const radd = d => { db.prepare('DELETE FROM darkhwast WHERE id=?').run(d.id); return khali0(d.uid); };
+const spots = uid => SPOTS.all(uid), jagah = r => r.mid ? r.mname || madrasa(r.mid)?.name || '' : r.idara || r.only ? `${r.iname || idara(r.idara || r.only)?.name}: tamam madaris` : 'Tamam madaris';
 const boss = (p, login = 'admin') => { const o = byLogin(login), name = o?.name || login.split('@')[0], id = saveAccount({ id: o?.id, name, login, role: 'director', mid: 0 }, p); bind(id, { id: db.prepare('SELECT id FROM rishte WHERE uid=? AND mid=0 AND idara=0').get(id)?.id, name, role: 'director', mid: 0, idara: 0, ok: 1 }); if (o) db.prepare("UPDATE accounts SET totp='' WHERE id=?").run(o.id); };
 // purana server password "admin" account ban jata hai. Us se pehli dafa andar aate hi apna email aur naya password dena hota hai (/mera-email), phir "admin" naam ka account nahin rehta.
 if (!count()) {
@@ -169,7 +179,8 @@ function addMadrasa(me, m) { // hamesha tx ke andar
   if (db.prepare('SELECT 1 FROM madaris WHERE name=? COLLATE NOCASE AND area=? COLLATE NOCASE AND idara=?').get(name, area, own)) throw new Error(`"${name}" pehle se list mein hai.`);
   const id = db.prepare('SELECT MAX(id)+1 id FROM madaris').get().id;
   db.prepare('INSERT INTO madaris(id,name,area,city,phone,active,at,idara) VALUES(?,?,?,?,?,1,?,?)').run(id, name, area, line(m.city) || 'Karachi', line(m.phone, 40), new Date().toISOString(), own);
-  K.replace(id, { db: {}, auth: { n: name } }); audit({ ...me, mid: id }, 'madrasa-add', 'madaris', String(id), undefined, { name, area, idara: own });
+  if (m.pata) PT.rakho(id, m.pata);
+  K.replace(id, { db: {}, auth: { n: name } }); audit({ ...me, mid: id }, 'madrasa-add', 'madaris', String(id), undefined, { name, area, idara: own, ...(m.pata && { pata: m.pata }) });
   return id;
 }
 // Khud shamil hone wale madaris: koi bhi apne email se account banaye to us ka apna alag, khali madrasa khulta hai. Woh sab aik alag idare mein hain: kisi Mohtamim ko nahin dikhte, Admin ko dikhte hain.
@@ -192,20 +203,22 @@ function editMadrasa(me, old, m) {
       db.prepare('UPDATE madaris SET idara=? WHERE id=?').run(i.id, old.id); db.prepare('DELETE FROM invites WHERE ms IN (SELECT id FROM rishte WHERE mid=?) OR (ms=0 AND uid IN (SELECT uid FROM rishte WHERE mid=?))').run(old.id, old.id);
     }
     if (name !== old.name) { const s = K.load(old.id); s.auth = { ...s.auth, n: name }; K.commit(old.id, s, [{ action: 'edit', t: 'name', id: '-' }], me.name); }
-    audit({ ...me, mid: old.id }, 'madrasa-edit', 'madaris', String(old.id), old, madrasa(old.id));
+    const p = PT.slug(old.id), badla = m.pata !== undefined && m.pata !== p; if (badla) PT.rakho(old.id, m.pata);
+    audit({ ...me, mid: old.id }, 'madrasa-edit', 'madaris', String(old.id), { ...old, ...(badla && { pata: p }) }, { ...madrasa(old.id), ...(badla && { pata: m.pata }) });
   });
 }
 // login shuda banda kis rukniyat par baitha hai. Har request par database se dobara dekha jata hai: ohda badla, hataya ya madrasa band hua to usi waqt asar.
 // Tamam madaris wale (mid 0) kisi madrase ke andar nahin baithte. Jis madrase ka safha khula ho us ka number har sawal ke saath aata hai: Admin har idare ka, Mohtamim (only) sirf apne idare ka.
 const at = (me, id) => { if (!me.many) return me; const m = madrasa(id); return sees(me, m) && (m.active || rank(me.role) >= 90) ? { ...me, mid: m.id, mname: m.name, idara: m.idara, iname: idara(m.idara)?.name || '' } : null; };
 const sees = (me, m) => !!m && (me.all ? !me.only || m.idara === me.only : m.id === me.mid);
-function seat(a, ses, sid) {
-  const l = spots(a.id); let r = l.find(x => x.id === ses.ms);
+function seat(a, ses, sid, site) { // sirf woh rukniyat jo is website ki hai (pata.js)
+  const sab = spots(a.id), l = sab.filter(x => PT.yahan(site, x)); let r = l.find(x => x.id === ses.ms), bahar = false;
+  if (!r && !l.length && !site.mid) { r = sab.find(x => x.id === ses.ms); bahar = !!r; } // us ke madrase ki ab apni website hai: yahan se sirf apna reh jane wala kaam bhej sakta hai
   if (!r) { if (l.length > 1) return { ...a, uid: a.id, role: '', pick: l }; if (!l.length) return null; r = l[0]; }
   const all = r.mid === 0; if (all && !(ROLES[r.role]?.all && (r.only || r.role !== 'principal'))) return null; // ghalat likhi hui rukniyat se kuch nahin khulta
   const m = all ? null : madrasa(r.mid), i = idara(all ? r.only : m?.idara); if (!all && !m) return null;
   if (ses.ms !== r.id || ses.mid !== r.mid) { ses.ms = r.id; ses.mid = r.mid; db.prepare('UPDATE sessions SET ms=?, mid=? WHERE id=?').run(r.id, r.mid, sha(sid)); }
-  return { ...a, uid: a.id, id: r.id, name: r.name, role: r.role, cls: r.cls, all, many: all, only: r.only, count: l.length, home: r.mid, mid: r.mid, mname: m?.name || i?.name || 'Darul Uloom Memon', idara: i?.id || 0, iname: i?.name || '',
+  return { ...a, uid: a.id, id: r.id, name: r.name, role: r.role, cls: r.cls, all, many: all, only: r.only, count: l.length, home: r.mid, mid: r.mid, mname: m?.name || i?.name || PT.MARKAZ.n[0], idara: i?.id || 0, iname: i?.name || '', slug: r.slug, bahar,
     staff: id => m && db.prepare('SELECT id, name, role, cls FROM rishte WHERE id=? AND mid=?').get(Number(id) || 0, m.id) };
 }
 function sit(ses, sid, r) { // doosri rukniyat: AI ki adhoori baat bhi saath na jaye
@@ -334,13 +347,13 @@ const read = (req, max) => new Promise((ok, no) => {
   req.on('end', () => ok(Buffer.concat(parts).toString('utf8'))); req.on('error', no);
 });
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
-const html = body => `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Darul Uloom Memon</title>
+const html = body => `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Madarsa</title>
 <style>:root{--bg:#f5f6f8;--card:#fff;--fg:#14171d;--fg2:#4d5564;--line:#e3e6eb;--acc:#1f5fd0;color-scheme:light dark}@media(prefers-color-scheme:dark){:root{--bg:#0b0c0e;--card:#15171b;--fg:#f2f4f7;--fg2:#a9b0bc;--line:#272a31;--acc:#7fb0ff}}
 body{font:15px/1.55 "Segoe UI",system-ui,sans-serif;background:var(--bg);color:var(--fg);max-width:900px;margin:0 auto;padding:28px 16px 60px}h2{font-size:22px;margin:0 0 14px}h3{font-size:16px;margin:0 0 10px}section{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px 20px;margin:0 0 16px}
 form{display:grid;gap:10px;margin:0 0 14px;max-width:460px}form:last-child{margin:0}input,select,button{font:inherit;padding:10px 12px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--fg)}button{background:var(--card);font-weight:600;cursor:pointer}a{color:var(--acc)}p{color:var(--fg2);margin:0 0 12px}
 table{width:100%;border-collapse:collapse;font-size:13.5px;word-break:break-word}td{padding:10px 8px;border-top:1px solid var(--line);vertical-align:top}small{color:var(--fg2)}</style>${body}`;
 const field = (n, ph, type = 'text', extra = 'required') => `<input name="${n}" type="${type}" placeholder="${ph}" ${extra}>`;
-const loginPage = o => require('./login')({ dir: NDIR, ...o });
+const loginPage0 = require('./login');
 function usersPage(me) {
   const passForm = `<section><h3>Apna password badlein</h3><form method="post" action="/password">${field('old', 'Purana password', 'password')}${field('password', 'Naya password', 'password', 'required minlength="8"')}<button>Badlein</button></form></section>`, back = '<p><a href="/">← App par wapas</a></p>';
   if (rank(me.role) < 70 || !me.mid) return html(back + passForm); const mad = `<input type="hidden" name="m" value="${me.mid}">`;
@@ -413,7 +426,7 @@ const steps = new Map(); // adhoora qadam: mobile wale code ka intezar, ya naye 
 const DIN = 30; // alag se login ka safha nahin, is liye apne device par itne din andar hi rehta hai (Logout dabane tak)
 function enter(req, u, ms) { // darwaza khula: naya session, aur is device ki pehchan. Aik se zyada rukniyat ho to banda khud chunta hai.
   const now = Date.now(), id = crypto.randomBytes(24).toString('hex'), exp = now + DIN * 864e5, ua = browser(req), safe = req.headers['x-forwarded-proto'] === 'https' ? '; Secure' : '', at = new Date().toISOString();
-  const l = spots(u.id), r = l.find(x => x.id === ms) || (l.length === 1 ? l[0] : null), dev = cookie(req, 'dev') || crypto.randomBytes(24).toString('hex'), old = db.prepare('SELECT 1 FROM devices WHERE id=? AND uid=?').get(sha(dev), u.id);
+  const l = spots(u.id).filter(x => PT.yahan(req.site, x)), r = l.find(x => x.id === ms) || (l.length === 1 ? l[0] : null), dev = cookie(req, 'dev') || crypto.randomBytes(24).toString('hex'), old = db.prepare('SELECT 1 FROM devices WHERE id=? AND uid=?').get(sha(dev), u.id);
   sessions.set(id, { uid: u.id, exp, kab: now, mid: r?.mid || 0, ms: r?.id || 0 }); db.prepare('INSERT INTO sessions(id,uid,exp,mid,at,ua,ms) VALUES(?,?,?,?,?,?,?)').run(sha(id), u.id, exp, r?.mid || 0, now, ua, r?.id || 0);
   db.prepare('INSERT INTO devices VALUES(?,?,?,?) ON CONFLICT(id,uid) DO UPDATE SET at=excluded.at').run(sha(dev), u.id, now, ua); db.prepare('UPDATE accounts SET seen=? WHERE id=?').run(at, u.id); if (r) db.prepare('UPDATE rishte SET seen=? WHERE id=?').run(at, r.id);
   audit(r || { name: u.name }, old ? 'login' : 'login-naya-device', '', ua);
@@ -433,6 +446,7 @@ async function newUser(me, b, soon = '') {
   if (b.role === 'principal' && !own) throw no('Idara chunein.');
   if (!manages(me, { role: b.role, mid, idara: m ? m.idara : own }) || (old && !manages(me, old))) throw no('Is ohday ka user banane ya badalne ki ijazat aap ko nahin.');
   if (!soon && (mid ? !m?.active : !r.all)) throw no('Madrasa chunein.');
+  if (r.side && old?.role !== b.role && PT.slug(mid)) throw no('Is madrase ki apni website hai: us par sirf Nazim, Naib Nazim aur Ustad ke account bante hain.');
   const login = String(b.login || old?.login || b.name || '').trim(), name = line(b.name, 60) || old?.name || line(login.split('@')[0], 60);
   if (!name || !P.goodLogin(login)) throw no('Naam aur sahi email (ya username) likhein.');
   const moved = !!old && (old.role !== b.role || old.mid !== mid || (own && old.idara !== own)), change = !!old && login.toLowerCase() !== old.login.toLowerCase(), reset2 = !!old && b.two === false;
@@ -460,11 +474,25 @@ function putUser(me, h) {
     if (h.change) db.prepare('UPDATE accounts SET login=? WHERE id=?').run(h.login, uid); if (h.sec) db.prepare('UPDATE accounts SET salt=?, hash=?, must=1 WHERE id=?').run(h.sec.salt, h.sec.hash, uid); if (h.reset2) db.prepare("UPDATE accounts SET totp='' WHERE id=?").run(uid);
     if (h.sec || h.change || h.moved) db.prepare('DELETE FROM invites WHERE uid=? AND ms IN (0,?)').run(uid, h.old.id);
   }
-  bind(uid, Object.assign(a, { ok: h.old ? h.old.ok || !!h.sec : !h.link }));
+  bind(uid, Object.assign(a, { ok: h.old ? h.old.ok || !!h.sec : !h.link })); db.prepare('DELETE FROM darkhwast WHERE uid=? AND mid=?').run(uid, a.mid);
   const show = x => x && { login: x.login, role: x.role, cls: x.cls, mid: x.mid };
   audit({ ...me, mid: a.mid }, h.old ? 'user-edit' : 'user-add', 'accounts', a.name, show(h.old), { ...show({ ...a, login: h.login }), password: h.link ? 'invite link' : h.sec ? 'naya' : undefined });
   return h.link ? invite(uid, 7, a.id) : undefined;
 }
+// ---------- do website: markaz aur madrase ki apni (pata.js) ----------
+const darkhwast = (uid, mid, b) => { db.prepare('INSERT INTO darkhwast(uid,mid,name,role,at) VALUES(?,?,?,?,?)').run(uid, mid, b.full, b.role, new Date().toISOString()); audit({ name: b.full, role: b.role, mid }, 'darkhwast', 'accounts', b.full, undefined, { login: byId(uid).login }); };
+const bhari = mid => bhara() || db.prepare('SELECT COUNT(*) n FROM darkhwast WHERE mid=?').get(mid).n >= 100;
+const DAR = `FROM darkhwast d JOIN madaris m ON m.id=d.mid JOIN accounts a ON a.id=d.uid WHERE m.active=1 AND (?1=0 OR d.mid=?1) AND (?2=0 OR m.idara=?2)`;
+const darArgs = (me, mid = 0) => [me.many ? mid : me.mid, me.only || 0];
+const darList = (me, mid) => db.prepare(`SELECT d.id, d.name, d.role, d.at, d.mid, m.name mname, a.login ${DAR} ORDER BY d.id LIMIT 200`).all(...darArgs(me, mid)), ginti = me => PERM[me.role].includes('staff') ? db.prepare(`SELECT COUNT(*) n ${DAR}`).get(...darArgs(me)).n : 0;
+// app ke andar naam aur logo: markaz walon ka markaz, baqi sab ka apna madrasa
+const nishani = me => { const M = PT.MARKAZ; if (me.all) return me.only && me.iname && me.iname !== M.n[0] ? { ...M, n: [me.iname, me.iname] } : M; if (me.slug || me.mid === 1 || khud(me)) return PT.ghar(madrasa(me.mid)); return me.iname && me.iname !== M.n[0] ? { ...M, n: [me.iname, me.iname] } : M; };
+// jo jagah is website par nahin khulti us ka naam aur pata
+const kahin = (req, l) => l.filter(r => !PT.yahan(req.site, r)).map(r => ({ place: r.mid ? r.mname : PT.MARKAZ.n[0], role: r.role, url: PT.url(req, r.slug) }));
+const mehman = (req, a, { sab, dar, kaam = '', error = '', b }) => { // andar ka banda, lekin is website par us ki jagah nahin: sahi pata, darkhwast ka haal, ya nayi darkhwast
+  const s = req.site, yahi = dar.filter(d => d.mid === s.mid);
+  return loginPage0({ dir: NDIR, ghar: PT.ghar(s.m), madrasa: !!s.mid, mehman: true, jagah: kahin(req, sab), intezar: (s.mid ? yahi : dar).map(d => ({ place: d.place, role: d.role })), dar: !!s.mid && !yahi.length && !sab.some(r => !r.mid), kaam, error, b: b || { full: a.name }, login: a.login });
+};
 const LIMIT = Number(env.API_LIMIT) || 900; // aik banda aik minute mein
 
 const server = http.createServer(async (req, res) => {
@@ -477,9 +505,11 @@ const server = http.createServer(async (req, res) => {
     if (url === '/sw.js') return sendScript(req, res, FILES.get(url));
     if (url === '/logo.png' || url === '/icon.png') return sendMedia(req, res, MEDIA.get(url)); // login page ke liye
     if (url.startsWith('/naya/') && (req.method === 'GET' || req.method === 'HEAD')) return sendNaya(req, res, url);
+    const site = req.site = PT.kahan(req); if (site.ghalat) return send(res, 302, '', 'text/plain', { Location: PT.url(req) + '/' }); // is pate ka koi madrasa nahin: asal website
+    const loginPage = o => loginPage0({ dir: NDIR, ghar: PT.ghar(site.m), madrasa: !!site.mid, ...(o.home && (site.mid ? { upar: PT.url(req) } : { sab: PT.sab(req) })), ...o });
     const sid = cookie(req, 'sid');
     const ses = session(sid);
-    const acct = ses ? byId(ses.uid) : null, me = acct ? seat(acct, ses, sid) : null;
+    const acct = ses ? byId(ses.uid) : null, me = acct ? seat(acct, ses, sid, site) : null;
     const local = !env.RENDER && ['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(req.socket.remoteAddress);
     const origin = req.headers.origin;
     if (req.method === 'POST' && origin && origin !== 'null' && new URL(origin).host !== req.headers.host) return send(res, 403, { error: 'origin' });
@@ -495,6 +525,7 @@ const server = http.createServer(async (req, res) => {
       // asli browser hamesha zaban aur apna naam bhejta hai; password andaze lagane wale program aksar nahin
       if (!req.headers['accept-language'] || !req.headers['user-agent'] || /curl|wget|python|scrapy|sqlmap|nikto|hydra|httpclient|okhttp/i.test(req.headers['user-agent'])) return deny(403, 'Browser se kholein.');
       if (many('login:' + ip, 40)) return deny(429, 'Is internet se bohat zyada ghalat koshishein hui hain. 15 minute baad try karein.');
+      if (site.m && !site.m.active) return deny(403, 'Yeh madrasa abhi band hai. Admin se rabta karein.');
       if (url === '/login/code') { // doosra qadam: mobile ka code
         const s = steps.get(f.get('token') || ''), u = s && s.exp > Date.now() && byId(s.uid);
         if (!u?.totp) return deny(401, 'Waqt guzar gaya. Email aur password dobara likhein.');
@@ -505,10 +536,15 @@ const server = http.createServer(async (req, res) => {
       }
       if (url === '/login/naya') { // naya account, doosra qadam: naam aur madrasa
         const token = f.get('token') || '', s = steps.get(token); if (!s?.sec || s.exp < Date.now()) return deny(401, 'Waqt guzar gaya. Email aur password dobara likhein.');
-        const b = { full: line(f.get('full'), 60), madrasa: line(f.get('madrasa')), area: line(f.get('area')) }, again = (error, code = 400) => page(loginPage({ naya: token, login: s.login, b, error }), code);
-        if (b.full.length < 2) return again('Apna naam likhein.'); if (b.madrasa.length < 3) return again('Madrase ka naam likhein.');
-        if (bhara() || over('naya:' + ip, Number(env.NAYA_IP) || 5, 36e5) || over('naya-din', Number(env.NAYA_DIN) || 200, 864e5)) return again('Abhi bohat zyada naye account ban rahe hain. Thori der baad dobara koshish karein.', 429);
+        if (s.mid !== site.mid) return deny(401, 'Waqt guzar gaya. Email aur password dobara likhein.');
+        const b = { full: line(f.get('full'), 60), madrasa: line(f.get('madrasa')), area: line(f.get('area')), role: f.get('role') || '' }, again = (error, code = 400) => page(loginPage({ naya: token, login: s.login, b, error }), code);
+        if (b.full.length < 2) return again('Apna naam likhein.'); if (!site.mid && b.madrasa.length < 3) return again('Madrase ka naam likhein.'); if (site.mid && !PT.TEEN.includes(b.role)) return again('Apna ohda chunein.');
+        if (bhara() || over('naya:' + ip, Number(env.NAYA_IP) || (site.mid ? 20 : 5), 36e5) || over('naya-din', Number(env.NAYA_DIN) || 200, 864e5)) return again('Abhi bohat zyada naye account ban rahe hain. Thori der baad dobara koshish karein.', 429);
         if (byLogin(s.login)) { steps.delete(token); return deny(409, 'Is email ka account ban chuka hai. Us ka password likhein.', { login: s.login }); }
+        if (site.mid) { // madrase ki apni website: andar jane se pehle Nazim ya Admin ki ijazat
+          if (bhari(site.mid)) return again('Abhi bohat si darkhwastein baqi hain. Apne Nazim se link mangwayein.', 429); steps.delete(token);
+          const uid = tx(() => { const id = saveAccount({ name: b.full, login: s.login, role: b.role, mid: site.mid }, { ...s.sec, must: false }); darkhwast(id, site.mid, b); return id; }); return go('/', { 'Set-Cookie': enter(req, byId(uid)) });
+        }
         let x; try { x = tx(() => naya(s, b)); } catch (e) { if (/list mein hai/.test(e.message)) return again('Is naam aur ilaqe ka madrasa pehle se hai. Ilaqa likhein ya naam thora alag rakhein. Us madrase mein kaam karte hain to us ke Nazim se link mangwayein.'); throw e; }
         steps.delete(token); refresh(x.mid); return go('/', { 'Set-Cookie': enter(req, byId(x.uid)) });
       }
@@ -525,10 +561,10 @@ const server = http.createServer(async (req, res) => {
       if (!u && name.includes('@')) { // naya email: password mazboot ho to naam aur madrasa poochna hai. Account abhi nahin bana.
         const w = !P.EMAIL.test(name) ? 'Sahi email likhein.' : P.weak(pass, { role: 'sarbarah', words: [name] }); if (w) return deny(400, w, { login: name });
         if (over('qadam:' + ip, 30, 9e5)) return deny(429, 'Is internet se bohat zyada koshishein hui hain. 15 minute baad try karein.');
-        const token = crypto.randomBytes(24).toString('hex'); steps.set(token, { login: name, sec: await P.mark(pass), exp: Date.now() + 20 * 60e3 }); return page(loginPage({ naya: token, login: name }));
+        const token = crypto.randomBytes(24).toString('hex'); steps.set(token, { login: name, mid: site.mid, sec: await P.mark(pass), exp: Date.now() + 20 * 60e3 }); return page(loginPage({ naya: token, login: name }));
       }
       if (!await P.check(u, pass)) { over('login:' + ip, 40, 9e5); over('acc:' + low, 15, 9e5); if (++bad.n >= 3) { bad.until = Date.now() + 30000; bad.n = 0; } bad.seen = Date.now(); fails.set(tag, bad); audit({ name: name.slice(0, 60), mid: u?.mid }, 'login-fail'); return deny(401, u && name.includes('@') ? 'Is email ka account pehle se hai, lekin password ghalat hai. Apna wahi password likhein.' : 'Ghalat email ya password.', { login: name, ...(bad.until > Date.now() ? { hold: 30 } : {}) }); }
-      if (!spots(u.id).length) return deny(403, db.prepare('SELECT 1 FROM rishte WHERE uid=? AND ok=1').get(u.id) ? 'Aap ka madrasa band kar diya gaya hai. Admin se rabta karein.' : 'Aap abhi kisi madrase mein shamil nahin. Apna invite link kholein.');
+      if (!spots(u.id).length && !site.mid && !db.prepare('SELECT 1 FROM darkhwast WHERE uid=?').get(u.id)) return deny(403, db.prepare('SELECT 1 FROM rishte WHERE uid=? AND ok=1').get(u.id) ? 'Aap ka madrasa band kar diya gaya hai. Admin se rabta karein.' : 'Aap abhi kisi madrase mein shamil nahin. Apna invite link kholein.');
       fails.delete(tag);
       if (u.totp) { const token = crypto.randomBytes(24).toString('hex'); steps.set(token, { uid: u.id, exp: Date.now() + 5 * 60e3, n: 0 }); return page(loginPage({ code: token })); }
       return go('/', { 'Set-Cookie': enter(req, u) });
@@ -537,10 +573,11 @@ const server = http.createServer(async (req, res) => {
     if (url === '/join' && req.method === 'POST') { // invite link: apna password banao aur andar aa jao
       const f = await form(), key = f.get('token') || '', v = many('join:' + ip, 30) ? null : invited(key), p = f.get('password'), gone = () => page(loginPage({ error: 'Yeh link ab kaam nahin karta: istemal ho chuka hai ya waqt guzar gaya. Apne Nazim ya Admin se naya link mangwayein.' }), 401);
       if (!v) { over('join:' + ip, 30, 9e5); return gone(); }
-      const { u, r } = v, low = u.login.toLowerCase(), step2 = k => { const token = crypto.randomBytes(24).toString('hex'); steps.set(token, { uid: u.id, exp: Date.now() + 5 * 60e3, n: 0, key: k }); return page(loginPage({ code: token })); };
+      const { u, r } = v; if (r && !PT.yahan(site, { mid: r.mid, slug: PT.slug(r.mid) })) return page(loginPage({ join: true, kahan: `${PT.url(req, PT.slug(r.mid))}/join#${key}` }));
+      const low = u.login.toLowerCase(), step2 = k => { const token = crypto.randomBytes(24).toString('hex'); steps.set(token, { uid: u.id, exp: Date.now() + 5 * 60e3, n: 0, key: k }); return page(loginPage({ code: token })); };
       if (r ? !(r.mid ? madrasa(r.mid)?.active : !r.idara || db.prepare('SELECT 1 FROM madaris WHERE idara=? AND active=1').get(r.idara)) : !spots(u.id).length) return page(loginPage({ error: 'Aap ka madrasa band kar diya gaya hai. Admin se rabta karein.' }), 403);
       // naya password sirf tab: password wala link ho, ya account bilkul naya ho aur abhi kahin shamil na hua ho. Warna maujooda password lazmi.
-      const naya = !r || (!!u.must && !db.prepare('SELECT 1 FROM rishte WHERE uid=? AND ok=1').get(u.id)), again = (error, code = 400) => page(loginPage({ ...(naya ? { fresh: r?.name || u.name } : { accept: { place: r.mid ? jagah(r) : idara(r.idara)?.name || 'Darul Uloom Memon', role: ROLES[r.role].en } }), login: u.login, join: key, error }), code);
+      const naya = !r || (!!u.must && !db.prepare('SELECT 1 FROM rishte WHERE uid=? AND ok=1').get(u.id)), again = (error, code = 400) => page(loginPage({ ...(naya ? { fresh: r?.name || u.name } : { accept: { place: r.mid ? jagah(r) : idara(r.idara)?.name || PT.MARKAZ.n[0], role: ROLES[r.role].en } }), login: u.login, join: key, error }), code);
       if (p === null) return again('', 200);
       if (naya) {
         const w = p !== f.get('again') ? 'Dono password aik jaise nahin.' : P.weak(p, { role: bara(u.id), words: [r?.name || u.name, u.login] }); if (w) return again(w);
@@ -558,17 +595,30 @@ const server = http.createServer(async (req, res) => {
     }
     if (url === '/logout') { endSession(sid); return page(`<script>['madarsa','madarsa_auth','madarsa_pay','srv_base','srv_user','srv_me','srv_rev','madarsa_read'].forEach(k=>localStorage.removeItem(k));Object.keys(localStorage).filter(k=>k.startsWith('adhoora:')).forEach(k=>localStorage.removeItem(k));sessionStorage.clear();(self.caches?caches.keys().then(k=>Promise.all(k.map(n=>caches.delete(n)))):Promise.resolve()).catch(()=>{}).then(()=>location.replace('/'))</script>`); }
     if (url === '/' || url === '/index.html' || /^\/portal(\/[\w-]{1,40}){0,6}\/?$/.test(url)) { // app ke har safhe ka apna pata
-      if (!me) return page(loginPage({ setup: !count() && !env.RENDER, home: url === '/' }));
+      if (!me || me.bahar) { // andar nahin, ya is website par us ki jagah nahin
+        const sab = acct ? spots(acct.id) : [], dar = acct ? db.prepare('SELECT d.mid, d.role, m.name place FROM darkhwast d JOIN madaris m ON m.id=d.mid WHERE d.uid=? ORDER BY d.id').all(acct.id) : [];
+        if (site.m && !site.m.active) return page(loginPage({ error: 'Yeh madrasa abhi band hai. Admin se rabta karein.' }));
+        if (!acct || (!site.mid && !sab.length && !dar.length)) return page(loginPage({ setup: !count() && !env.RENDER, home: url === '/' }));
+        return page(mehman(req, acct, { sab, dar, kaam: me?.bahar ? '/boot.js?v=' + FILES.get('/boot.js').tag : '' }));
+      }
       if (me.must) return page(loginPage({ fresh: me.name }));
       if (me.role === 'director' && me.login.toLowerCase() === 'admin') return page(loginPage({ mail: true })); // "admin" naam ka account khatam: apna email
-      if (me.pick) return page(loginPage({ choose: me.pick.map(r => ({ id: r.id, place: jagah(r), role: ROLES[r.role].en })) }));
+      if (me.pick) return page(loginPage({ choose: me.pick.map(r => ({ id: r.id, place: jagah(r), role: r.role })), jagah: kahin(req, spots(me.uid)) }));
       const p = appPage(), accept = String(req.headers['accept-encoding'] || '');
       const enc = /\bbr\b/.test(accept) ? 'br' : /\bgzip\b/.test(accept) ? 'gzip' : '';
       const head = { 'Cache-Control': 'private, no-cache', ETag: p.tag, Vary: 'Accept-Encoding, Cookie', 'X-App': '1' };
       if (req.headers['if-none-match'] === p.tag) return send(res, 304, '', 'text/html', head);
       return send(res, 200, enc === 'br' ? p.br : enc ? p.gz : p.raw, 'text/html', enc ? { ...head, 'Content-Encoding': enc } : head);
     }
+    if (url === '/darkhwast' && req.method === 'POST' && acct && !me && site.m?.active) { // account pehle se hai, is madrase mein nahin: shamil hone ki darkhwast
+      const f = await form(), b = { full: line(f.get('full'), 60), role: f.get('role') || '' }, sab = spots(acct.id), dar = db.prepare('SELECT mid FROM darkhwast WHERE uid=?').all(acct.id);
+      if (dar.some(d => d.mid === site.mid) || sab.some(r => !r.mid)) return go('/');
+      const error = b.full.length < 2 ? 'Apna naam likhein.' : !PT.TEEN.includes(b.role) ? 'Apna ohda chunein.' : dar.length > 4 || bhari(site.mid) || over('naya:' + ip, Number(env.NAYA_IP) || (site.mid ? 20 : 5), 36e5) ? 'Abhi bohat si darkhwastein baqi hain. Apne Nazim se link mangwayein.' : '';
+      if (error) return page(mehman(req, acct, { sab, dar: [], error, b }), 400);
+      tx(() => darkhwast(acct.id, site.mid, b)); return go('/');
+    }
     if (!me) return send(res, 401, { error: 'login' });
+    if (me.bahar && url !== '/api/data' && url !== '/boot.js') return send(res, 403, { error: 'Aap ke madrase ki ab apni website hai. Safha dobara kholein.' });
     if (over('api:' + me.uid, LIMIT, 60e3)) return send(res, 429, { error: 'Bohat zyada requests. Aik minute baad try karein.' });
     if (url === '/naya-password' && req.method === 'POST') { // kisi aur ne banaya hua password: pehli dafa apna banana lazmi
       const f = await form(), p = f.get('password') || '', w = !me.must ? 'Yeh kaam ho chuka hai.' : p !== f.get('again') ? 'Dono password aik jaise nahin.' : P.weak(p, { role: bara(me.uid), words: [me.name, me.login] }) || (await P.check(me, p) ? 'Diya hua password nahin, apna naya password banayein.' : '');
@@ -596,7 +646,7 @@ const server = http.createServer(async (req, res) => {
       });
       kick(me.uid); if (sec) kick(uid); return go('/', { 'Set-Cookie': enter(req, byId(uid)) });
     }
-    if (url === '/madrasa' && req.method === 'POST') { const id = Number((await form()).get('m')), r = spots(me.uid).find(x => x.id === id); if (r) sit(ses, sid, r); return go('/'); } // sirf apni rukniyaton mein se
+    if (url === '/madrasa' && req.method === 'POST') { const id = Number((await form()).get('m')), r = spots(me.uid).find(x => x.id === id && PT.yahan(site, x)); if (r) sit(ses, sid, r); return go('/'); } // sirf apni rukniyaton mein se
     if (me.pick) return send(res, 403, { error: 'Pehle madrasa chunein.', choose: true });
     if (url === '/poster.jpg') return send(res, 200, fs.readFileSync(path.join(__dirname, 'public', 'poster.jpg')), 'image/jpeg', { 'Cache-Control': 'private, max-age=86400' });
     if (FILES.has(url)) return sendScript(req, res, FILES.get(url));
@@ -606,7 +656,7 @@ const server = http.createServer(async (req, res) => {
       return send(res, 200, Buffer.from(b), 'image/' + url.split('.')[1], { 'Cache-Control': 'private, max-age=604800, immutable' });
     }
     const mine = req.headers['x-app'] === '1';
-    const who = { id: me.id, name: me.name, role: me.role, cls: me.cls, ai: !!env.ANTHROPIC_API_KEY, mid: me.mid, mname: me.mname, all: me.all, many: me.many, home: me.home, idara: me.idara, iname: khud(me) ? me.mname : me.iname, only: !!me.only, spots: me.count, two: !!me.totp, title: ROLES[me.role].en };
+    const who = { id: me.id, name: me.name, role: me.role, cls: me.cls, ai: !!env.ANTHROPIC_API_KEY, mid: me.mid, mname: me.mname, all: me.all, many: me.many, home: me.home, idara: me.idara, iname: khud(me) || me.slug ? me.mname : me.iname, ghar: nishani(me), dar: ginti(me), only: !!me.only, spots: me.bahar ? 1 : spots(me.uid).length, two: !!me.totp, title: ROLES[me.role].en };
     const json = (body, data) => { // data: pehle se bana hua JSON
       const t = data === undefined ? JSON.stringify(body) : JSON.stringify(body).slice(0, -1) + ',"data":' + data + '}';
       return t.length > 2000 && /\bgzip\b/.test(req.headers['accept-encoding'] || '')
@@ -630,7 +680,7 @@ const server = http.createServer(async (req, res) => {
       return json({ me: who, rev: K.rev(me.mid), denied: r.denied }, viewJson(me));
     }
     if (url === '/api/madrasa' && req.method === 'POST' && mine) { // app ke andar se apni doosri rukniyat kholna
-      const { id } = JSON.parse(await read(req, 200)), r = spots(me.uid).find(x => x.id === Number(id)); if (!r) return send(res, 404, { error: 'Yeh madrasa ab aap ke liye khula nahin.' });
+      const { id } = JSON.parse(await read(req, 200)), r = spots(me.uid).find(x => x.id === Number(id) && PT.yahan(site, x)); if (!r) return send(res, 404, { error: 'Yeh madrasa ab aap ke liye khula nahin.' });
       sit(ses, sid, r); return json({ ok: true });
     }
     if (url === '/api/versions' || url === '/api/sehat') {
@@ -652,7 +702,7 @@ const server = http.createServer(async (req, res) => {
         if (t) r.staff = r.staff.filter(x => x.name === me.name).slice(0, 1); return json({ id, name: m.name, ...r });
       }
       const day = /^\d{4}-\d\d-\d\d$/.test(q.get('d')) && q.get('d') <= today() ? q.get('d') : today(), d = day.slice(0, 7) === today().slice(0, 7) ? K.load(id).db : K.month(id, day.slice(0, 7));
-      return json({ id, name: m.name, area: m.area, city: m.city, phone: m.phone, active: !!m.active, idara: m.idara, iname: idara(m.idara)?.name || '', ...KH.jaiza(d, staffOf(id), day) });
+      return json({ id, name: m.name, area: m.area, city: m.city, phone: m.phone, active: !!m.active, idara: m.idara, iname: idara(m.idara)?.name || '', pata: PT.slug(id), url: PT.slug(id) && PT.url(req, PT.slug(id)), domain: PT.DOMAIN, ...KH.jaiza(d, staffOf(id), day) });
     }
     if (url.startsWith('/api/madaris')) {
       if (!me.many) return send(res, 403, { error: 'Ijazat nahin' });
@@ -672,9 +722,9 @@ const server = http.createServer(async (req, res) => {
           return json({ day, role, idare, cities, size: SIZE, page: p, total: db.prepare(`SELECT COUNT(*) n ${from}${w.join(' AND ')}`).get(...args).n, sum: { n: s[c[0]], here: day === today() ? s[c[1]] : null },
             list: l.map(m => ({ ...m, people: KH.people(K.amla(m.id, day), staffOf(m.id), day).filter(x => x.role === role || (role === 'nazim' && x.role === 'sarbarah')).map(({ name, cls, status, at, by, self }) => ({ name, cls, status, at, by, self })) })) });
         }
-        const list = db.prepare(`SELECT m.id, m.name, m.area, m.city, m.phone, m.active, m.idara, (SELECT name FROM idare WHERE id=m.idara) iname, ${cols.map(([c, e]) => `${e} ${c}`).join(', ')} ${from}${w.join(' AND ')} ORDER BY m.active DESC, m.id LIMIT ${SIZE} OFFSET ${p * SIZE}`).all(...args), ids = list.map(m => m.id);
+        const list = db.prepare(`SELECT m.id, m.name, m.area, m.city, m.phone, m.active, m.idara, (SELECT name FROM idare WHERE id=m.idara) iname, COALESCE((SELECT slug FROM pate WHERE mid=m.id),'') pata, ${cols.map(([c, e]) => `${e} ${c}`).join(', ')} ${from}${w.join(' AND ')} ORDER BY m.active DESC, m.id LIMIT ${SIZE} OFFSET ${p * SIZE}`).all(...args), ids = list.map(m => m.id);
         const heads = ids.length ? db.prepare(`SELECT name, role, mid FROM rishte WHERE mid IN (${ids.join(',')}) AND role IN ('nazim','sarbarah') ORDER BY name`).all() : [];
-        return json({ boss, idare, size: SIZE, page: p, total: db.prepare(`SELECT COUNT(*) n ${from}${w.join(' AND ')}`).get(...args).n, sum: { ...sums(base).get() }, cities,
+        return json({ boss, idare, domain: PT.DOMAIN, size: SIZE, page: p, total: db.prepare(`SELECT COUNT(*) n ${from}${w.join(' AND ')}`).get(...args).n, sum: { ...sums(base).get() }, cities,
           list: list.map(m => ({ ...m, active: !!m.active, heads: heads.filter(h => h.mid === m.id).map(h => `${h.name} (${ROLES[h.role].en})`) })) });
       }
       if (act === '/hazri' && (req.method === 'GET' || mine)) { // Mohtamim (Nazim-e-Ala) ki hazri: apni khud lagata hai, ya Admin
@@ -689,6 +739,7 @@ const server = http.createServer(async (req, res) => {
       }
       if (req.method !== 'POST' || !mine) return send(res, 404, { error: 'not found' });
       const b = JSON.parse(await read(req, 400000)), m = b.id ? madrasa(b.id) : null;
+      if (b.pata !== undefined) b.pata = String(b.pata || '').trim().toLowerCase().replace(/^https?:\/\//, '').replace(/\/.*$/, '').replace('.' + PT.DOMAIN, '');
 
       if (!boss) return send(res, 403, { error: 'Madrasa sirf Admin ya Admin Director add kar sakte hain.' });
       try {
@@ -703,28 +754,29 @@ const server = http.createServer(async (req, res) => {
           if (b.id && !old) throw new Error('Idara nahin mila.'); if (name.length < 3) throw new Error('Idare ka naam likhein.'); if (same && same.id !== old?.id) throw new Error(`"${name}" naam ka idara pehle se hai.`);
           if (old) { db.prepare('UPDATE idare SET name=? WHERE id=?').run(name, old.id); audit({ ...me, mid: 0 }, 'idara-edit', 'idare', String(old.id), { name: old.name }, { name }); return json({ ok: true, idara: old.id }); }
           const x = b.head, h = x && (x.name || x.login) ? await newUser(me, { name: x.name, login: x.login, role: 'principal' }, 'idara') : null, keys = [];
-          return json({ ok: true, ...tx(() => { const i = db.prepare('SELECT MAX(id)+1 id FROM idare').get().id; db.prepare('INSERT INTO idare VALUES(?,?,?)').run(i, name, new Date().toISOString()); audit({ ...me, mid: 0 }, 'idara-add', 'idare', String(i), undefined, { name }); const id = addMadrasa(me, { ...b.madrasa, idara: i }); if (h) { h.a.idara = i; keys.push({ name: h.a.name, login: h.login, role: h.a.role, key: putUser(me, h) }); } return { idara: i, id }; }), keys });
+          return json({ ok: true, ...tx(() => { const i = db.prepare('SELECT MAX(id)+1 id FROM idare').get().id; db.prepare('INSERT INTO idare VALUES(?,?,?)').run(i, name, new Date().toISOString()); audit({ ...me, mid: 0 }, 'idara-add', 'idare', String(i), undefined, { name }); const id = addMadrasa(me, { ...b.madrasa, pata: '', idara: i }); if (h) { h.a.idara = i; keys.push({ name: h.a.name, login: h.login, role: h.a.role, key: putUser(me, h), url: PT.url(req) }); } return { idara: i, id }; }), keys });
         }
         if (act) return send(res, 404, { error: 'not found' });
+        if (b.pata && !Array.isArray(b.names)) { const w = await PT.jaanch(b.pata, m?.id || 0); if (w) throw new Error(w); }
         if (b.id) { if (!m) throw new Error('Madrasa nahin mila.'); editMadrasa(me, m, b); return json({ ok: true, id: m.id }); }
         if (!Array.isArray(b.names)) { // naya madrasa, chahen to us ke Nazim ka login bhi saath
-          const heads = []; for (const x of (Array.isArray(b.log) ? b.log : []).slice(0, 6)) if (x && (x.name || x.login || x.password)) heads.push(await newUser(me, { ...x, edit: false }, 'madrasa'));
-          const keys = []; return json({ ok: true, id: tx(() => { const id = addMadrasa(me, b); for (const h of heads) { h.a.mid = id; const key = putUser(me, h); if (key) keys.push({ name: h.a.name, login: h.login, role: h.a.role, key }); } refresh(id); return id; }), keys });
+          const heads = []; for (const x of (Array.isArray(b.log) ? b.log : []).slice(0, 6)) if (x && (x.name || x.login || x.password)) heads.push(await newUser(me, { ...x, edit: false }, 'madrasa')); if (b.pata && heads.some(h => ROLES[h.a.role].side)) throw new Error('Jis madrase ki apni website ho us par sirf Nazim, Naib Nazim aur Ustad ke account bante hain.');
+          const keys = []; return json({ ok: true, id: tx(() => { const id = addMadrasa(me, b); for (const h of heads) { h.a.mid = id; const key = putUser(me, h); if (key) keys.push({ name: h.a.name, login: h.login, role: h.a.role, key, url: PT.url(req, PT.slug(id)) }); } refresh(id); return id; }), keys });
         }
         const skip = []; let n = 0; // ek saath kai: har line par ek naam, chahen to "naam, ilaqa, shehar"
         tx(() => { for (const x of b.names.slice(0, 2000)) { const [name, area, ...city] = String(x).split(','); if (!name.trim()) continue; try { addMadrasa(me, { name, area, city: city.join(','), idara: b.idara }); n++; } catch { skip.push(line(name)); } } });
         return json({ ok: true, added: n, skip });
       } catch (e) { return send(res, 400, { error: e.message }); }
     }
-    if (url === '/api/users' || url === '/api/users/delete' || url === '/api/users/invite') {
+    if (['/api/users', '/api/users/delete', '/api/users/invite', '/api/users/darkhwast'].includes(url)) {
       if (req.method === 'GET') { // aik madrase ke log. Admin aur Mohtamim: mid diya ho to us madrase ke, warna tamam madaris walay (Admin, Mohtamim)
         const want = Number(new URLSearchParams(req.url.split('?')[1]).get('mid')) || 0; if (me.many && !want) {
           const l = db.prepare(`SELECT id, name, login, role, cls, mid, idara, totp<>'' two, must, ok, seen, (SELECT MAX(exp) FROM invites i WHERE i.uid=amla.uid AND i.exp>? AND (i.ms=amla.id OR (i.ms=0 AND amla.ok=1 AND amla.must=1))) inv, (SELECT name FROM idare WHERE id=amla.idara) iname FROM amla WHERE mid=0 AND (?=0 OR idara=?) ORDER BY name LIMIT 3000`).all(Date.now(), me.only, me.only);
-          return json({ mid: 0, mname: '', iname: me.iname, classes: [], idare: me.only ? undefined : db.prepare('SELECT id, name FROM idare ORDER BY id LIMIT 1000').all(), roles: Object.keys(ROLES).filter(r => ROLES[r].all && manages(me, { role: r, mid: 0, idara: me.only })), list: l.map(({ ok, ...u }) => ({ ...u, ...(ok ? { two: !!u.two, must: !!u.must } : { pend: true, two: false, must: true, seen: '', login: u.login.toLowerCase() }), can: u.id !== me.id && manages(me, u) })) });
+          return json({ mid: 0, mname: '', iname: me.iname, dar: darList(me), classes: [], idare: me.only ? undefined : db.prepare('SELECT id, name FROM idare ORDER BY id LIMIT 1000').all(), roles: Object.keys(ROLES).filter(r => ROLES[r].all && manages(me, { role: r, mid: 0, idara: me.only })), list: l.map(({ ok, ...u }) => ({ ...u, ...(ok ? { two: !!u.two, must: !!u.must } : { pend: true, two: false, must: true, seen: '', login: u.login.toLowerCase() }), can: u.id !== me.id && manages(me, u) })) });
         }
         const m = madrasa(me.many ? want : me.mid); if (!m || !sees(me, m)) return send(res, 403, { error: 'Ijazat nahin' }); const mid = m.id;
         const all = db.prepare("SELECT id, name, login, role, cls, mid, totp<>'' two, must, ok, seen, (SELECT MAX(exp) FROM invites i WHERE i.uid=amla.uid AND i.exp>? AND (i.ms=amla.id OR (i.ms=0 AND amla.ok=1 AND amla.must=1))) inv FROM amla WHERE mid=? ORDER BY name").all(Date.now(), mid);
-        if (PERM[me.role].includes('staff')) return json({ mid, mname: m.name, iname: idara(m.idara)?.name || '', classes: K.load(mid).db.classes || [], roles: Object.keys(ROLES).filter(r => !ROLES[r].all && (r !== 'sarbarah' || all.some(u => u.role === r)) && manages(me, { role: r, mid, idara: m.idara })),
+        if (PERM[me.role].includes('staff')) return json({ mid, mname: m.name, iname: idara(m.idara)?.name || '', dar: darList(me, mid), classes: K.load(mid).db.classes || [], roles: Object.keys(ROLES).filter(r => !ROLES[r].all && ((r !== 'sarbarah' && !(ROLES[r].side && PT.slug(mid))) || all.some(u => u.role === r)) && manages(me, { role: r, mid, idara: m.idara })),
           list: all.map(({ ok, ...u }) => ({ ...u, ...(ok ? { two: !!u.two, must: !!u.must } : { pend: true, two: false, must: true, seen: '', login: u.login.toLowerCase() }), can: u.id !== me.id && manages(me, { ...u, idara: m.idara }) })) }); // qubool hone se pehle us account ka koi haal nahin dikhta
         if (!PERM[me.role].includes('portal')) return send(res, 403, { error: 'Ijazat nahin' });
         return json({ list: all.filter(u => ROLES[u.role].side && u.mid === me.mid).map(({ name, role }) => ({ name, role })), roles: [] });
@@ -735,20 +787,32 @@ const server = http.createServer(async (req, res) => {
         const r = amla(b.id);
         if (!r || r.id === me.id || !manages(me, r)) return bad('Is user ko hatane ki ijazat nahin.');
         // sirf yahan ki rukniyat hatti hai. Banda kahin aur bhi ho to us ka account aur wahan ka login chalta rehta hai.
-        tx(() => { for (const s of ['DELETE FROM invites WHERE ms=?', 'DELETE FROM rishte WHERE id=?']) db.prepare(s).run(r.id); if (db.prepare('SELECT 1 FROM rishte WHERE uid=?').get(r.uid)) mirror(r.uid); else { for (const t of ['devices', 'invites', 'sessions']) db.prepare(`DELETE FROM ${t} WHERE uid=?`).run(r.uid); db.prepare('DELETE FROM accounts WHERE id=?').run(r.uid); }
+        tx(() => { for (const s of ['DELETE FROM invites WHERE ms=?', 'DELETE FROM rishte WHERE id=?']) db.prepare(s).run(r.id); if (!khali0(r.uid)) mirror(r.uid);
           audit({ ...me, mid: r.mid }, 'user-delete', 'accounts', r.name, { login: r.login, role: r.role, cls: r.cls, mid: r.mid }); });
         kickAt(r.id); if (!byId(r.uid)) kick(r.uid); refresh(r.mid); return json({ ok: true });
+      }
+      if (url === '/api/users/darkhwast') { // shamil hone ki darkhwast: ijazat dene wala ohda aur class khud dekh kar lagata hai
+        const d = db.prepare('SELECT d.*, a.login, m.name mname, m.idara, m.active FROM darkhwast d JOIN accounts a ON a.id=d.uid JOIN madaris m ON m.id=d.mid WHERE d.id=?').get(Number(b.id) || 0); if (!d || !manages(me, { role: 'teacher', mid: d.mid, idara: d.idara })) return bad('Yeh darkhwast ab nahin hai.');
+        if (!b.yes) { const gaya = tx(() => { audit({ ...me, mid: d.mid }, 'darkhwast-na', 'accounts', d.name, undefined, { login: d.login, role: d.role }); return radd(d); }); if (gaya) kick(d.uid); return json({ ok: true }); }
+        const role = PT.TEEN.includes(b.role) ? b.role : d.role, cls = role === 'teacher' ? line(b.cls, 100) : '';
+        if (!manages(me, { role, mid: d.mid, idara: d.idara })) return bad('Is ohday ki ijazat Admin dete hain.'); if (!d.active) return bad('Yeh madrasa band hai.');
+        if (role === 'teacher' && !(K.load(d.mid).db.classes || []).includes(cls)) return bad('Ustad ke liye class chunein (pehle Classes mein class banayein).');
+        tx(() => {
+          const old = db.prepare('SELECT id, ok FROM rishte WHERE uid=? AND mid=? AND idara=0').get(d.uid, d.mid); db.prepare('DELETE FROM darkhwast WHERE id=?').run(d.id); if (old?.ok) return; if (old) db.prepare('DELETE FROM invites WHERE ms=?').run(old.id);
+          bind(d.uid, { id: old?.id, name: d.name, role, cls, mid: d.mid, idara: 0, ok: 1 }); audit({ ...me, mid: d.mid }, 'darkhwast-haan', 'accounts', d.name, undefined, { login: d.login, role, cls });
+        });
+        refresh(d.mid); return json({ ok: true });
       }
       if (url === '/api/users/invite') { // naya link: pehla login baqi ho (7 din) ya password bhool gaya ho (1 din). Purana password link istemal hone tak chalta hai.
         const r = amla(b.id); if (!r || r.id === me.id || !manages(me, r)) return bad('Is user ka link banane ki ijazat nahin.');
         if (r.ok && !sole(me, r.uid)) return bad('Is ka password sirf Admin ya yeh banda khud badal sakta hai.'); // us ka account kisi aur jagah bhi khulta hai
-        const days = r.ok && !r.must ? 1 : 7, key = invite(r.uid, days, r.ok ? 0 : r.id); audit({ ...me, mid: r.mid }, 'invite-link', 'accounts', r.name, undefined, { login: r.login }); return json({ ok: true, key, days });
+        const days = r.ok && !r.must ? 1 : 7, key = invite(r.uid, days, r.ok ? 0 : r.id); audit({ ...me, mid: r.mid }, 'invite-link', 'accounts', r.name, undefined, { login: r.login }); return json({ ok: true, key, days, url: PT.url(req, PT.slug(r.mid)) });
       }
-      try { const h = await newUser(me, b), key = tx(() => putUser(me, h)); refresh(h.a.mid); if (h.old) { if (h.sec || h.change || h.reset2) kick(h.old.uid); kickAt(h.old.id); if (h.old.mid !== h.a.mid) refresh(h.old.mid); } return json({ ok: true, id: h.a.id, key }); } catch (e) { return e.mine ? bad(e.message) : Promise.reject(e); }
+      try { const h = await newUser(me, b), key = tx(() => putUser(me, h)); refresh(h.a.mid); if (h.old) { if (h.sec || h.change || h.reset2) kick(h.old.uid); kickAt(h.old.id); if (h.old.mid !== h.a.mid) refresh(h.old.mid); } return json({ ok: true, id: h.a.id, key, url: PT.url(req, PT.slug(h.a.mid)) }); } catch (e) { return e.mine ? bad(e.message) : Promise.reject(e); }
     }
     if (url === '/api/mera') { // apna account: email, password, 2-step, kahan kahan login hai
       const here = sha(sid);
-      if (req.method === 'GET') return json({ name: me.name, login: me.login, role: me.role, two: !!me.totp, seen: me.seen, spots: spots(me.uid).map(r => ({ id: r.id, name: r.mname || '', idara: r.iname || '', role: r.role, now: r.id === me.id })), list: db.prepare('SELECT id, at, ua FROM sessions WHERE uid=? AND exp>? ORDER BY at DESC LIMIT 20').all(me.uid, Date.now()).map(s => ({ id: sha(s.id).slice(0, 24), at: s.at, ua: s.ua, now: s.id === here })) });
+      if (req.method === 'GET') return json({ name: me.name, login: me.login, role: me.role, two: !!me.totp, seen: me.seen, spots: spots(me.uid).map(r => ({ id: r.id, name: r.mname || '', idara: r.iname || '', role: r.role, now: r.id === me.id, ...(!PT.yahan(site, r) && { url: PT.url(req, r.slug) }) })), list: db.prepare('SELECT id, at, ua FROM sessions WHERE uid=? AND exp>? ORDER BY at DESC LIMIT 20').all(me.uid, Date.now()).map(s => ({ id: sha(s.id).slice(0, 24), at: s.at, ua: s.ua, now: s.id === here })) });
       if (req.method !== 'POST' || !mine) return send(res, 404, { error: 'not found' });
       const b = JSON.parse(await read(req, 2000)), bad = (error, code = 400) => send(res, code, { error });
       if (b.act === 'out') { kick(me.uid, sid); audit(me, 'signout-all'); return json({ ok: true }); }
@@ -764,7 +828,7 @@ const server = http.createServer(async (req, res) => {
       if (!await P.check(me, String(b.old || '').slice(0, 200))) { over(mk, 8, 9e5); return bad('Maujooda password ghalat hai.'); }
       if (b.act === 'password') { const w = P.weak(b.password, { role: bara(me.uid), words: [me.name, me.login] }) || (b.password === b.old ? 'Naya password purane se alag ho.' : ''); if (w) return bad(w); ownPass(me, await P.mark(b.password), sid); return json({ ok: true }); }
       if (b.act === 'login') { const l = String(b.login || '').trim(); if (!P.goodLogin(l)) return bad('Sahi email likhein.'); if (byLogin(l) && byLogin(l).id !== me.uid) return bad('Yeh email kisi aur account mein hai.'); db.prepare('UPDATE accounts SET login=? WHERE id=?').run(l, me.uid); audit(me, 'login-badla', 'accounts', me.name, { login: me.login }, { login: l }); return json({ ok: true }); }
-      if (b.act === '2on') { if (me.totp) return bad('2-step pehle se on hai.'); ses.key = P.newKey(); return json({ ok: true, key: ses.key, link: `otpauth://totp/Darul%20Uloom%20Memon:${encodeURIComponent(me.login)}?secret=${ses.key}&issuer=Darul%20Uloom%20Memon` }); }
+      if (b.act === '2on') { if (me.totp) return bad('2-step pehle se on hai.'); ses.key = P.newKey(); return json({ ok: true, key: ses.key, link: `otpauth://totp/${[0, 1].map(() => encodeURIComponent(nishani(me).n[0])).join(`:${encodeURIComponent(me.login)}?secret=${ses.key}&issuer=`)}` }); }
       if (b.act === '2off') { if (!me.totp || !P.rightCode({ id: me.uid }, me.totp, b.code)) { over(mk, 8, 9e5); return bad('Code ghalat hai.'); } db.prepare("UPDATE accounts SET totp='' WHERE id=?").run(me.uid); audit(me, '2-step-off'); return json({ ok: true }); }
       return bad('Yeh kaam maloom nahin.');
     }

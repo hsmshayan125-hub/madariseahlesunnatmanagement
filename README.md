@@ -36,6 +36,24 @@ Ijazat ek hi jagah likhi hai: `access.js`. Users app ke andar **Users & Roles** 
 
 ## Kai madaris
 **Madaris** page par ek ek kar ke, ya ek saath kai (har line par `Naam, Ilaqa`) add karein. Har madrase ka data alag table mein rehta hai (`store`, `store_2`, ...).
+
+## Do tarah ki website (aik hi app)
+| Pata | Kis ke liye | Andar kya hai |
+|---|---|---|
+| `www.madariseahlesunnatmanagement.com` | Admin, Mohtamim, aur woh madaris jin ki apni website nahin | tamam madaris, un ki reports, un ke users |
+| `<pata>.madariseahlesunnatmanagement.com` (jaise `darululoommemon`) | us madrase ke Nazim, Naib Nazim, Ustad | sirf usi madrase ka data |
+
+- Email aur password dono jagah wahi hai, lekin har website par alag se login hota hai. Ghalat website par login karne wale ko sirf us ki sahi website ka link milta hai.
+- Madrase ki website par koi khud account banaye to us ki **darkhwast** Nazim aur Admin ke **Users** safhe par aati hai. Ijazat tak use kuch nazar nahin aata. Nazim ka ohda sirf Admin ya Mohtamim de sakte hain.
+- Jis madrase ki apni website ho us par Accounts ke naye account nahin bante. Pehle se bane hue chalte rehte hain.
+
+### Kisi aur madrase ko apni website dena
+1. Domain ki DNS mein naya record: `CNAME`, naam `madrasanoor`, target Render wali service ka pata (`....onrender.com`).
+2. Render > service > Settings > Custom Domains mein `madrasanoor.madariseahlesunnatmanagement.com` add kar ke Verify karein.
+3. App mein Admin: **Madaris > madrasa > Madrasa Details > Website ka pata** mein `madrasanoor` likh kar mehfooz karein. Pata abhi chal na raha ho to app khud bata deti hai aur kuch nahin badalti.
+
+Pata hatane ke liye khana khali kar dein: us ke log dobara asal website par aa jate hain. Doosra domain ho to environment mein `DOMAIN` rakhein. Computer par: `http://localhost:3000` asal website hai aur `http://madrasanoor.localhost:3000` madrase ki.
+
 ## Gtech AI (likh kar ya bol kar)
 App mein ✦ button, phir 🎤. `.env` mein (Render par Environment mein):
 
