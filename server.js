@@ -348,10 +348,11 @@ const read = (req, max) => new Promise((ok, no) => {
   req.on('end', () => ok(Buffer.concat(parts).toString('utf8'))); req.on('error', no);
 });
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
-const html = body => `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Madarsa</title>
-<style>:root{--bg:#f5f6f8;--card:#fff;--fg:#14171d;--fg2:#4d5564;--line:#e3e6eb;--acc:#1f5fd0;color-scheme:light dark}@media(prefers-color-scheme:dark){:root{--bg:#0b0c0e;--card:#15171b;--fg:#f2f4f7;--fg2:#a9b0bc;--line:#272a31;--acc:#7fb0ff}}
-body{font:15px/1.55 "Segoe UI",system-ui,sans-serif;background:var(--bg);color:var(--fg);max-width:900px;margin:0 auto;padding:28px 16px 60px}h2{font-size:22px;margin:0 0 14px}h3{font-size:16px;margin:0 0 10px}section{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px 20px;margin:0 0 16px}
-form{display:grid;gap:10px;margin:0 0 14px;max-width:460px}form:last-child{margin:0}input,select,button{font:inherit;padding:10px 12px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--fg)}button{background:var(--card);font-weight:600;cursor:pointer}a{color:var(--acc)}p{color:var(--fg2);margin:0 0 12px}
+const html = body => `<!doctype html><html lang="ur-Latn"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Madarsa</title>
+<style>:root{--bg:#fdf8ec;--card:#fff;--fg:#0b1f4b;--fg2:#46536f;--line:#dfe3ee;--acc:#14409a;--btn:#0b1f4b;--btx:#fff;color-scheme:light dark}@media(prefers-color-scheme:dark){:root{--bg:#0a1226;--card:#121d38;--fg:#f2f4f7;--fg2:#b3bdd2;--line:#26355c;--acc:#9cc0ff;--btn:#f0b848;--btx:#0b1f4b}}*{box-sizing:border-box}
+@font-face{font-family:"Inter Tight";font-weight:100 900;font-display:swap;src:url(${NDIR}inter.woff2) format("woff2")}
+body{font:15px/1.55 "Inter Tight","Segoe UI",system-ui,sans-serif;background:var(--bg);color:var(--fg);max-width:900px;margin:0 auto;padding:28px 16px 60px}h2{font-size:22px;margin:0 0 14px}h3{font-size:16px;margin:0 0 10px}section{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px 20px;margin:0 0 16px;overflow-wrap:anywhere}
+form{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;margin:0 0 14px;max-width:460px}form:last-child{margin:0}input,select,button{font:inherit;width:100%;min-width:0;min-height:44px;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--fg)}button{background:var(--btn);border-color:var(--btn);color:var(--btx);font-weight:650;cursor:pointer}:focus-visible{outline:3px solid #f0b848;outline-offset:2px}a{color:var(--acc)}p{color:var(--fg2);margin:0 0 12px}
 table{width:100%;border-collapse:collapse;font-size:13.5px;word-break:break-word}td{padding:10px 8px;border-top:1px solid var(--line);vertical-align:top}small{color:var(--fg2)}</style>${body}`;
 const field = (n, ph, type = 'text', extra = 'required') => `<input name="${n}" type="${type}" placeholder="${ph}" ${extra}>`;
 const loginPage0 = require('./login');
@@ -657,7 +658,7 @@ const server = http.createServer(async (req, res) => {
       return send(res, 200, Buffer.from(b), 'image/' + url.split('.')[1], { 'Cache-Control': 'private, max-age=604800, immutable' });
     }
     const mine = req.headers['x-app'] === '1';
-    const who = { id: me.id, name: me.name, role: me.role, cls: me.cls, ai: !!env.ANTHROPIC_API_KEY, mid: me.mid, mname: me.mname, all: me.all, many: me.many, home: me.home, idara: me.idara, iname: khud(me) || me.slug ? me.mname : me.iname, ghar: nishani(me), dar: ginti(me), only: !!me.only, spots: me.bahar ? 1 : spots(me.uid).length, two: !!me.totp, title: ROLES[me.role].en };
+    const who = { id: me.id, name: me.name, role: me.role, cls: me.cls, ai: !!env.ANTHROPIC_API_KEY, gmail: gmailOn(), mid: me.mid, mname: me.mname, all: me.all, many: me.many, home: me.home, idara: me.idara, iname: khud(me) || me.slug ? me.mname : me.iname, ghar: nishani(me), dar: ginti(me), only: !!me.only, spots: me.bahar ? 1 : spots(me.uid).length, two: !!me.totp, title: ROLES[me.role].en };
     const json = (body, data) => { // data: pehle se bana hua JSON
       const t = data === undefined ? JSON.stringify(body) : JSON.stringify(body).slice(0, -1) + ',"data":' + data + '}';
       return t.length > 2000 && /\bgzip\b/.test(req.headers['accept-encoding'] || '')
