@@ -67,7 +67,7 @@
   const QADAM = () => [
     ['aside', 'nav.bn', L('Your pages', 'آپ کے صفحے'), L('Only the pages for your work are here. On a phone the rest are under More.', 'یہاں صرف آپ کے کام کے صفحے ہیں۔ موبائل پر باقی "مزید" میں ہیں۔')],
     ['.top .sr:not([hidden])', '', L('Search', 'تلاش'), L('Type a name and press Enter. On a computer, Ctrl and K opens anything.', 'نام لکھ کر Enter دبائیں۔ کمپیوٹر پر Ctrl اور K سے کچھ بھی کھل جاتا ہے۔')],
-    ['.bell', '', L('What is left today', 'آج کیا باقی ہے'), L('Attendance not marked, fees due and leave requests show here.', 'جو حاضری نہیں لگی، باقی فیس اور چھٹی کی درخواستیں یہاں نظر آتی ہیں۔')],
+    ['.bell', '', ...(me.many ? [L('News', 'اطلاع'), L('When something needs you, it shows here.', 'جس کام میں آپ کی ضرورت ہو وہ یہاں نظر آتا ہے۔')] : [L('What is left today', 'آج کیا باقی ہے'), L('Attendance not marked, fees due and leave requests show here.', 'جو حاضری نہیں لگی، باقی فیس اور چھٹی کی درخواستیں یہاں نظر آتی ہیں۔')])],
     ['#gb', '', L('Your colour', 'آپ کا رنگ'), L('Choose the colour you like. Only your device changes.', 'اپنی پسند کا رنگ چنیں۔ صرف آپ کی ڈیوائس پر بدلے گا۔')],
     ['#mg-btn', '', 'Gtech AI', L('Ask by typing or speaking. Nothing is saved until you say yes.', 'لکھ کر یا بول کر پوچھیں۔ آپ کے "ہاں" کہے بغیر کچھ محفوظ نہیں ہوتا۔')]];
   window.pxSair = async () => {

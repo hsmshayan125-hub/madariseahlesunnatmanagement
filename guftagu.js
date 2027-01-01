@@ -34,7 +34,7 @@ module.exports = ({ load, save, ops, env = {}, audit = () => {} }) => {
     const id = hit.size === 1 ? [...hit.keys()][0] : dunya.kahan || (l.length === 1 ? l[0].id : 0), who = id && dunya.at(id), cut = hit.size === 1 ? hit.get(id) : [];
     if (who) { const rest = cut.length ? said.replace(cut.join(' '), ' ').replace(/\s+/g, ' ').trim() : said, out = offline(who, ses, rest || 'رپورٹ'); return { ...out, text: who.mname + ': ' + out.text }; }
     const s = all.sab, rs = n => Number(n || 0).toLocaleString('en-US');
-    return { type: 'answer', text: `تمام ${all.count || 0} مدارس میں ${rs(s.students)} بچے ہیں۔ آج ${rs(s.marked)} کی حاضری لگی، ${rs(s.present)} حاضر ہیں۔ اس ماہ آمدن ${rs(s.income)} روپے، خرچ ${rs(s.expense)} روپے، باقی فیس ${rs(s.feetotal - s.paidsum)} روپے۔ کسی ایک مدرسے کی بات ہو تو اس کا نام بھی لیں۔`, rows: l.slice(0, 15).map(m => [m.name, `${m.present}/${m.students}`, rs(m.income)]) };
+    return { type: 'answer', text: `تمام ${all.count || 0} مدارس میں ${rs(s.students)} بچے، ${rs(s.nazim)} ناظم، ${rs(s.naib)} نائب ناظم اور ${rs(s.qari)} قاری ہیں۔ اس ماہ آمدن ${rs(s.income)} روپے، خرچ ${rs(s.expense)} روپے، بیلنس ${rs(s.income - s.expense)} روپے۔ کسی ایک مدرسے کی بات ہو تو اس کا نام بھی لیں۔`, rows: l.slice(0, 15).map(m => [m.name, rs(m.students), rs(m.income - m.expense)]) };
   }
   function offline(me, ses, said) {
     const out = madadgar.parse(said, view(load(me), me).db, me, ses);

@@ -25,13 +25,13 @@ const RULES = {
   accounts: { read: ['students','classes','teachers','users','hazri','events', ...MAAL], write: [...MAAL, 'hazri'], addOnly: true } // sirf naya darj kare; badalna ya mitana Accounts Manager ka kaam
 };
 // app ke kaun se page khulte hain
-// PLAT: tamam madaris ke safhe. MAD: kisi aik madrase ke safhe, sirf dekhne ke liye (Nazim ke liye wohi safhe apne madrase ke). ENTRY: madrase ka rozana ka indraj.
-const MAD = ['jaiza','mbache','mhazri','mamla','register','mfees','mfunds','mevents','musers','minvite','mback'];
-const PLAT = ['home','madaris','hbache','hqari','hnaib','hnazim','hala','pfees','pfunds','preport','log','staff','mera','backup','more', ...MAD], BOSS = [...PLAT,'addm','addmany','idare','addi','invite','medit'];
+// PLAT: management website, yani Admin aur Mohtamim. Yahan sirf madaris, har aik ke Nazim, Naib Nazim aur Qari, bachon ki ginti aur fund: dakhla, hazri, sabaq aur fees ke safhe madrase ke apne log dekhte hain.
+// ENTRY: madrase ka rozana ka indraj.
+const PLAT = ['home','madaris','pfunds','staff','mera','backup','log','more','jaiza','mfunds','musers','minvite','mback'], BOSS = [...PLAT,'addm','addmany','idare','addi','invite','medit'];
 const ENTRY = ['home','admission','students','edit','classes','homework','results','cattend','daily','register','shazri','teachers','salary','leave','portal','fees','accounts','expenses','notices','alerts','events','works','reports','mera','backup','more'];
 const MONEYP = ['home','portal','accounts','fees','expenses','salary','shazri','events','backup','more','mera'];
 const PERM = {
-  director: BOSS, admin: BOSS, principal: [...PLAT,'shazri'],
+  director: BOSS, admin: BOSS, principal: PLAT,
   nazim: ['home','mbache','daily','results','mhazri','alerts','shazri','register','mfees','mfunds','mevents','leave','notices','staff','invite','mera','backup','more'],
   sarbarah: [...ENTRY, 'staff', 'invite'], naib: ENTRY, teacher: ['results','alerts','home','students','cattend','daily','shazri','register','events','backup','mera'], accmanager: MONEYP, accounts: MONEYP
 };

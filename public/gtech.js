@@ -185,7 +185,7 @@ window.guard = (t, o) => {
   const chips = () => { // pehli dafa: salam aur chand misalein
     add('السلام علیکم! میں جی ٹیک اے آئی ہوں۔ لکھیں، یا مائیک دبا کر ہر بات سے پہلے «جی ٹیک» بولیں۔ میں مدرسے کا کام کر دوں گا۔');
     const c = el('div', undefined, 'mg-c'); c.dir = 'rtl';
-    for (const t of ['آج کا کل حساب اور بیلنس بتاؤ', 'کس کی فیس باقی ہے', 'آج کون نہیں آیا', ...(can('admission') ? ['5 ہزار روپے راشن کا خرچہ لکھو', 'ایک نیا بچہ آیا ہے'] : [])]) { const b = el('button', t); b.type = 'button'; b.onclick = () => { send(t); }; c.append(b); }
+    for (const t of window.KIT?.me.many ? ['کل کتنے مدارس اور کتنے بچے ہیں', 'اس ماہ سب مدارس کا فنڈ بتاؤ', 'کس مدرسے میں قاری نہیں ہے'] : ['آج کا کل حساب اور بیلنس بتاؤ', 'کس کی فیس باقی ہے', 'آج کون نہیں آیا', ...(can('admission') ? ['5 ہزار روپے راشن کا خرچہ لکھو', 'ایک نیا بچہ آیا ہے'] : [])]) { const b = el('button', t); b.type = 'button'; b.onclick = () => { send(t); }; c.append(b); }
     log.append(c);
   };
   btn.onclick = () => { if (!log.children.length) chips(); box.showModal(); input.focus(); };

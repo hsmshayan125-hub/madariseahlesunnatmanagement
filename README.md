@@ -23,8 +23,8 @@
 | Ohda | Kya kar sakta hai |
 |---|---|
 | Admin Director | Tamam madaris, tamam users. Sab se bara. Pehla account `admin` yehi hai: pehli dafa andar aate hi us ka email lagta hai. |
-| Admin | Tamam madaris dekhna, naya madrasa add ya band karna, Mohtamim aur neeche walon ke account |
-| Mohtamim (Nazim-e-Ala) | Tamam madaris dekhna aur chalana, un ke Nazim aur amle ke account. Madrasa add ya band nahin kar sakta |
+| Admin | Tamam madaris, un ke fund, bachon ki ginti aur un ke log dekhna, naya madrasa add ya band karna, Mohtamim aur neeche walon ke account |
+| Mohtamim (Nazim-e-Ala) | Apne idare ke tamam madaris dekhna, un ke Nazim aur amle ke account. Madrasa add ya band nahin kar sakta |
 | Sarbarah | Jis ne khud account banaya: sirf apne naye madrase ka sab kuch, aur us ke amle ke account |
 | Nazim / Principal | Apne madrase ka sab kuch, aur us ke Naib, Ustad aur Accounts ke account |
 | Naib Nazim / Vice Principal | Apne madrase ka poora nizam: fees, fund, record, programs |
@@ -40,10 +40,11 @@ Ijazat ek hi jagah likhi hai: `access.js`. Users app ke andar **Users & Roles** 
 ## Do tarah ki website (aik hi app)
 | Pata | Kis ke liye | Andar kya hai |
 |---|---|---|
-| `www.madariseahlesunnatmanagement.com` | Admin, Mohtamim, aur woh madaris jin ki apni website nahin | tamam madaris, un ki reports, un ke users |
+| `www.madariseahlesunnatmanagement.com` | Admin, Mohtamim, aur woh madaris jin ki apni website nahin | har madrase ka card: kitne bachay, is maah ka fund, Nazim, Naib Nazim aur Qari ke naam; aur users |
 | `<pata>.madariseahlesunnatmanagement.com` (jaise `darululoommemon`) | us madrase ke Nazim, Naib Nazim, Ustad | sirf usi madrase ka data |
 
 - Email aur password dono jagah wahi hai, lekin har website par alag se login hota hai. Ghalat website par login karne wale ko sirf us ki sahi website ka link milta hai.
+- Management website par Admin aur Mohtamim ko dakhla, hazri, fees, bachon ki fehrist aur reports nahin dikhte: yeh kaam har madrasa apni website par karta hai (`access.js` mein `PLAT`). Data wahin mehfooz rehta hai, kuch mitaya nahin jata.
 - Madrase ki website par koi khud account banaye to us ki **darkhwast** Nazim aur Admin ke **Users** safhe par aati hai. Ijazat tak use kuch nazar nahin aata. Nazim ka ohda sirf Admin ya Mohtamim de sakte hain.
 - Jis madrase ki apni website ho us par Accounts ke naye account nahin bante. Pehle se bane hue chalte rehte hain.
 

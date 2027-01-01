@@ -22,19 +22,15 @@ window.PORTAL = kit => {
   }
 
   // ---------- amle ki hazri ----------
-  // Mohtamim (Nazim-e-Ala) kisi aik madrase ka amla nahin: us ki hazri server par alag rehti hai. Khud lagata hai, ya Admin.
-  const chief = me.role === 'principal', akey = t => 'ala' + t, aurl = t => '/api/madaris/hazri?d=' + t, ala = t => need(akey(t), aurl(t)), alaAgain = () => { const t = S.r === 'hala' && S.hd || day(); if (me.many && data[akey(t)]) fetchIt(akey(t), aurl(t)); };
+  const chief = me.role === 'principal'; // Nazim-e-Ala: kisi aik madrase ka amla nahin
   const marks = (now, f) => `<div class="px-row">${Object.entries(CH()).map(([c, n]) => `<button type="button" class="chip ${c}" aria-pressed="${now === c}" style="opacity:${now === c ? 1 : .35}" onclick="${f(c)}">${n}</button>`).join('')}</div>`;
-  const alaCard = (t = day()) => { const d = ala(t); if (!d) return skel(1); if (d.fail) return failed(akey(t)); const here = d.list.filter(u => ['Present', 'Late'].includes(u.status)).length;
-    return `<div class="card px-m"><div class="px-row" style="justify-content:space-between"><h3>${L('Mohtamim attendance', 'مہتمم کی حاضری')}</h3><small>${of(here, d.list.length)} ${L('present', 'حاضر')}</small></div>${d.list.map(u => `<div class="px-p px-sh"><div><b>${esc(u.name)}</b><small>${esc([!chief && u.iname, clock(u.at), u.by && !u.self ? L('by ', 'از ') + u.by : ''].filter(Boolean).join(' • '))}<br>${L('This month: ', 'اس ماہ: ')}${Object.entries(CH()).map(([c, n]) => `${n} ${u.m[c] || 0}`).join(' • ')}</small></div>${chief ? chip(u.status) : marks(u.status, c => `pxAla(${u.uid},'${c}','${t}')`)}</div>`).join('') || `<div class="px-none">${L('No Mohtamim yet. Invite one from Users.', 'ابھی مہتمم نہیں ہے۔ صارفین سے دعوت دیں۔')}</div>`}</div>`; };
-  window.pxAla = async (uid, status, date = day()) => { const r = await post('/api/madaris/hazri', { uid, date, status }); if (!r) return; data[akey(date)] = r; render(); A(L('Attendance saved ✔', 'حاضری لگ گئی ✔')); };
   const markS = (u, date, status) => { const id = u.id + '-' + date; DB.hazri = [{ id, uid: u.id, name: u.name, role: u.role, date, status, by: me.name, self: u.id === me.id, at: new Date().toISOString() }, ...DB.hazri.filter(x => x.id !== id)]; save(); };
-  const myCard = () => { const d = chief && ala(day()); if (chief ? d?.fail : !own) return ''; if (chief && !d) return skel(1);
-    const hit = chief ? d.list.find(h => h.uid === me.id) : DB.hazri.find(h => h.uid === me.id && h.date === day()), x = hit?.status ? hit : null, m = chief ? [] : DB.hazri.filter(h => h.uid === me.id && h.date.startsWith(day().slice(0, 7))), n = s => chief ? hit?.m[s] || 0 : m.filter(h => h.status === s).length, lock = x && !x.self;
+  const myCard = () => { if (!own) return '';
+    const hit = DB.hazri.find(h => h.uid === me.id && h.date === day()), x = hit?.status ? hit : null, m = DB.hazri.filter(h => h.uid === me.id && h.date.startsWith(day().slice(0, 7))), n = s => m.filter(h => h.status === s).length, lock = x && !x.self;
     return `<section class="card gc px-m px-meri"><div class="px-row" style="justify-content:space-between"><div><h3>${L('My attendance today', 'آج میری حاضری')}</h3><small>${x ? esc([clock(x.at), lock ? L('marked by ', 'لگائی: ') + x.by : ''].filter(Boolean).join(' • ')) : L('Not marked yet', 'ابھی نہیں لگی')}</small></div>${chip(x?.status)}</div>${lock ? '' : tools(...['Present', 'Late', 'Leave'].map(s => b(CH()[s], `pxMeri('${s}')`, x?.status === s ? 'pri' : '')))}${S.r === 'shazri' ? `<div class="px-st">${['Present', 'Late', 'Leave', 'Absent'].map(s => stat(CH()[s] + ' (' + L('this month', 'اس ماہ') + ')', n(s))).join('')}</div>` : ''}</section>`; };
-  window.pxMeri = s => { if (chief) return pxAla(me.id, s); markS(me, day(), s); render(); A(L('Your attendance is saved ✔', 'آپ کی حاضری لگ گئی ✔')); };
+  window.pxMeri = s => { markS(me, day(), s); render(); A(L('Your attendance is saved ✔', 'آپ کی حاضری لگ گئی ✔')); };
   R.shazri = () => {
-    if (!head || me.many) return myCard();
+    if (!head) return myCard();
     const k = 'jaiza' + me.mid, d = need(k, '/api/jaiza?id=' + me.mid), t = S.hd || day(); if (!d) return myCard() + skel(5); if (d.fail) return myCard() + failed(k);
     const st = p => (p.uid && DB.hazri.find(h => h.uid === p.uid && h.date === t) || p.tid && DB.tatt.find(h => h.tid == p.tid && h.date === t))?.status || '', l = d.staff.filter(p => p.uid !== me.id), here = l.filter(p => ['Present', 'Late'].includes(st(p))).length;
     return `${myCard()}<div class="card px-m"><div class="px-row" style="justify-content:space-between"><div><h3>${L('Staff attendance', 'عملے کی حاضری')}</h3><small>${of(here, l.length)} ${L('present', 'حاضر')}</small></div><input id="px-hd" type="date" max="${day()}" min="${day(-31)}" value="${t}" aria-label="${L('Date', 'تاریخ')}" onchange="S.hd=this.value||'';render()" style="width:auto;margin:0"></div>${bar(here, l.length)}
@@ -114,9 +110,9 @@ ${d.two ? `<details><summary>${L('Turn off', 'بند کریں')}</summary><br>${
 
   // ---------- itlaat ----------
   const news = (add, can) => {
-    const t = day(); const a = chief && data[akey(t)]?.list; if (own ? !DB.hazri.some(h => h.uid === me.id && h.date === t) : a && !a.find(h => h.uid === me.id)?.status) add('mh' + t, L('Mark your own attendance', 'اپنی حاضری لگائیں'), L('Today', 'آج'), 'shazri');
+    const t = day(); if (own && !DB.hazri.some(h => h.uid === me.id && h.date === t)) add('mh' + t, L('Mark your own attendance', 'اپنی حاضری لگائیں'), L('Today', 'آج'), 'shazri');
     if (['director', 'admin', 'principal'].includes(me.role) && me.two === false) add('two', L('Make your login stronger: turn on 2-step', 'اپنا لاگ ان مضبوط کریں: دو قدمی لاگ ان آن کریں'), L('My Account', 'میرا اکاؤنٹ'), 'mera', null, { sub: 'two-step' });
     const ep = can('events') ? 'events' : !me.many && can('mevents') && 'mevents'; if (ep) DB.events.filter(e => e.st !== 'Done' && e.date >= t && e.date <= day(3)).slice(0, 5).forEach(e => add('ev' + e.id + e.date, L(`Event: ${e.title}`, `پروگرام: ${e.title}`), [e.date, e.time, e.place].filter(Boolean).join(' • '), ep));
   };
-  return { k: { chip, bar, of, opt, tools, b, tabs, clock, sendLink, MAIL, alaCard, chief }, myCard, news, refresh: { home: () => chief && alaAgain(), hala: alaAgain, shazri: () => { if (chief) return alaAgain(); if (head && data['jaiza' + me.mid]) fetchIt('jaiza' + me.mid, '/api/jaiza?id=' + me.mid); }, register: () => data[rkey()] && fetchIt(rkey(), rurl()), mera: () => data.mera && fetchIt('mera', '/api/mera') } };
+  return { k: { chip, bar, of, opt, tools, b, tabs, clock, sendLink, MAIL, chief }, myCard, news, refresh: { shazri: () => { if (head && data['jaiza' + me.mid]) fetchIt('jaiza' + me.mid, '/api/jaiza?id=' + me.mid); }, register: () => data[rkey()] && fetchIt(rkey(), rurl()), mera: () => data.mera && fetchIt('mera', '/api/mera') } };
 };

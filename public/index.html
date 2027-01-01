@@ -735,7 +735,7 @@ document.querySelectorAll('[id^=f_]').forEach(e=>{if(V[e.id]!==undefined)e.value
 if(lang=='ur'){const w=document.createTreeWalker(a,NodeFilter.SHOW_TEXT);let n;while(n=w.nextNode()){if(n.parentNode.tagName=='TEXTAREA'||n.parentNode.tagName=='SCRIPT')continue;const v=tr(n.nodeValue);if(v!==n.nodeValue)n.nodeValue=v}a.querySelectorAll('[placeholder]').forEach(e=>e.placeholder=tr(e.placeholder))}
 if(fid&&document.getElementById(fid)){const e=document.getElementById(fid);e.focus();try{e.setSelectionRange(pos,pos)}catch(x){}}}
 
-render();
+// pehla render neeche applyRole() ke baad hota hai: kisi ko woh safhe aik lamhe ke liye bhi nazar na aayein jo us ke nahin
 {const t0=Date.now(),hide=()=>{const s=document.getElementById('splash');if(s){s.classList.add('out');setTimeout(()=>s.remove(),600)}};const ln=document.querySelector('link[href*="fonts.googleapis"][rel=stylesheet]'),sh=new Promise(r=>{if(!ln||ln.media=='all'||ln.sheet&&ln.media!='print')return r();ln.addEventListener('load',r);ln.addEventListener('error',r)}),fr=sh.then(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))).then(()=>document.fonts&&document.fonts.ready);Promise.race([fr,new Promise(r=>setTimeout(r,400))]).then(()=>setTimeout(hide,Math.max(0,200-(Date.now()-t0))))}
 
 /* ===== v2: roles + Firebase live sync + receipts + sabaq tracker ===== */

@@ -722,10 +722,10 @@ const server = http.createServer(async (req, res) => {
           return json({ day, role, idare, cities, size: SIZE, page: p, total: db.prepare(`SELECT COUNT(*) n ${from}${w.join(' AND ')}`).get(...args).n, sum: { n: s[c[0]], here: day === today() ? s[c[1]] : null },
             list: l.map(m => ({ ...m, people: KH.people(K.amla(m.id, day), staffOf(m.id), day).filter(x => x.role === role || (role === 'nazim' && x.role === 'sarbarah')).map(({ name, cls, status, at, by, self }) => ({ name, cls, status, at, by, self })) })) });
         }
-        const list = db.prepare(`SELECT m.id, m.name, m.area, m.city, m.phone, m.active, m.idara, (SELECT name FROM idare WHERE id=m.idara) iname, COALESCE((SELECT slug FROM pate WHERE mid=m.id),'') pata, ${cols.map(([c, e]) => `${e} ${c}`).join(', ')} ${from}${w.join(' AND ')} ORDER BY m.active DESC, m.id LIMIT ${SIZE} OFFSET ${p * SIZE}`).all(...args), ids = list.map(m => m.id);
-        const heads = ids.length ? db.prepare(`SELECT name, role, mid FROM rishte WHERE mid IN (${ids.join(',')}) AND role IN ('nazim','sarbarah') ORDER BY name`).all() : [];
+        const list = db.prepare(`SELECT m.id, m.name, m.area, m.city, m.phone, m.active, m.idara, (SELECT name FROM idare WHERE id=m.idara) iname, COALESCE((SELECT slug FROM pate WHERE mid=m.id),'') pata, ${cols.map(([c, e]) => `${e} ${c}`).join(', ')} ${from}${w.join(' AND ')} ORDER BY m.active DESC, m.id LIMIT ${SIZE} OFFSET ${p * SIZE}`).all(...args);
+        const log = id => { const l = KH.people(K.amla(id, ''), staffOf(id), ''), n = (...r) => l.filter(x => r.includes(x.role)).map(x => x.name); return { nazim: n('nazim', 'sarbarah'), naib: n('naib'), qari: n('teacher') }; }; // har madrase ke log, naam se
         return json({ boss, idare, domain: PT.DOMAIN, size: SIZE, page: p, total: db.prepare(`SELECT COUNT(*) n ${from}${w.join(' AND ')}`).get(...args).n, sum: { ...sums(base).get() }, cities,
-          list: list.map(m => ({ ...m, active: !!m.active, heads: heads.filter(h => h.mid === m.id).map(h => `${h.name} (${ROLES[h.role].en})`) })) });
+          list: list.map(m => ({ ...m, active: !!m.active, log: log(m.id) })) });
       }
       if (act === '/hazri' && (req.method === 'GET' || mine)) { // Mohtamim (Nazim-e-Ala) ki hazri: apni khud lagata hai, ya Admin
         const l = db.prepare("SELECT r.id, r.name, r.role, i.name iname FROM rishte r LEFT JOIN idare i ON i.id=r.idara WHERE r.role='principal' AND ? IN (0, r.idara) ORDER BY r.idara, r.name LIMIT 2000").all(me.only), b = req.method === 'GET' ? { date: new URLSearchParams(req.url.split('?')[1]).get('d') } : JSON.parse(await read(req, 2000));

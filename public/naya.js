@@ -9,12 +9,12 @@
     const t = day(), m = t.slice(0, 7), inM = x => String(x || '').startsWith(m);
     if (me.many) {
       const s = data.madaris?.sum; if (!s) return null; const bal = s.income - s.expense;
-      return { present: s.present, marked: s.marked, inc: s.income, exp: s.expense, parts: [
-        ['gate', L('Attendance today', 'آج کی حاضری'), s.marked ? pct(s.present, s.marked) + '%' : L('Not marked', 'نہیں لگی'), 'hbache'],
-        ['dome', L('Madaris', 'مدارس'), L(`${fmt(s.n)} madaris, ${fmt(s.students)} students`, `${fmt(s.n)} مدارس، ${fmt(s.students)} طلباء`), 'madaris', fmt(s.n)],
-        ['left', L('Qari', 'قاری'), L(`${fmt(s.qarip)} of ${fmt(s.qari)} present`, `${fmt(s.qari)} میں سے ${fmt(s.qarip)} حاضر`), 'hqari', fmt(s.qari)],
+      return { many: s, marked: 0, inc: s.income, exp: s.expense, parts: [
+        ['gate', L('Children', 'بچے'), L(`${fmt(s.students)} in ${fmt(s.n)} madaris`, `${fmt(s.n)} مدارس میں ${fmt(s.students)}`), 'madaris', fmt(s.students)],
+        ['dome', L('Madaris', 'مدارس'), L(`${fmt(s.n)} madaris`, `${fmt(s.n)} مدارس`), 'madaris', fmt(s.n)],
+        ['left', L('Qari', 'قاری'), L(`${fmt(s.qari)} in all madaris`, `تمام مدارس میں ${fmt(s.qari)}`), 'madaris', fmt(s.qari)],
         ['right', L('Funds', 'فنڈ'), rs(bal), 'pfunds'],
-        ['tower', L('Attendance not marked', 'حاضری نہیں لگی'), L(`${fmt(s.nahin)} madaris`, `${fmt(s.nahin)} مدارس`), 'hbache', fmt(s.nahin)]] };
+        ['tower', L('Nazim', 'ناظم'), L(`${fmt(s.nazim)} Nazim, ${fmt(s.naib)} Naib Nazim`, `${fmt(s.nazim)} ناظم، ${fmt(s.naib)} نائب ناظم`), 'madaris', fmt(s.nazim)]] };
     }
     const st = mine() ? DB.students.filter(s => s.cls === me.cls) : DB.students, at = DB.satt.filter(x => x.date === t && (!mine() || x.cls === me.cls)), p = at.filter(x => here(x.status)).length, due = money || can('mfees') || can('fees') ? unpaid() : [];
     const inc = sum(DB.accounts.filter(a => a.kind === 'Income' && inM(a.date)), 'amount'), exp = sum(DB.accounts.filter(a => a.kind === 'Expense' && inM(a.date)), 'amount') + sum(DB.expenses.filter(a => inM(a.d)), 'a'), paisa = money || can('accounts') || can('mfunds');
@@ -47,7 +47,7 @@
   function paint() {
     if (!F) return; const ps = F.parts.filter(p => can(p[3])), now = ps.find(p => p[0] === X.part), idx = ORDER.filter(k => k === 'apart' || ps.some(p => p[0] === k));
     const gate = ps.find(p => p[0] === 'gate'), right = ps.find(p => p[0] === 'right'), dome = ps.find(p => p[0] === 'dome');
-    $q('.ny-l', box).innerHTML = money ? card(gate[3], L('Fees due', 'باقی فیس'), fmt(F.due), rs(F.feedue), cells(F.students - F.due, F.students, 1)) : card(gate[3], gate[1], F.marked ? pct(F.present, F.marked) + '<small>%</small>' : '—', F.marked ? L(`${fmt(F.present)} of ${fmt(F.marked)} present`, `${fmt(F.marked)} میں سے ${fmt(F.present)} حاضر`) : L('Not marked today', 'آج نہیں لگی'), cells(F.present, F.marked, 1));
+    $q('.ny-l', box).innerHTML = F.many ? card('madaris', gate[1], fmt(F.many.students), `${L(`in ${fmt(F.many.n)} madaris`, `${fmt(F.many.n)} مدارس میں`)}<em>${L('Nazim', 'ناظم')} ${fmt(F.many.nazim)}</em><em>${L('Naib Nazim', 'نائب ناظم')} ${fmt(F.many.naib)}</em><em>${L('Qari', 'قاری')} ${fmt(F.many.qari)}</em>`, '') : money ? card(gate[3], L('Fees due', 'باقی فیس'), fmt(F.due), rs(F.feedue), cells(F.students - F.due, F.students, 1)) : card(gate[3], gate[1], F.marked ? pct(F.present, F.marked) + '<small>%</small>' : '—', F.marked ? L(`${fmt(F.present)} of ${fmt(F.marked)} present`, `${fmt(F.marked)} میں سے ${fmt(F.present)} حاضر`) : L('Not marked today', 'آج نہیں لگی'), cells(F.present, F.marked, 1));
     $q('.ny-r', box).innerHTML = F.inc === null ? (dome ? card('daily', dome[1], fmt(F.wrote), L(`of ${fmt(F.students)} written today`, `${fmt(F.students)} میں سے آج لکھی گئی`), cells(F.wrote, F.students)) : '') : right ? card(right[3], L('This month', 'اس ماہ'), rs(F.inc - F.exp), `<em class="in">${L('In', 'آمدن')} ${rs(F.inc)}</em><em class="out">${L('Out', 'خرچ')} ${rs(F.exp)}</em>`, two(F.inc, F.exp)) : '';
     const name = now ? now[1] : X.part === 'apart' ? L('Every part', 'ہر حصہ') : L('The madrasa, part by part', 'مدرسہ، حصہ بہ حصہ'), sub = now ? now[2] : X.part === 'apart' ? L('Each one is a page of the app', 'ہر ایک ایپ کا ایک صفحہ ہے') : L('Press a part, or play the tour', 'کوئی حصہ دبائیں، یا سیر چلائیں');
     $q('.ny-log', box).innerHTML = `<button type="button" class="ny-p" data-tour aria-label="${X.tour ? L('Stop the tour', 'سیر روکیں') : L('Play the tour', 'سیر چلائیں')}"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="${X.tour ? 'M6 4h4v16H6zM14 4h4v16h-4z' : 'M7 4l13 8-13 8z'}"/></svg></button><div class="ny-n"><b>${name}</b><span>${sub}</span></div>${now ? `<button type="button" class="ny-o" data-go="${now[3]}">${L('Open', 'کھولیں')}</button>` : ''}<div class="ny-rail">${idx.map(k => { const p = ps.find(x => x[0] === k); return `<button type="button" data-k="${k}" class="${X.part === k ? 'on' : ''}" aria-label="${p ? p[1] : L('Every part', 'ہر حصہ')}"><i></i></button>`; }).join('')}</div>`;
@@ -79,6 +79,9 @@
     if (sel) { sel.classList.add('ny-x'); $a('[data-c]', d).forEach(b => b.onclick = () => { sel.selectedIndex = +b.dataset.c; sel.dispatchEvent(new Event('change', { bubbles: true })); }); const on = $q('[aria-pressed=true]', d); if (on) on.parentNode.scrollLeft += on.getBoundingClientRect().left - on.parentNode.getBoundingClientRect().left - 20; }
   }
   const st1 = setSt; setSt = function (...a) { st1(...a); dial(); };
+
+  // madrase ke card par roshni mouse ke saath chalti hai
+  document.addEventListener('pointermove', e => { const c = e.pointerType === 'mouse' && e.target.closest?.('.px-mc'); if (!c) return; const r = c.getBoundingClientRect(); c.style.setProperty('--mx', e.clientX - r.left + 'px'); c.style.setProperty('--my', e.clientY - r.top + 'px'); }, { passive: true });
 
   const render0 = render; render = function () { render0(); attach(); dial(); };
 })();
