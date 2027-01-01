@@ -46,7 +46,7 @@ input{width:100%;padding:13px 14px;border-radius:12px;border:2px solid transpare
 .err{background:#7a1f1fcc;border-radius:10px;padding:10px;font-size:14px}.note{font-size:14px;color:#fbe9b7;line-height:1.5}
 .link{text-decoration:none;color:#d9b45b;font-size:14px;padding:4px}input[readonly]{background:#e7efe9}
 .pick{width:100%;padding:13px 15px;border:1px solid #d9b45b66;border-radius:14px;background:#ffffff12;color:#fff;font:inherit;text-align:left;cursor:pointer}.pick b,.pick small{display:block}.pick small{margin-top:3px;font-size:13.5px;color:#fbe9b7}.pick:hover,.pick:focus-visible{background:#ffffff26;border-color:#ffe6a3;outline:0}
-.help{font-size:14px}.help summary{cursor:pointer;color:#d9b45b;list-style:none;padding:4px}.help summary::-webkit-details-marker{display:none}.help summary:focus-visible,.btn:focus-visible,.link:focus-visible{outline:2px solid #ffe6a3;outline-offset:3px;border-radius:8px}
+.naya{text-align:center}button.link{background:none;border:0;font-family:inherit;cursor:pointer;min-height:40px}.help{font-size:14px}.help summary{cursor:pointer;color:#d9b45b;list-style:none;padding:4px}.help summary::-webkit-details-marker{display:none}.help summary:focus-visible,.btn:focus-visible,.link:focus-visible{outline:2px solid #ffe6a3;outline-offset:3px;border-radius:8px}
 @keyframes in{from{opacity:0;transform:translateY(16px);filter:blur(8px)}}@keyframes shine{to{background-position:-220% 0}}@keyframes tw{0%,100%{opacity:.15}50%{opacity:1}}
 @keyframes sb{to{transform:translate(-100%,0);opacity:.1}}@keyframes st{to{transform:translate(100%,0);opacity:.1}}
 @media (max-height:760px){.logo{width:250px}.book{width:140px;margin:8px 0 12px}h1{font-size:30px}}
@@ -60,6 +60,11 @@ ${step || `<div class="panel" id="login">${bad}
 <input name="name" placeholder="Email ya username" aria-label="Email ya username" autocomplete="username" autocapitalize="none" required value="${setup ? 'admin' : ''}">
 <input name="password" type="password" placeholder="${setup ? 'Naya password (kam az kam 10)' : 'Password'}" aria-label="Password" autocomplete="${setup ? 'new-password' : 'current-password'}" required>
 <button class="btn"><span>${setup ? 'Admin banayein' : 'Login'}</span></button></form>
+${setup ? '' : `<button type="button" class="pick naya" id="naya"><b>Create account</b><small>Zimmedar hazraat apne logon ke account yahan se banayein</small></button>
+<button type="button" class="link" id="wapas" hidden>← Sirf login</button>
+<script>{const $=i=>document.getElementById(i),p=$('login'),f=p.querySelector('form'),s=f.querySelector('.btn span'),n=document.createElement('p'),k='naya_account';n.className='note';n.textContent='Naya account banane ke liye pehle apna login karein. Us ke baad account banane wala safha khul jaye ga. Aap ka apna account nahin hai? Apne Nazim ya Admin se link mangwayein.';
+const mode=on=>{on?sessionStorage.setItem(k,1):sessionStorage.removeItem(k);on?f.prepend(n):n.remove();s.textContent=on?'Aage barhein':'Login';$('naya').hidden=on;$('wapas').hidden=!on};
+$('naya').onclick=()=>{mode(true);f.querySelector('[name=name]').focus()};$('wapas').onclick=()=>mode(false);if(sessionStorage.getItem(k))mode(true)}</script>`}
 <details class="help"><summary>Password bhool gaye?</summary><p class="note">Apne madrase ke Nazim ya Admin se naya link mangwayein. Us link se aap khud naya password banayenge.</p></details></div>`}
 </main></body></html>`;
 };

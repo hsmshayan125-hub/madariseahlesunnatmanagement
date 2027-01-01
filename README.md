@@ -64,5 +64,6 @@ App mein ✦ button, phir 🎤. `.env` mein (Render par Environment mein):
 - Har upload par GitHub Actions (`.github/workflows/check.yml`) khud jaanchta hai: ohday aur ijazat, madaris ka alag rehna, server ko achanak band karna, backup wapas lana, 1000 jumle AI ke, aur code ya purani history mein koi password to nahin.
 - 3 dafa ghalat password par 30 second ka intezar. Mera Account > Devices se kisi aik device ko logout kiya ja sakta hai.
 - Admin: Mera Account > Security check portal ko ajnabi ki tarah aazmata hai. Activity par likha aata hai ke record mukammal hai ya bahar se badla gaya. `tests/hamla.test.js` har upload par yahi darwaze khud aazmata hai.
+- Login page ka "Create account": Admin, Mohtamim ya Nazim apna login kar ke seedha naya account banane wale safhe par jata hai. Naye bande ko link milta hai aur password woh khud banata hai. Bahar ka koi shakhs khud account nahin bana sakta.
 ## Password bhool jayein
 `.env` (ya Render) mein `APP_PASSWORD=naya` aur `ADMIN_RESET=1` rakh kar ek dafa chalayein, phir `ADMIN_RESET` hata dein.
