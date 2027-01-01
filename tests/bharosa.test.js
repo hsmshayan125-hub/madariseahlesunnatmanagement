@@ -21,6 +21,9 @@ test('page, headers aur hadd', async t => {
   for (const u of ['/api/data', '/plus.js', '/portal.js', '/safhe.js', '/api/bache?id=1', '/api/madaris/amla?role=nazim', '/api/log', '/m/logo.png', '/api/users', '/api/madaris', '/api/jaiza', '/api/register', '/api/mera', '/p/abc.jpeg', '/khazana.js', '/backup.json', '/audit', '/data/madarsa.db', '/../server.js', '/.env']) assert.equal((await c.get(u)).code, 401, u);
   assert.equal(await c.login('admin', p, { 'accept-language': '' }), 403, 'program'); assert.equal(await c.login('admin', p, { origin: 'https://bura.example' }), 403, 'doosri site');
   assert.equal(await c.login('admin', p), 303);
+  // "admin" naam se pehli dafa: app se pehle apna email aur naya password
+  const qadam = await c.get('/'); assert.match(qadam.text, /action="\/mera-email"/); assert.equal(qadam.head.get('x-app'), null);
+  const np = pass(), r0 = await c.post('/mera-email', new URLSearchParams({ full: 'Bara Admin', email: 'bara@imtihan.pk', password: np, again: np }).toString()); assert.equal(r0.code, 303, r0.text); c.cookie = /sid=[a-f0-9]+/.exec(r0.head.get('set-cookie'))[0];
   const page = await c.get('/'), tag = page.head.get('etag');
   // har safhe ka apna pata: login ke baad app, us se pehle login page
   for (const u of ['/portal', '/portal/madaris', '/portal/madaris/1/students', '/portal/account/two-step']) { const r = await c.get(u), x = await client(s).get(u); assert.deepEqual([r.code, r.head.get('etag'), r.head.get('x-app')], [200, tag, '1'], u); assert.deepEqual([x.code, x.head.get('x-app')], [200, null], u); assert.match(x.text, /action="\/login"/); }

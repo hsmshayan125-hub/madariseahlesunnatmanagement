@@ -12,7 +12,7 @@ test('ajnabi ke liye sab band', async () => {
   assert.ok(api.length > 20); for (const u of api) { assert.equal((await x.get(u)).code, 401, 'GET ' + u); assert.equal((await x.post(u, {})).code, 401, 'POST ' + u); }
   // mojood aur na-mojood naam ka jawab bilkul aik jaisa
   const body = async n => { const c = client(s); const r = await c.call('POST', '/login', new URLSearchParams({ name: n, password: 'ghalat-lafz-1' }).toString(), { 'content-type': 'application/x-www-form-urlencoded' }); return [r.code, r.text.replaceAll(n, '')].join(); };
-  assert.equal(await body('admin'), await body('koi-nahin@x.pk'));
+  assert.equal(await body('admin'), await body('koi-nahin'));
   const h = (await x.get('/')).head; for (const k of ['content-security-policy', 'x-content-type-options', 'x-frame-options', 'referrer-policy', 'permissions-policy']) assert.ok(h.get(k), k);
   assert.equal(await s.kill(), 0);
 });

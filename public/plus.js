@@ -3,7 +3,7 @@
 (() => {
   const L = (e, u) => lang === 'ur' ? u : e, me = SRV.me, LS = localStorage, $q = (s, r = document) => r.querySelector(s), $a = (s, r = document) => [...r.querySelectorAll(s)];
   const get = (k, d) => { try { return JSON.parse(LS.getItem(k)) ?? d; } catch { return d; } }, put = (k, v) => LS.setItem(k, JSON.stringify(v));
-  const RU = { director: 'ایڈمن ڈائریکٹر', admin: 'ایڈمن', principal: 'مہتمم (ناظمِ اعلیٰ)', nazim: 'ناظم / پرنسپل', naib: 'نائب ناظم / وائس پرنسپل', teacher: 'قاری / استاد', accmanager: 'اکاؤنٹس مینیجر', accounts: 'اکاؤنٹس' };
+  const RU = { director: 'ایڈمن ڈائریکٹر', admin: 'ایڈمن', principal: 'مہتمم (ناظمِ اعلیٰ)', sarbarah: 'سربراہ', nazim: 'ناظم / پرنسپل', naib: 'نائب ناظم / وائس پرنسپل', teacher: 'قاری / استاد', accmanager: 'اکاؤنٹس مینیجر', accounts: 'اکاؤنٹس' };
   const roleName = r => L(ROLE[r] || r, RU[r] || r), side = r => r === 'accounts' || r === 'accmanager', money = side(me.role);
   const now = () => Date.now(), day = (n = 0) => new Date(now() + 18e6 + n * 864e5).toISOString().slice(0, 10);
 
@@ -95,7 +95,7 @@ ${H} body #gh .px-top{display:flex;justify-content:space-between;align-items:fle
   };
 
   // ---------- menu aur ijazat ----------
-  const PNAME = { director: ['Admin Portal', 'ایڈمن پورٹل'], admin: ['Admin Portal', 'ایڈمن پورٹل'], principal: ['Mohtamim Portal', 'مہتمم پورٹل'], nazim: ['Nazim Portal', 'ناظم پورٹل'], naib: ['Naib Nazim Portal', 'نائب ناظم پورٹل'], teacher: ['Ustad Portal', 'استاد پورٹل'] }, pname = () => L(...(PNAME[me.role] || ['Accounts Portal', 'اکاؤنٹس پورٹل'])); window.pxName = pname;
+  const PNAME = { director: ['Admin Portal', 'ایڈمن پورٹل'], admin: ['Admin Portal', 'ایڈمن پورٹل'], principal: ['Mohtamim Portal', 'مہتمم پورٹل'], sarbarah: ['Madrasa Portal', 'مدرسہ پورٹل'], nazim: ['Nazim Portal', 'ناظم پورٹل'], naib: ['Naib Nazim Portal', 'نائب ناظم پورٹل'], teacher: ['Ustad Portal', 'استاد پورٹل'] }, pname = () => L(...(PNAME[me.role] || ['Accounts Portal', 'اکاؤنٹس پورٹل'])); window.pxName = pname;
   const mineH = me.role === 'teacher' || me.role === 'principal' || money;
   // har safha: naam, nishan, Urdu naam, aur aik line ke yahan kya hota hai
   const PN = {
@@ -111,7 +111,7 @@ ${H} body #gh .px-top{display:flex;justify-content:space-between;align-items:fle
   const BAR = { all: nav('home', 'madaris', 'hbache', 'pfees', 'more'), nazim: nav('home', 'mbache', 'mhazri', 'mfees', 'more'), money: nav('home', 'accounts', 'fees', 'expenses', 'more'), naib: nav('home', 'students', 'cattend', 'accounts', 'more'), teacher: nav('home', 'cattend', 'daily', 'students', 'events') };
   const SHORT = { fees: 'Fees', expenses: 'Expenses', hbache: 'Attendance', mhazri: 'Attendance', home: 'Home', more: 'More' };
   const role0 = applyRole, setNav = () => NAV.splice(0, NAV.length, ...Y.menu(ITEM));
-  applyRole = function () { role0(); if (!ME) return; setNav(); BN.splice(0, BN.length, ...(me.many ? BAR.all : money ? BAR.money : BAR[me.role]).map(n => [n[0], SHORT[n[0]] || n[1], n[2]])); };
+  applyRole = function () { role0(); if (!ME) return; setNav(); BN.splice(0, BN.length, ...(me.many ? BAR.all : money ? BAR.money : BAR[me.role] || BAR.naib).map(n => [n[0], SHORT[n[0]] || n[1], n[2]])); };
   R.more = () => Y.fill(Y.MENU, ITEM).filter(g => g[1].some(n => n[0] !== 'home')).map(g => `<div class="px-g">${g[0]}</div>${qa(g[1].filter(n => n[0] !== 'home').map(n => [n[0], n[1], n[2]]))}`).join('');
   // ---------- portal.js: madaris, jaiza, users, amle ki hazri, events, daily report, register, mera account ----------
   const rs = n => 'Rs ' + fmt(n || 0), stat = (l, v) => `<span>${l}<b>${v}</b></span>`;
@@ -129,9 +129,12 @@ ${H} body #gh .px-top{display:flex;justify-content:space-between;align-items:fle
 
   // ---------- home ----------
   const home0 = R.home, spots = (c = 'card ') => me.many || !(me.spots > 1) ? '' : `<section class="${c}gc px-mad"><div><small>${L('Madrasa open now', 'ابھی کھلا مدرسہ')}</small><b>${esc(me.mname)}</b></div><span class="px-row"><button class="px-b pri" onclick="pxSwitch()">${L('Change madrasa', 'مدرسہ بدلیں')}</button></span></section>`; // aik login, kai madaris
+  // bilkul khali madrasa: pehle teen kaam, tarteeb se
+  const shuru = () => { if (me.many || !can('admission') || DB.students.length) return ''; const q = [[DB.classes.length, 'classes', L('Add your classes', 'اپنی کلاسیں شامل کریں'), L('For example Hifz, Nazra.', 'مثلاً حفظ، ناظرہ۔'), L('Add Class', 'کلاس شامل کریں'), ",{sub:'new'}"], [0, 'admission', L('Admit the first student', 'پہلا بچہ داخل کریں'), L('Name, father, class and fee.', 'نام، والد، کلاس اور فیس۔'), L('New Admission', 'نیا داخلہ'), ''], can('invite') && [0, 'invite', L('Bring your staff in', 'اپنے عملے کو شامل کریں'), L('Send each person a link on WhatsApp.', 'ہر ایک کو واٹس ایپ پر لنک بھیجیں۔'), L('Create Account', 'نیا اکاؤنٹ'), '']].filter(Boolean), at = q.findIndex(x => !x[0]);
+    return `<section class="card gc px-m px-shuru"><h3>${L('Start here', 'یہاں سے شروع کریں')}</h3>${q.map((x, i) => `<div class="px-p"><div><b>${i + 1}. ${x[2]}</b><small>${x[3]}</small></div>${x[0] ? `<span class="px-tag">${L('Done', 'مکمل')}</span>` : `<button type="button" class="px-b${i === at ? ' pri' : ''}" onclick="go('${x[1]}'${x[5]})">${x[4]}</button>`}</div>`).join('')}</section>`; };
   R.home = () => { // har ohde ka apna dashboard, rang aur shakal aik
-    const top = spots('') + X.myCard(); if (me.many) return Y.platHome(top); if (money) return Y.moneyHome(top);
-    const h = home0(); return me.role === 'nazim' ? Y.nazimHome(top, h) : h.includes('id="gh"') ? h.replace('<section', () => top + '<section') : spots() + X.myCard() + h;
+    const top = spots('') + shuru() + X.myCard(); if (me.many) return Y.platHome(top); if (money) return Y.moneyHome(top);
+    const h = home0(); return me.role === 'nazim' ? Y.nazimHome(top, h) : h.includes('id="gh"') ? h.replace('<section', () => top + '<section') : spots() + shuru() + X.myCard() + h;
   };
   // dashboard apni marzi se: upar neeche karna aur chhupana (is device par yaad rehta hai)
   const BLOCK = { ny3: ['3D madrasa', 'تھری ڈی مدرسہ'], 'px-meri': ['My attendance', 'میری حاضری'], 'px-mad': ['Madaris', 'مدارس'], pipe: ['Overview', 'جائزہ'], dash: ['Buttons', 'بٹن'], ask: ['Search', 'تلاش'], goal: ['Attendance', 'حاضری'], two: ['Summary', 'خلاصہ'] };
@@ -274,7 +277,7 @@ ${H} body #gh .px-top{display:flex;justify-content:space-between;align-items:fle
     show(L('Version history', 'پرانے ورژن'), skel(4));
     let v, h; try { [v, h] = await Promise.all(['/api/versions', '/api/sehat'].map(async u => { const r = await SRV.api(u + '?mid=' + mid, 'GET'); if (!r.ok) throw 0; return r.json(); })); } catch { return show(L('Version history', 'پرانے ورژن'), `<p>${L('Internet is needed for this.', 'اس کے لیے انٹرنیٹ چاہیے۔')}</p>`); }
     const say = w => Object.entries(w).map(([k, n]) => { const [a, t] = k.split(' '), an = L(...(AN[a] || [a, a])); return t ? `${n} ${L(...(TN[t] || [t, t]))} ${an}` : an; }).join(', ') || L('Saved', 'محفوظ ہوا');
-    const box = show(L('Version history', 'پرانے ورژن'), `<p>${esc(mname)}. ${L(`Last backup: ${h.lastBackup}. ${h.ok}% of requests worked in the last 30 days.`, `آخری بیک اپ: ${h.lastBackup}۔ پچھلے 30 دن میں ${h.ok}% درخواستیں ٹھیک رہیں۔`)}</p>` + v.list.map(x => `<div class="px-p"><div><b>${when(x.at)}</b><small>${esc([x.by, say(x.what)].filter(Boolean).join(' • '))}</small></div>${x.now ? `<span class="px-tag">${L('Now', 'موجودہ')}</span>` : `<button class="px-b" data-v="${x.rev}">${L('Bring back', 'واپس لائیں')}</button>`}</div>`).join(''));
+    const box = show(L('Version history', 'پرانے ورژن'), `<p>${esc(mname)}. ${L(`Last backup: ${h.lastBackup}. ${h.ok}% of requests worked in the last 30 days.`, `آخری بیک اپ: ${h.lastBackup}۔ پچھلے 30 دن میں ${h.ok}% درخواستیں ٹھیک رہیں۔`)} ${!h.ai ? L('Gtech AI has no key yet.', 'جی ٹیک اے آئی کی key نہیں لگی۔') : h.aiOk === false ? L('Gtech AI is not answering right now.', 'جی ٹیک اے آئی اس وقت جواب نہیں دے رہا۔') : ''}</p>` + v.list.map(x => `<div class="px-p"><div><b>${when(x.at)}</b><small>${esc([x.by, say(x.what)].filter(Boolean).join(' • '))}</small></div>${x.now ? `<span class="px-tag">${L('Now', 'موجودہ')}</span>` : `<button class="px-b" data-v="${x.rev}">${L('Bring back', 'واپس لائیں')}</button>`}</div>`).join(''));
     $a('[data-v]', box).forEach(b => b.onclick = async () => {
       const x = v.list.find(y => y.rev == b.dataset.v);
       if (!await ask(L('Bring back this version?', 'یہ ورژن واپس لائیں؟'), L(`All data of ${mname} will go back to how it was on ${when(x.at)}. Work after that will be removed from the app. A copy of today's data is kept first.`, `${mname} کا سارا ڈیٹا ${when(x.at)} جیسا ہو جائے گا۔ اس کے بعد کا کام ایپ سے ہٹ جائے گا۔ پہلے آج کے ڈیٹا کی کاپی رکھ لی جائے گی۔`), L('Bring back', 'واپس لائیں'))) return pxVersions(mid);

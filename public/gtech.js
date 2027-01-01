@@ -48,7 +48,7 @@ window.guard = (t, o) => {
   const btn = document.createElement('button'), box = document.createElement('dialog');
   btn.id = 'mg-btn'; btn.textContent = '✦'; btn.title = 'Gtech AI'; box.id = 'mg';
   box.innerHTML = `<header><b>Gtech AI</b><span id="mg-tools"><button type="button" id="mg-vol" title="آواز">🔊</button><button type="button" id="mg-x">بند</button></span></header><div id="mg-log" aria-live="polite"></div>
-    <form><button type="button" id="mg-mic" title="بول کر بتائیں">🎤</button><input id="mg-in" autocomplete="off" maxlength="600" placeholder="بولیں یا لکھیں" dir="auto"><button>بھیجیں</button></form>`;
+    <form><button type="button" id="mg-mic" title="بول کر بتائیں">🎤</button><input id="mg-in" autocomplete="off" maxlength="3000" placeholder="بولیں یا لکھیں" dir="auto"><button>بھیجیں</button></form>`;
   document.head.append(css); document.body.append(btn, box);
   const log = box.querySelector('#mg-log'), input = box.querySelector('#mg-in');
   const el = (tag, text, cls) => { const e = document.createElement(tag); if (text !== undefined) e.textContent = text; if (cls) e.className = cls; return e; };
@@ -67,8 +67,9 @@ window.guard = (t, o) => {
   const synth = window.speechSynthesis, loadVoices = () => { voices = synth ? synth.getVoices().filter(v => /^ur/i.test(v.lang)) : []; };
   if (synth) { loadVoices(); synth.addEventListener?.('voiceschanged', loadVoices); }
   const hush = () => { spk++; busy = true; audio.onended = null; audio.pause(); synth?.cancel(); clearTimeout(timer); rec?.abort(); };
-  const ready = () => { busy = false; start(); };
-  const stopAll = () => { hush(); ready(); };
+  let jawab = false; // Gtech ne sawal poocha: jawab ke liye pukaar dobara nahin chahiye
+  const ready = () => { busy = false; if (jawab && on) { called = Date.now() + 12000; input.placeholder = 'جی، فرمائیے…'; setTimeout(() => { if (Date.now() >= called) paint(); }, 12100); } jawab = false; start(); };
+  const stopAll = () => { jawab = false; hush(); ready(); };
 
   // pehle ElevenLabs (key ho to), warna browser ki Urdu awaz (Microsoft Edge aur Android mein mojood). Bolte waqt mic band rehta hai.
   async function speak(text) {
@@ -137,7 +138,7 @@ window.guard = (t, o) => {
     if (on) { off(); return; }
     if (!(window.SpeechRecognition || window.webkitSpeechRecognition)) return add('اس براؤزر میں بولنے کی سہولت نہیں ہے۔ گوگل کروم استعمال کریں، یا لکھ کر بتائیں۔', 'mg-w');
     on = true; fails = 0; paint(); stopAll();
-    if (!listen.told) { listen.told = true; add('میں سن رہا ہوں۔ ہر بات سے پہلے «جی ٹیک» بولیں، مثلاً: جی ٹیک، احمد کی فیس جمع کرو۔ اس کے بغیر میں کچھ نہیں کروں گا۔'); }
+    if (!listen.told) { listen.told = true; add('میں سن رہا ہوں۔ ہر بات سے پہلے «جی ٹیک» بولیں، مثلاً: جی ٹیک، احمد کی فیس جمع کرو۔ اس کے بغیر میں کچھ نہیں کروں گا۔ جب میں سوال پوچھوں تو سیدھا جواب دے دیں۔'); }
   }
   document.addEventListener('visibilitychange', () => { if (document.hidden) rec?.abort(); else if (!busy) start(); }); // doosre tab mein mic band
   function finish(out) {
@@ -148,7 +149,7 @@ window.guard = (t, o) => {
     for (const a of r.actions || []) {
       if (a.type === 'go') {
         const p = pxPage(a.page); // har ohde ka apna safha
-        if (p) { go(p); box.close(); } else r = { ...r, text: 'آپ کو اس صفحے کی اجازت نہیں ہے۔', say: '' };
+        if (p) { go(p, a.id ? { id: a.id } : undefined); box.close(); } else r = { ...r, text: 'آپ کو اس صفحے کی اجازت نہیں ہے۔', say: '' };
       } else if (a.type === 'receipt') { box.close(); showRc(Number(a.id)); }
     }
     const d = add(r.text);
@@ -167,7 +168,8 @@ window.guard = (t, o) => {
       }; });
       d.append(bar);
     }
-    log.scrollTop = log.scrollHeight;
+    if (r.sada && show.told !== r.sada) { show.told = r.sada; d.append(el('div', r.sada === 'had' ? '⚠ آج کے AI سوال پورے ہو گئے ہیں۔ کل تک سادہ جواب ملیں گے۔' : '⚠ بڑا AI اس وقت جواب نہیں دے رہا، اس لیے یہ سادہ جواب ہے۔ تھوڑی دیر بعد دوبارہ پوچھیں۔', 'mg-w')); }
+    log.scrollTop = log.scrollHeight; jawab = r.type === 'confirm' || /[؟?]\s*$/.test(r.text || '');
     speak(r.say || r.text);
   }
   async function send(text) {

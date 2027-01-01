@@ -938,7 +938,7 @@ const u=window.__gtu||(window.__gtu=d.textContent.trim()),mk=c=>{const i=new Ima
 g.id='gt';g.setAttribute('role','img');g.setAttribute('aria-label','Made by GTech Global Technologies');g.innerHTML='<div class="gt-s"><div class="gt-glow"></div></div><div class="gt-bar"><i></i></div>';
 const s=g.firstChild;s.append(a,b);s.insertAdjacentHTML('beforeend','<div class="gt-rg"></div><div class="gt-sw"><i></i></div><div class="gt-vg"></div>');iv.append(g);g.onclick=out;addEventListener('keydown',kd);
 Promise.race([Promise.all([a.decode(),b.decode()]),new Promise(r=>setTimeout(r,800))]).catch(()=>{}).then(()=>{g.classList.add('on');setTimeout(out,red?1200:3700)})}
-const stop=()=>{done=1;V.en.pause();V.ur.pause()},skip=()=>{if(done)return;stop();bye()},
+const stop=()=>{done=1;V.en.pause();V.ur.pause()},skip=()=>{if(done)return;stop();exit()},
 ended=()=>{if(done)return;stop();const u=L=='ur';G.lang=L;G.querySelector('b').textContent=u?'دارالعلوم میمن':'Darul Uloom Memon';G.querySelector('small').textContent=u?'نیو میمن مسجد، کراچی':'New Memon Masjid, Karachi';G.classList.add('on');setTimeout(exit,red?500:1600)};
 T.onclick=e=>{const b=e.target.closest('button');b&&setLang(b.dataset.l)};K.onclick=skip;S.onclick=()=>{M=M?0:1;S.classList.remove('hint');snd()};P.onclick=()=>{F.classList.remove('paused');play()};
 addEventListener('keydown',e=>{if(!done&&e.key=='Escape')skip()});document.addEventListener('visibilitychange',()=>{if(document.hidden&&!done)cur().pause()});

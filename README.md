@@ -4,6 +4,7 @@
 1. Node.js 22.13 ya naya install karein (nodejs.org).
 2. ZIP ko Extract All karein.
 3. start.bat par double click karein, pehli dafa server password banayein.
+4. Email ke khane mein `admin` aur wahi password likhein. Safha aap ka email aur naya password maangega. Us ke baad sirf email se andar jayein.
 
 ## Gmail lagana
 1. Google Account > Security > 2-Step Verification on karein.
@@ -13,16 +14,18 @@
 ## Render par online
 1. Saari files GitHub par upload karein (.env kabhi nahin).
 2. Render > New Web Service. Build: npm install   Start: npm start
-3. Environment: APP_PASSWORD, GMAIL_USER, GMAIL_APP_PASSWORD
+3. Environment: GMAIL_USER, GMAIL_APP_PASSWORD (Gmail marzi ho to).
+   APP_PASSWORD sirf bilkul pehli dafa chahiye (jab data khali ho). Pehla account email par aa jaye to ise hata dein.
 4. ZAROORI: Disks mein disk add karein (mount path /var/data) aur DATA_DIR=/var/data rakhein.
    Warna har deploy par data mit jayega.
 
 ## Ohday (upar se neeche)
 | Ohda | Kya kar sakta hai |
 |---|---|
-| Admin Director | Tamam madaris, tamam users. Sab se bara. Pehla account `admin` yehi hai. |
+| Admin Director | Tamam madaris, tamam users. Sab se bara. Pehla account `admin` yehi hai: pehli dafa andar aate hi us ka email lagta hai. |
 | Admin | Tamam madaris dekhna, naya madrasa add ya band karna, Mohtamim aur neeche walon ke account |
 | Mohtamim (Nazim-e-Ala) | Tamam madaris dekhna aur chalana, un ke Nazim aur amle ke account. Madrasa add ya band nahin kar sakta |
+| Sarbarah | Jis ne khud account banaya: sirf apne naye madrase ka sab kuch, aur us ke amle ke account |
 | Nazim / Principal | Apne madrase ka sab kuch, aur us ke Naib, Ustad aur Accounts ke account |
 | Naib Nazim / Vice Principal | Apne madrase ka poora nizam: fees, fund, record, programs |
 | Qari / Ustad | Sirf apni class |
@@ -42,7 +45,7 @@ App mein ✦ button, phir 🎤. `.env` mein (Render par Environment mein):
 
 - Mic sirf `localhost` ya `https` par chalta hai. Google Chrome behtar hai.
 - AI key ke BAGHAIR bhi Urdu, Roman Urdu aur English samajhta hai, aur Urdu mein jawab deta hai. Naam Urdu ya English, dono mein ho sakte hain (احمد = Ahmed).
-- AI key ho lekin credit ya internet khatam ho jaye to yehi apna dimagh khud kaam sambhal leta hai.
+- AI key ho lekin credit ya internet khatam ho jaye to yehi apna dimagh khud kaam sambhal leta hai. Server chalte hi Render ke Logs mein likha aata hai: "Gtech AI theek hai" ya "Gtech AI ka masla".
 - Mic hamesha Urdu (`ur-PK`) mein sunta hai.
 - Awaz: ElevenLabs key na ho to browser ki muft Urdu awaz bolti hai. Computer par Microsoft Edge mein kholein; Chrome (computer) mein Urdu awaz nahin hoti.
 - Likhne wala har kaam "Haan" ke baad hi save hota hai.
@@ -64,6 +67,10 @@ App mein ✦ button, phir 🎤. `.env` mein (Render par Environment mein):
 - Har upload par GitHub Actions (`.github/workflows/check.yml`) khud jaanchta hai: ohday aur ijazat, madaris ka alag rehna, server ko achanak band karna, backup wapas lana, 1000 jumle AI ke, aur code ya purani history mein koi password to nahin.
 - 3 dafa ghalat password par 30 second ka intezar. Mera Account > Devices se kisi aik device ko logout kiya ja sakta hai.
 - Admin: Mera Account > Security check portal ko ajnabi ki tarah aazmata hai. Activity par likha aata hai ke record mukammal hai ya bahar se badla gaya. `tests/hamla.test.js` har upload par yahi darwaze khud aazmata hai.
-- Login page ka "Create account": Admin, Mohtamim ya Nazim apna login kar ke seedha naya account banane wale safhe par jata hai. Naye bande ko link milta hai aur password woh khud banata hai. Bahar ka koi shakhs khud account nahin bana sakta.
+- Login page par sirf **Create account** hai: email aur password. Email naya ho to naam aur madrase ka naam poochh kar account ban jata hai. Email pehle se ho to usi se andar khul jata hai.
+- Khud banaya hua account ("Sarbarah") apna alag, khali madrasa pata hai ("Online madaris"). Woh kisi aur madrase ko nahin dekh sakta. Admin use dekh sakte hain, Mohtamim nahin.
+- Jo log pehle se kisi madrase mein kaam karte hain un ko Nazim app ke andar se link bhejte hain, password woh khud banate hain.
+- Khud bane hue madaris ki hadein (Environment mein badal sakte hain): `KHUD_MB` 25 (har madrasa), `KHUD_SAB_MB` 300 (sab mila kar), `KHUD_AI` 40 AI sawal roz (har madrasa), `KHUD_AI_SAB` 200 roz (sab mila kar). Aik internet address se ghante mein 5, sab mila kar din mein 200 naye account.
+- Email ki tasdeeq nahin hoti (Gmail na laga ho to us par kuch nahin bheja ja sakta).
 ## Password bhool jayein
 `.env` (ya Render) mein `APP_PASSWORD=naya` aur `ADMIN_RESET=1` rakh kar ek dafa chalayein, phir `ADMIN_RESET` hata dein.

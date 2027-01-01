@@ -32,7 +32,7 @@ const money = (d, month) => {
 };
 
 function ginti(d, staff, day) {
-  const month = day.slice(0, 7), now = (d.satt || []).filter(x => x.date === day), p = people(d, staff, day), f = fees(d, month).filter(x => !x.free), m = money(d, month), n = r => p.filter(x => x.role === r).length, np = r => p.filter(x => x.role === r && here(x.status)).length, paid = f.filter(x => x.paid);
+  const month = day.slice(0, 7), now = (d.satt || []).filter(x => x.date === day), p = people(d, staff, day), f = fees(d, month).filter(x => !x.free), m = money(d, month), is = (x, r) => x.role === r || (r === 'nazim' && x.role === 'sarbarah'), n = r => p.filter(x => is(x, r)).length, np = r => p.filter(x => is(x, r) && here(x.status)).length, paid = f.filter(x => x.paid);
   return { students: (d.students || []).length, classes: (d.classes || []).length, qari: n('teacher'), nazim: n('nazim'), naib: n('naib'), muhtamim: n('principal'), payers: f.length, feetotal: sum(f, 'fee'), paidsum: sum(paid, 'fee'),
     marked: now.length, present: now.filter(x => here(x.status)).length, qarip: np('teacher'), nazimp: np('nazim'), naibp: np('naib'), muhtamimp: np('principal'), income: m.in, expense: m.out, paid: paid.length };
 }

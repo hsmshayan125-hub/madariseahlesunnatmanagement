@@ -5,6 +5,7 @@ const ROLES = {
   director: { rank: 100, en: 'Admin Director', all: true },
   admin: { rank: 90, en: 'Admin', all: true },
   principal: { rank: 70, en: 'Mohtamim (Nazim-e-Ala)', all: true }, // apne idare ke tamam madaris ka zimmedar; madrasa add ya band sirf Admin
+  sarbarah: { rank: 55, en: 'Sarbarah (Head)' }, // jis ne khud email se account aur apna madrasa banaya: apne madrase ka sara kaam akela bhi kar sakta hai
   nazim: { rank: 50, en: 'Nazim / Principal' },
   naib: { rank: 40, en: 'Naib Nazim / Vice Principal' },
   teacher: { rank: 10, en: 'Qari / Ustad' },
@@ -15,6 +16,7 @@ const MAAL = ['accounts','salaries','expenses','khata'], SCHOOLWIDE = ALL.filter
 const SEE = { read: ALL, write: [] }; // Admin aur Mohtamim har madrase ka data dekhte hain; likhta sirf madrasa khud hai
 const RULES = {
   director: SEE, admin: SEE, principal: SEE,
+  sarbarah: { read: ALL, write: SCHOOLWIDE },
   nazim: { read: ALL, write: ['tatt','hazri','leaves','notices'] }, // apna poora madrasa dekhta hai; amle ki hazri, chhutti aur elaan us ke. Baqi indraj Naib Nazim ka.
   naib: { read: ALL, write: SCHOOLWIDE }, // madrase ka poora nizam: fees, fund, bacho aur ustad ka record, events
   // hazri: neeche walay sirf apni dekhte aur lagate hain (hazriOk)
@@ -31,7 +33,7 @@ const MONEYP = ['home','portal','accounts','fees','expenses','salary','shazri','
 const PERM = {
   director: BOSS, admin: BOSS, principal: [...PLAT,'shazri'],
   nazim: ['home','mbache','daily','results','mhazri','alerts','shazri','register','mfees','mfunds','mevents','leave','notices','staff','invite','mera','backup','more'],
-  naib: ENTRY, teacher: ['results','alerts','home','students','cattend','daily','shazri','register','events','backup','mera'], accmanager: MONEYP, accounts: MONEYP
+  sarbarah: [...ENTRY, 'staff', 'invite'], naib: ENTRY, teacher: ['results','alerts','home','students','cattend','daily','shazri','register','events','backup','mera'], accmanager: MONEYP, accounts: MONEYP
 };
 const rank = role => ROLES[role]?.rank || 0;
 const head = role => rank(role) >= 40; // jo doosron ki hazri dekhta aur lagata hai
@@ -133,7 +135,7 @@ function apply(store, me, ch) {
     if (!rule.write.includes('accounts')) denied++; else { note('edit', 'pay', '-', store.pay, clean(ch.pay)); store.pay = clean(ch.pay); }
   }
   if (ch.name && ch.name !== store.auth?.n) {
-    if (rank(me.role) < 70) denied++; else { note('edit', 'name', '-', store.auth?.n, clean(String(ch.name))); store.auth = { ...store.auth, n: clean(String(ch.name)) }; }
+    if (rank(me.role) < 70 && me.role !== 'sarbarah') denied++; else { note('edit', 'name', '-', store.auth?.n, clean(String(ch.name))); store.auth = { ...store.auth, n: clean(String(ch.name)) }; }
   }
   return { denied, changed: log.length > 0, log };
 }

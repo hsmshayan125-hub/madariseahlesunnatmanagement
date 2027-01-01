@@ -120,15 +120,5 @@ ${Z} aside.su-s>.su-sd{position:sticky!important;z-index:5;height:0;margin:0;pad
 
   const more0 = R.more; R.more = () => `<button type="button" class="px-b" style="width:100%;margin:4px 0" onclick="pxKholo()">${L('Search every page', 'ہر صفحے میں تلاش')}</button>` + more0();
   const render0 = render; render = function () { render0(); if (S.r !== 'login') { offer(); patti(); } };
-  // ---------- login page ka "Create account": login ke baad seedha naya account banane par ----------
-  window.pxNaya = async () => {
-    if (!me.many) return can('invite') ? go('invite') : show(L('Create account', 'نیا اکاؤنٹ'), `<p>${L('Your designation cannot create accounts. Ask your Nazim or Admin.', 'آپ کے عہدے سے اکاؤنٹ نہیں بن سکتا۔ اپنے ناظم یا ایڈمن سے کہیں۔')}</p>`);
-    const top = can('invite') ? `<button type="button" class="px-i" data-top><span><b>${L('Admin or Mohtamim', 'ایڈمن یا مہتمم')}</b><small>${L('Sees more than one madrasa', 'ایک سے زیادہ مدارس دیکھتا ہے')}</small></span></button>` : '';
-    const box = show(L('Create account: where?', 'نیا اکاؤنٹ: کہاں کا؟'), `${top}<p style="margin:14px 0 6px">${L('Nazim, Naib Nazim, Qari or Accounts: choose their madrasa', 'ناظم، نائب ناظم، قاری یا اکاؤنٹس: ان کا مدرسہ چنیں')}</p><div class="su-k"><input type="search" autocomplete="off" aria-label="${L('Search madrasa', 'مدرسہ تلاش کریں')}" placeholder="${L('Search madrasa...', 'مدرسہ تلاش کریں...')}"></div><div data-l>${skel(3)}</div>`), i = $q('input', box), out = $q('[data-l]', box); let t = 0;
-    const load = async () => { const q = i.value.trim(), r = await SRV.api('/api/madaris?q=' + encodeURIComponent(q), 'GET').then(r => r.json()).catch(() => null); if (!out.isConnected || i.value.trim() !== q) return;
-      out.innerHTML = !r?.list ? `<p>${L('No internet. Try again.', 'انٹرنیٹ نہیں ہے۔ دوبارہ کوشش کریں۔')}</p>` : r.list.slice(0, 30).map(m => `<button type="button" class="px-i" data-m="${Number(m.id)}"><span><b>${esc(m.name)}</b><small>${esc([m.area, m.city].filter(Boolean).join(', '))}</small></span></button>`).join('') || `<p>${L('Nothing found', 'کچھ نہیں ملا')}</p>`; };
-    i.oninput = () => { clearTimeout(t); t = setTimeout(load, 250); }; box.onclick = e => { const m = e.target.closest('[data-m]'); if (m) { close(); go('minvite', { id: +m.dataset.m }); } else if (e.target.closest('[data-top]')) { close(); go('invite'); } }; await load();
-  };
   render();
-  if (sessionStorage.getItem('naya_account')) { sessionStorage.removeItem('naya_account'); (function ruko() { $q('#iv,#mp') ? setTimeout(ruko, 300) : pxNaya(); })(); }
 })();

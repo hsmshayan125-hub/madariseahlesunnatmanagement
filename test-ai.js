@@ -11,7 +11,7 @@ const store = { db: { classes: ['ناظرہ', 'حفظ', 'تجوید', 'درس ن
   for (let i = 0; i < n; i++) {
     const text = all[Math.floor(i * all.length / n)];
     try {
-      const r = await chat({}, store, { id: 1, name: 'admin', role: 'principal', cls: '' }, text, process.env);
+      const r = await chat({}, () => store, { id: 1, name: 'admin', role: 'principal', cls: '' }, text, process.env);
       out.push(`${text}\n  jawab: ${r.text}\n  page: ${r.actions.map(a => a.page || a.type).join(',')}\n  tajweez: ${(r.lines || []).join(' | ')}\n`);
     } catch (e) { out.push(`${text}\n  NAAKAM: ${e.message}\n`); }
     console.log(`${i + 1}/${n}`);
