@@ -22,7 +22,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        kaam: ['node --test --test-reporter=spec tests/ohday.test.js', 'node --test --test-reporter=spec tests/portal.test.js', 'node --test --test-reporter=spec tests/bharosa.test.js tests/offline.test.js', 'node --test --test-reporter=spec tests/hamla.test.js', 'cp test-jumlay.js jumlay.txt tests/ && node tests/test-jumlay.js']
+        kaam: ['node --test --test-reporter=spec tests/ohday.test.js', 'node --test --test-reporter=spec tests/portal.test.js', 'node --test --test-reporter=spec tests/bharosa.test.js tests/offline.test.js', 'node --test --test-reporter=spec tests/hamla.test.js tests/khud.test.js', 'cp test-jumlay.js jumlay.txt tests/ && node tests/test-jumlay.js']
     steps:
       - uses: actions/checkout@v4
         with: { persist-credentials: false }

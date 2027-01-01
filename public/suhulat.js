@@ -120,15 +120,19 @@ ${Z} aside.su-s>.su-sd{position:sticky!important;z-index:5;height:0;margin:0;pad
 
   const more0 = R.more; R.more = () => `<button type="button" class="px-b" style="width:100%;margin:4px 0" onclick="pxKholo()">${L('Search every page', 'ہر صفحے میں تلاش')}</button>` + more0();
   const render0 = render; render = function () { render0(); if (S.r !== 'login') { offer(); patti(); } };
-  // ---------- login page ka "Create account": login ke baad seedha naya account banane par ----------
-  window.pxNaya = async () => {
-    if (!me.many) return can('invite') ? go('invite') : show(L('Create account', 'نیا اکاؤنٹ'), `<p>${L('Your designation cannot create accounts. Ask your Nazim or Admin.', 'آپ کے عہدے سے اکاؤنٹ نہیں بن سکتا۔ اپنے ناظم یا ایڈمن سے کہیں۔')}</p>`);
-    const top = can('invite') ? `<button type="button" class="px-i" data-top><span><b>${L('Admin or Mohtamim', 'ایڈمن یا مہتمم')}</b><small>${L('Sees more than one madrasa', 'ایک سے زیادہ مدارس دیکھتا ہے')}</small></span></button>` : '';
-    const box = show(L('Create account: where?', 'نیا اکاؤنٹ: کہاں کا؟'), `${top}<p style="margin:14px 0 6px">${L('Nazim, Naib Nazim, Qari or Accounts: choose their madrasa', 'ناظم، نائب ناظم، قاری یا اکاؤنٹس: ان کا مدرسہ چنیں')}</p><div class="su-k"><input type="search" autocomplete="off" aria-label="${L('Search madrasa', 'مدرسہ تلاش کریں')}" placeholder="${L('Search madrasa...', 'مدرسہ تلاش کریں...')}"></div><div data-l>${skel(3)}</div>`), i = $q('input', box), out = $q('[data-l]', box); let t = 0;
-    const load = async () => { const q = i.value.trim(), r = await SRV.api('/api/madaris?q=' + encodeURIComponent(q), 'GET').then(r => r.json()).catch(() => null); if (!out.isConnected || i.value.trim() !== q) return;
-      out.innerHTML = !r?.list ? `<p>${L('No internet. Try again.', 'انٹرنیٹ نہیں ہے۔ دوبارہ کوشش کریں۔')}</p>` : r.list.slice(0, 30).map(m => `<button type="button" class="px-i" data-m="${Number(m.id)}"><span><b>${esc(m.name)}</b><small>${esc([m.area, m.city].filter(Boolean).join(', '))}</small></span></button>`).join('') || `<p>${L('Nothing found', 'کچھ نہیں ملا')}</p>`; };
-    i.oninput = () => { clearTimeout(t); t = setTimeout(load, 250); }; box.onclick = e => { const m = e.target.closest('[data-m]'); if (m) { close(); go('minvite', { id: +m.dataset.m }); } else if (e.target.closest('[data-top]')) { close(); go('invite'); } }; await load();
-  };
+  // ---------- khud banaye hue account: Nazim, Mohtamim ya Admin ki manzoori ----------
+  if (can('staff')) {
+    const { data, fetchIt, post, roleName, sendLink } = window.KIT, K0 = 'darkhwast', lao = () => fetchIt(K0, '/api/darkhwast'), list = () => data[K0]?.list || []; 
+    window.pxDk = () => list().length;
+    window.pxDarkhwast = () => {
+      const box = show(L('New accounts', 'نئے اکاؤنٹ'), list().map(d => `<div class="px-m" data-d="${d.n}" style="padding:14px 0;border-top:1px solid var(--line)"><div><b>${esc(d.name)}</b><br><small><bdi>${esc(d.login)}</bdi><br>${esc(d.mname)}</small></div><label>${L('Designation', 'عہدہ')}<select data-r>${d.roles.map(r => `<option value="${r}"${r === d.role ? ' selected' : ''}>${esc(roleName(r))}</option>`).join('')}</select></label><label data-cl>${L('Class', 'کلاس')}<select data-c><option value="">${L('Later', 'بعد میں')}</option>${d.classes.map(c => `<option>${esc(c)}</option>`).join('')}</select></label><div class="px-row"><button type="button" class="px-b pri" data-y>${L('Approve', 'منظور')}</button><button type="button" class="px-b bad" data-n>${L('Reject', 'نامنظور')}</button></div></div>`).join('') || `<p>${L('No one is waiting.', 'کوئی انتظار میں نہیں۔')}</p>`);
+      $a('[data-d]', box).forEach(x => { const n = +x.dataset.d, r = $q('[data-r]', x), cl = $q('[data-cl]', x), f = () => { cl.hidden = r.value !== 'teacher'; cl.style.display = cl.hidden ? 'none' : ''; }; r.onchange = f; f();
+        const bhejo = async b => { $a('button', x).forEach(e => { e.disabled = true; }); const j = await post('/api/darkhwast', { n, ...b }); for (const k in data) if (k.startsWith('users')) delete data[k]; await lao(); if (j?.key) return sendLink(j.mname, j); list().length ? pxDarkhwast() : close(); if (j) A(b.act === 'haan' ? L('Approved. They can use the app now ✔', 'منظور ہو گیا۔ اب وہ ایپ چلا سکتے ہیں ✔') : L('Rejected', 'نامنظور کر دیا')); };
+        $q('[data-y]', x).onclick = () => bhejo({ act: 'haan', role: r.value, cls: r.value === 'teacher' ? $q('[data-c]', x).value : '' }); $q('[data-n]', x).onclick = () => bhejo({ act: 'nahin' }); });
+    };
+    const r1 = render; render = function () { r1(); const pg = $q('main.pg'), n = list().length; if (!pg || !n || !['home', 'staff', 'musers'].includes(S.r)) return;
+      const c = document.createElement('div'); c.className = 'card px-mad'; c.style.marginBottom = '14px'; c.innerHTML = `<div><b>${n === 1 ? L('1 new account is waiting', '1 نیا اکاؤنٹ انتظار میں ہے') : L(`${n} new accounts are waiting`, `${n} نئے اکاؤنٹ انتظار میں ہیں`)}</b><small>${esc(list().slice(0, 3).map(d => d.name).join(', '))}</small></div><span class="px-row"><button type="button" class="px-b pri">${L('See', 'دیکھیں')}</button></span>`; $q('button', c).onclick = pxDarkhwast; pg.prepend(c); };
+    lao(); setInterval(() => { if (!document.hidden && !$q('dialog[open]')) SRV.api('/api/darkhwast', 'GET').then(r => r.ok ? r.json() : null).then(j => { if (!j) return; const k = j.list.map(d => d.n).join(); if (k === list().map(d => d.n).join()) return; data[K0] = j; if (!$q('#app :is(input,textarea,select):focus')) render(); }).catch(() => {}); }, 45000);
+  }
   render();
-  if (sessionStorage.getItem('naya_account')) { sessionStorage.removeItem('naya_account'); (function ruko() { $q('#iv,#mp') ? setTimeout(ruko, 300) : pxNaya(); })(); }
 })();

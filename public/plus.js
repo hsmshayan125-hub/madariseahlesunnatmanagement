@@ -115,7 +115,7 @@ ${H} body #gh .px-top{display:flex;justify-content:space-between;align-items:fle
   R.more = () => Y.fill(Y.MENU, ITEM).filter(g => g[1].some(n => n[0] !== 'home')).map(g => `<div class="px-g">${g[0]}</div>${qa(g[1].filter(n => n[0] !== 'home').map(n => [n[0], n[1], n[2]]))}`).join('');
   // ---------- portal.js: madaris, jaiza, users, amle ki hazri, events, daily report, register, mera account ----------
   const rs = n => 'Rs ' + fmt(n || 0), stat = (l, v) => `<span>${l}<b>${v}</b></span>`;
-  const kit = { L, me, $q, $a, show, ask, close, data, fetchIt, need, post, skel, failed, roleName, day, stat, rs, leaveOk: () => leaveOk() }, X = PORTAL(kit), Y = SAFHE(kit, X); Object.assign(kit, { FORM_OK: () => FORM.has(S.r), pageName: k => UT(k), attOn: () => { att = true; } }); window.KIT = kit; // suhulat.js ke liye
+  const kit = { L, me, $q, $a, show, ask, close, data, fetchIt, need, post, skel, failed, roleName, day, stat, rs, leaveOk: () => leaveOk() }, X = PORTAL(kit), Y = SAFHE(kit, X); Object.assign(kit, { sendLink: X.k.sendLink, FORM_OK: () => FORM.has(S.r), pageName: k => UT(k), attOn: () => { att = true; } }); window.KIT = kit; // suhulat.js ke liye
 
   // ---------- maali goshwara: is mahine ki aamdan aur kharch ----------
   R.portal = () => {
@@ -174,6 +174,7 @@ ${H} body #gh .px-top{display:flex;justify-content:space-between;align-items:fle
     if (fp) { const u = unpaid(); if (u.length) add('fe' + t.slice(0, 7) + u.length, L(`Fees due: ${u.length} students`, `باقی فیس: ${u.length} طلباء`), rs(u.reduce((n, s) => n + +s.fee, 0)), fp); }
     if (can('homework')) DB.homework.filter(h => h.due === t || h.due === day(1)).slice(0, 10).forEach(h => add('hw' + h.id, L(`Homework due: ${h.c}`, `ہوم ورک: ${h.c}`), h.due + ' • ' + String(h.d || '').slice(0, 60), 'homework'));
     if (can('works')) DB.works.filter(w => w.dl && w.dl <= day(3) && w.p < 100).slice(0, 10).forEach(w => add('wk' + w.id + w.dl, L(`Deadline: ${w.t}`, `آخری تاریخ: ${w.t}`), w.dl, 'works'));
+    if (window.pxDk?.()) add('dk' + data.darkhwast.list.map(d => d.n).join(), L(`New accounts waiting: ${pxDk()}`, `نئے اکاؤنٹ انتظار میں: ${pxDk()}`), L('Approve or reject', 'منظور یا نامنظور کریں'), 'staff');
     X.news(add, can);
     DB.notices.filter(n => n.date >= day(-7) && (n.to === 'All' || !mine() || n.to === me.cls)).slice(0, 5).forEach(n => add('nt' + n.id, L(`Notice: ${n.title}`, `اعلان: ${n.title}`), String(n.body || '').slice(0, 80), can('notices') ? 'notices' : ''));
     return l;
