@@ -134,14 +134,14 @@ ${H} body #gh .px-top{display:flex;justify-content:space-between;align-items:fle
     const h = home0(); return me.role === 'nazim' ? Y.nazimHome(top, h) : h.includes('id="gh"') ? h.replace('<section', () => top + '<section') : spots() + X.myCard() + h;
   };
   // dashboard apni marzi se: upar neeche karna aur chhupana (is device par yaad rehta hai)
-  const BLOCK = { 'px-meri': ['My attendance', 'میری حاضری'], 'px-mad': ['Madaris', 'مدارس'], pipe: ['Overview', 'جائزہ'], dash: ['Buttons', 'بٹن'], ask: ['Search', 'تلاش'], goal: ['Attendance', 'حاضری'], two: ['Summary', 'خلاصہ'] };
+  const BLOCK = { ny3: ['3D madrasa', 'تھری ڈی مدرسہ'], 'px-meri': ['My attendance', 'میری حاضری'], 'px-mad': ['Madaris', 'مدارس'], pipe: ['Overview', 'جائزہ'], dash: ['Buttons', 'بٹن'], ask: ['Search', 'تلاش'], goal: ['Attendance', 'حاضری'], two: ['Summary', 'خلاصہ'] };
   let arranging = false;
   const nameOf = b => Object.keys(BLOCK).find(k => b.classList.contains(k));
   function arrange() {
     const g = $q('#gh'); if (!g) return;
     const top = g.firstElementChild, saved = get('madarsa_home', null); let blocks = [...g.children].slice(1).filter(nameOf);
     if (saved || arranging) {
-      const vis = saved?.o || blocks.map((b, i) => [nameOf(b), Number(getComputedStyle(b).order) || 0, i]).sort((a, b) => a[1] - b[1] || a[2] - b[2]).map(x => x[0]), at = b => { const i = vis.indexOf(nameOf(b)); return i < 0 ? 99 : i; };
+      const vis = saved?.o || blocks.map((b, i) => [nameOf(b), Number(getComputedStyle(b).order) || 0, i]).sort((a, b) => a[1] - b[1] || a[2] - b[2]).map(x => x[0]), at = b => { const i = vis.indexOf(nameOf(b)); return i < 0 ? (b.classList.contains('ny3') ? -1 : 99) : i; };
       blocks = blocks.sort((a, b) => at(a) - at(b)); g.classList.add('px-own'); g.append(...blocks);
     }
     const hide = new Set(saved?.h || []);

@@ -77,3 +77,11 @@ test('backup wapas lane ki mashq', async t => {
   // doosre madrase ka restore pehle ko na chhue
   const id = (await c.post('/api/madaris', { name: 'Madrasa Do' })).json.id, two = await c.naib(id); assert.equal((await c.post('/api/restore', { data: good, sure: 'HAAN', m: id })).code, 200); const d = (await two.data()).data; assert.deepEqual([d.auth.n, d.db.students.length], ['Madrasa Do', 2]); await two.save('students', [], ['1']); assert.equal((await now()).students.length, 2);
 });
+test('naya design ki files: login ke baghair khulti hain, aur kuch nahin khulta', async () => {
+  const s = await start(folder(), { APP_PASSWORD: pass() }), x = client(s), page = await x.get('/'), dir = /\/naya\/[a-f0-9]{12}\//.exec(page.text)?.[0]; assert.ok(dir);
+  const files = fs.readdirSync(path.join(__dirname, '..', 'public', 'naya')); assert.ok(files.length > 10);
+  for (const f of files) { const r = await x.get(dir + f); if (f.endsWith('.txt')) { assert.equal(r.code, 404, f); continue; } assert.equal(r.code, 200, f); assert.match(r.head.get('cache-control'), /immutable/, f); }
+  for (const u of [dir + '../server.js', dir + '..%2fserver.js', dir + 'nahin.js', '/naya/', '/naya/home.js', '/naya.js', '/naya.css']) { const r = await x.get(u); assert.ok([401, 404].includes(r.code), u + ' ' + r.code); assert.doesNotMatch(r.text, /require\(|R\.cattend/); }
+  assert.match(page.text, /id="v-home"/, 'home page sirf seedhe pate par'); assert.doesNotMatch((await x.get('/portal/students')).text, /id="v-home"/);
+  assert.equal(await s.kill(), 0);
+});

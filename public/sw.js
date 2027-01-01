@@ -6,11 +6,12 @@ const page = t => new Response(t, { headers: { 'Content-Type': 'text/html; chars
 
 async function keep(res) { // sirf asli app ka page (login page nahin)
   const c = await caches.open(C), old = await c.match(APP, { ignoreVary: true });
-  const want = [...new Set([...(await res.clone().text()).matchAll(/["(>](\/(?:m\/)?[\w-]+\.(?:js|jpg|png|woff2)\?v=\w+)/g)].map(m => m[1]))];
+  const text = await res.clone().text(), naya = /\/naya\/\w{12}\//.exec(text)?.[0]; // naya design ki files: pate mein hi un ka number hai
+  const want = [...new Set([...text.matchAll(/["(>](\/(?:m\/)?[\w-]+\.(?:js|jpg|png|woff2)\?v=\w+|\/naya\/\w{12}\/[\w-]+\.(?:jpg|woff2))/g)].map(m => m[1]))];
   // wahi page ho to bhi dekho ke us ki har file mojood hai (pehle koi file reh gayi ho to ab aa jaye)
   if (old && old.headers.get('etag') === res.headers.get('etag') && (await Promise.all(want.map(x => c.match(x, { ignoreVary: true })))).every(Boolean)) return;
   await c.put(APP, res);
-  for (const r of await c.keys()) { const u = new URL(r.url); if (u.search && !want.includes(u.pathname + u.search)) await c.delete(r); }
+  for (const r of await c.keys()) { const u = new URL(r.url); if (u.pathname.startsWith('/naya/') ? !u.pathname.startsWith(naya) : u.search && !want.includes(u.pathname + u.search)) await c.delete(r); }
   await c.addAll(want);
 }
 self.addEventListener('install', () => self.skipWaiting());
@@ -32,5 +33,6 @@ self.addEventListener('fetch', e => {
     } catch { return (isApp(u.pathname) && await kept()) || page(OFF); }
   })());
   else if (u.pathname.startsWith('/p/')) e.respondWith(caches.match(e.request, { ignoreVary: true }).then(async r => { if (r) return r; r = await fetch(e.request); if (r.ok) { const c = await caches.open(C); e.waitUntil(c.put(e.request, r.clone())); } return r; })); // bachon ki tasveer: logout par mit jati hai
+  else if (u.pathname.startsWith('/naya/')) e.respondWith(caches.match(e.request, { ignoreVary: true }).then(async r => { if (r) return r; r = await fetch(e.request); if (r.ok && await kept()) { const c = await caches.open(C); e.waitUntil(c.put(e.request, r.clone())); } return r; })); // 3D madrasa: aik dafa aa jaye to offline bhi chale
   else if (u.search.startsWith('?v=') && /\.(js|jpg|png|woff2)$/.test(u.pathname)) e.respondWith(caches.match(e.request, { ignoreVary: true }).then(r => r || fetch(e.request)));
 });

@@ -58,3 +58,9 @@ test('data, login aur baqi page ko haath nahin', async () => {
   const b = browser(); b.net = site('a1'); for (const [u, o] of [['/api/data', { mode: 'cors' }], ['/api/data?rev=1&mid=1', { mode: 'cors' }], ['/login', { method: 'POST' }], ['/users', {}], ['/audit', {}], ['/backup.json', {}], ['/qari', {}], ['https://fonts.gstatic.com/a.js?v=1', { mode: 'cors' }]]) assert.equal(await b.go(u, o), undefined, u);
   b.stores.set('purana-cache', new Map()); await b.activate(); assert.equal(b.stores.has('purana-cache'), false);
 });
+test('naya design ki files: offline bhi, aur naya version aate hi purani saaf', async () => {
+  const b = browser(), pg = t => u => u.pathname === '/' ? new Response(`<script>const NDIR="/naya/${t}/"</script><script src="/boot.js?v=1"></script><style>@font-face{src:url(/naya/${t}/inter.woff2)}</style>`, { headers: { 'X-App': '1', ETag: `"${t}"` } }) : new Response('f ' + u.pathname), A = 'aaaaaaaaaaaa', B = 'bbbbbbbbbbbb';
+  b.net = pg(A); await b.go('/'); await b.go(`/naya/${A}/part3d.js`, { mode: 'cors' }); assert.deepEqual(b.kept(), ['/', '/boot.js?v=1', `/naya/${A}/inter.woff2`, `/naya/${A}/part3d.js`]);
+  b.net = off; assert.equal(await (await b.go(`/naya/${A}/part3d.js`, { mode: 'cors' })).text(), `f /naya/${A}/part3d.js`);
+  b.net = pg(B); await b.go('/'); assert.deepEqual(b.kept(), ['/', '/boot.js?v=1', `/naya/${B}/inter.woff2`]);
+});

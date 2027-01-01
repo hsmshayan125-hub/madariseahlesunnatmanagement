@@ -322,7 +322,7 @@ body{font:15px/1.55 "Segoe UI",system-ui,sans-serif;background:var(--bg);color:v
 form{display:grid;gap:10px;margin:0 0 14px;max-width:460px}form:last-child{margin:0}input,select,button{font:inherit;padding:10px 12px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--fg)}button{background:var(--card);font-weight:600;cursor:pointer}a{color:var(--acc)}p{color:var(--fg2);margin:0 0 12px}
 table{width:100%;border-collapse:collapse;font-size:13.5px;word-break:break-word}td{padding:10px 8px;border-top:1px solid var(--line);vertical-align:top}small{color:var(--fg2)}</style>${body}`;
 const field = (n, ph, type = 'text', extra = 'required') => `<input name="${n}" type="${type}" placeholder="${ph}" ${extra}>`;
-const loginPage = require('./login');
+const loginPage = o => require('./login')({ dir: NDIR, ...o });
 function usersPage(me) {
   const passForm = `<section><h3>Apna password badlein</h3><form method="post" action="/password">${field('old', 'Purana password', 'password')}${field('password', 'Naya password', 'password', 'required minlength="8"')}<button>Badlein</button></form></section>`, back = '<p><a href="/">← App par wapas</a></p>';
   if (rank(me.role) < 70 || !me.mid) return html(back + passForm); const mad = `<input type="hidden" name="m" value="${me.mid}">`;
@@ -334,7 +334,7 @@ function usersPage(me) {
 }
 
 // chhoti script files memory mein: naam ke saath nishan (?v=) lagta hai, is liye browser badalne tak dobara nahin mangta
-const APP = ['boot.js', 'sync.js', 'gtech.js', 'portal.js', 'safhe.js', 'plus.js', 'suhulat.js'], FILES = new Map([...APP, 'sw.js'].map(f => { // APP: isi tarteeb se chalti hain
+const APP = ['boot.js', 'sync.js', 'gtech.js', 'portal.js', 'safhe.js', 'plus.js', 'naya.js', 'suhulat.js'], FILES = new Map([...APP, 'sw.js'].map(f => { // APP: isi tarteeb se chalti hain
   const raw = fs.readFileSync(path.join(__dirname, 'public', f));
   return ['/' + f, { raw, gz: zlib.gzipSync(raw), tag: crypto.createHash('sha256').update(raw).digest('hex').slice(0, 16) }];
 }));
@@ -352,6 +352,17 @@ const MEDIA = new Map([...fs.readdirSync(path.join(__dirname, 'public', 'm')).fi
   const raw = fs.readFileSync(path.join(__dirname, 'public', f));
   return ['/' + f, { raw, type: TYPE[f.split('.').pop()], tag: crypto.createHash('sha256').update(raw).digest('hex').slice(0, 16) }];
 }));
+// naya design: public/naya ki files (home page, login aur 3D madrasa). Login se pehle bhi khulti hain: in mein sirf design hai, koi data nahin.
+// pata /naya/<nishan>/file hai: koi file badle to nishan badal jata hai, is liye browser hamesha rakh sakta hai
+const NTYPE = { js: 'text/javascript', css: 'text/css', jpg: 'image/jpeg', webp: 'image/webp', woff2: 'font/woff2' };
+const NAYA = new Map(fs.readdirSync(path.join(__dirname, 'public', 'naya')).filter(f => NTYPE[f.split('.').pop()]).sort().map(f => { const raw = fs.readFileSync(path.join(__dirname, 'public', 'naya', f)), type = NTYPE[f.split('.').pop()]; return [f, { raw, type, gz: /^text/.test(type) ? zlib.gzipSync(raw) : null }]; }));
+const NTAG = crypto.createHash('sha256').update(Buffer.concat([...NAYA].flatMap(([f, x]) => [Buffer.from(f), x.raw]))).digest('hex').slice(0, 12), NDIR = `/naya/${NTAG}/`;
+function sendNaya(req, res, url) {
+  const [, tag, name] = /^\/naya\/([a-f0-9]{12})\/([\w-]+\.\w+)$/.exec(url) || [], f = NAYA.get(name); if (!f) return send(res, 404, { error: 'nahin mila' });
+  const now = tag === NTAG, h = { ETag: `"${NTAG}"`, Vary: 'Accept-Encoding', 'Cache-Control': now ? 'public, max-age=31536000, immutable' : 'no-cache' };
+  if (now && (req.headers['if-none-match'] || '').includes(NTAG)) return send(res, 304, '', f.type, h);
+  const zip = f.gz && /\bgzip\b/.test(req.headers['accept-encoding'] || ''); send(res, 200, zip ? f.gz : f.raw, f.type, zip ? { ...h, 'Content-Encoding': 'gzip' } : h);
+}
 function sendMedia(req, res, f) {
   const v = new URLSearchParams(req.url.split('?')[1]).get('v') === f.tag, n = f.raw.length;
   const h = { 'Content-Type': f.type, ETag: `"${f.tag}"`, 'Accept-Ranges': 'bytes', 'Cache-Control': v ? 'private, max-age=31536000, immutable' : 'private, no-cache' };
@@ -366,9 +377,9 @@ function sendMedia(req, res, f) {
 let page;
 function appPage() {
   if (!page) {
-    let h = fs.readFileSync(path.join(__dirname, 'public', 'index.html'), 'utf8'); for (const x of ['<!--BOOT-->', '<!--APP-->']) if (h.split(x).length !== 2) throw new Error('index.html badal gayi hai: ' + x);
-    const roles = `<script>const ROLE=${JSON.stringify(Object.fromEntries(Object.entries(ROLES).map(([k, r]) => [k, r.en])))},PERM=${JSON.stringify(PERM)}</script>`;
-    h = h.replace(/\/m\/[\w-]+\.\w+/g, x => { const f = MEDIA.get(x); if (!f) throw new Error('file nahin mili: ' + x); return x + '?v=' + f.tag; }).replace('<!--BOOT-->', () => roles + script('/' + APP[0])).replace('<!--APP-->', () => APP.slice(1).map(f => script('/' + f)).join(''));
+    let h = fs.readFileSync(path.join(__dirname, 'public', 'index.html'), 'utf8'); for (const x of ['<!--BOOT-->', '<!--NAYA-->', '<!--APP-->']) if (h.split(x).length !== 2) throw new Error('index.html badal gayi hai: ' + x);
+    const roles = `<script>const ROLE=${JSON.stringify(Object.fromEntries(Object.entries(ROLES).map(([k, r]) => [k, r.en])))},PERM=${JSON.stringify(PERM)},NDIR=${JSON.stringify(NDIR)}</script>`, css = fs.readFileSync(path.join(__dirname, 'public', 'naya.css'), 'utf8').replace(/NDIR\//g, () => NDIR);
+    h = h.replace(/\/m\/[\w-]+\.\w+/g, x => { const f = MEDIA.get(x); if (!f) throw new Error('file nahin mili: ' + x); return x + '?v=' + f.tag; }).replace('<!--BOOT-->', () => roles + script('/' + APP[0])).replace('<!--NAYA-->', () => `<style id="naya">${css}</style>`).replace('<!--APP-->', () => APP.slice(1).map(f => script('/' + f)).join(''));
     page = { raw: Buffer.from(h), gz: zlib.gzipSync(h), br: zlib.brotliCompressSync(h, { params: { [zlib.constants.BROTLI_PARAM_QUALITY]: 9 } }),
       tag: '"' + crypto.createHash('sha256').update(h).digest('hex').slice(0, 20) + '"' };
   }
@@ -446,6 +457,7 @@ const server = http.createServer(async (req, res) => {
     if (url === '/robots.txt') return send(res, 200, 'User-agent: *\nDisallow: /\n', 'text/plain');
     if (url === '/sw.js') return sendScript(req, res, FILES.get(url));
     if (url === '/logo.png' || url === '/icon.png') return sendMedia(req, res, MEDIA.get(url)); // login page ke liye
+    if (url.startsWith('/naya/') && (req.method === 'GET' || req.method === 'HEAD')) return sendNaya(req, res, url);
     const sid = cookie(req, 'sid');
     const ses = session(sid);
     const acct = ses ? byId(ses.uid) : null, me = acct ? seat(acct, ses, sid) : null;
@@ -513,7 +525,7 @@ const server = http.createServer(async (req, res) => {
     }
     if (url === '/logout') { endSession(sid); return page(`<script>['madarsa','madarsa_auth','madarsa_pay','srv_base','srv_user','srv_me','srv_rev','madarsa_read'].forEach(k=>localStorage.removeItem(k));Object.keys(localStorage).filter(k=>k.startsWith('adhoora:')).forEach(k=>localStorage.removeItem(k));sessionStorage.clear();(self.caches?caches.keys().then(k=>Promise.all(k.map(n=>caches.delete(n)))):Promise.resolve()).catch(()=>{}).then(()=>location.replace('/'))</script>`); }
     if (url === '/' || url === '/index.html' || /^\/portal(\/[\w-]{1,40}){0,6}\/?$/.test(url)) { // app ke har safhe ka apna pata
-      if (!me) return page(loginPage({ setup: !count() && !env.RENDER }));
+      if (!me) return page(loginPage({ setup: !count() && !env.RENDER, home: url === '/' }));
       if (me.must) return page(loginPage({ fresh: me.name }));
       if (me.pick) return page(loginPage({ choose: me.pick.map(r => ({ id: r.id, place: jagah(r), role: ROLES[r.role].en })) }));
       const p = appPage(), accept = String(req.headers['accept-encoding'] || '');
