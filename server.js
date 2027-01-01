@@ -118,6 +118,7 @@ if (env.RENDER && !db.prepare("SELECT 1 FROM nishan WHERE k='pate'").get()) { //
   if (!PT.slug(1)) snapshot('pehle-pate');
   tx(() => { if (!PT.slug(1)) PT.rakho(1, 'darululoommemon'); db.prepare("UPDATE idare SET name=? WHERE id=1 AND name='Darul Uloom Memon'").run(PT.MARKAZ.n[0]); db.prepare("INSERT INTO nishan VALUES('pate','1')").run(); });
 }
+{ const D = require('./saaf'); D.saaf(db, { K, tx, snapshot, audit, lafz: env.DATA_RESET }); console.log(D.ginti(db)); }
 daily(); setInterval(() => { try { daily(); for (const d of db.prepare('SELECT id, uid FROM darkhwast WHERE at<?').all(new Date(Date.now() - 60 * 864e5).toISOString())) tx(() => radd(d)); db.prepare('DELETE FROM audit WHERE at<?').run(new Date(Date.now() - 730 * 864e5).toISOString()); db.prepare('DELETE FROM devices WHERE at<?').run(Date.now() - 400 * 864e5); } catch (e) { console.error('Backup:', e.message); } }, 3600e3).unref();
 
 const load = me => K.load(me.mid), khali = me => JSON.stringify(view({ db: {}, auth: { n: me.mname } }, me)); // khali: Admin aur Mohtamim ki app mein kisi madrase ka data nahin bhara jata

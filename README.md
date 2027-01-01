@@ -80,6 +80,9 @@ App mein ✦ button, phir 🎤. `.env` mein (Render par Environment mein):
 - `/users` page par kisi bhi backup se, ya download ki hui .json file se restore ho sakta hai. Restore se pehle ki haalat bhi mehfooz hoti hai. Restore sirf khule hue madrase ka data badalta hai, users aur passwords nahin.
 - Ye folder usi disk par hai: hafte mein ek copy (`/backup.json` ya Gmail) bahar bhi rakhein.
 
+## Sara data naye siray se
+Render > Environment mein `DATA_RESET=` ke aage koi naya lafz (jaise `naya-2027`) rakh kar deploy karein. Pehle poori copy `data/backups/pehle-reset-<lafz>.db` mein banti hai, phir tamam madaris, bachay, hisaab aur account khatam. Sirf Admin Director ka account aur khali pehla madrasa (apni website ke pate ke saath) rehta hai. Aik lafz aik hi dafa chalta hai (`saaf.js`). Is waqt kitna data hai, yeh server chalte hi Logs mein `Data:` wali satar mein likha aata hai (bina kisi naam ke).
+
 ## Bharosa: hadaf
 - Kam az kam 99.5% requests theek (Settings > Version history mein asal ginti).
 - Server achanak band ho to: save shuda kuch zaya nahin (RPO 0), chand second mein wapas. Disk hi kharab ho jaye to: aakhri bahar wali copy tak (RPO = us copy ki tareekh), naya server lagane mein taqreeban aadha ghanta (RTO).

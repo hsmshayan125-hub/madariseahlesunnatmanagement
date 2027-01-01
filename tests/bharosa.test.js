@@ -88,3 +88,15 @@ test('naya design ki files: login ke baghair khulti hain, aur kuch nahin khulta'
   assert.match(page.text, /id="v-home"/, 'home page sirf seedhe pate par'); assert.doesNotMatch((await x.get('/portal/students')).text, /id="v-home"/);
   assert.equal(await s.kill(), 0);
 });
+
+test('DATA_RESET: pehle copy, phir sab khali; Admin ka account rehta hai; aik lafz aik hi dafa', async t => {
+  const dir = folder(), boss = pass(), pw = pass(); oldDatabase(dir, [['admin', 'principal', '', boss]]); let s = await start(dir); t.after(() => s.kill()); let c = client(s); await c.login('admin', boss);
+  const two = (await c.post('/api/madaris', { name: 'Doosra Madrasa' })).json.id; for (const mid of [1, two]) await c.post('/api/users', { name: 'Nazim ' + mid, login: `n${mid}@r.pk`, role: 'nazim', password: pw, mid }); const n = await c.naib(1); await n.save('students', [{ id: 77, name: 'Purana Bacha', cls: 'Hifz' }]); const rev = (await n.data()).rev; await s.kill();
+  const ginti = f => look(dir, d => ['accounts', 'madaris', 'rishte', 'rows', 'undo', 'photos', 'sessions', 'idare'].map(t => d.prepare(`SELECT COUNT(*) n FROM ${t}`).get().n), f);
+  const pehle = ginti(); assert.ok(pehle[0] > 3 && pehle[1] === 2 && pehle[3] > 0);
+  s = await start(dir, { DATA_RESET: 'naya-1' }); assert.match(s.log(), /DATA_RESET naya-1: sara data naya/); assert.match(s.log(), /Data: 1 madaris, 1 account \(director 1\), 0 darkhwast; indraj: koi nahin/); assert.doesNotMatch(s.log(), /Purana Bacha|Nazim 1|r\.pk/, 'Logs mein koi naam nahin');
+  assert.deepEqual(ginti(), [1, 1, 1, 0, 0, 0, 0, 1]); assert.deepEqual(ginti('backups/pehle-reset-naya-1.db'), pehle, 'poori purani copy mehfooz');
+  c = client(s); assert.equal(await c.login('admin', boss), 303, 'Admin ka login wahi'); assert.equal((await client(s).post('/login', new URLSearchParams({ name: 'n1@r.pk', password: pw }).toString(), { 'content-type': 'application/x-www-form-urlencoded' })).code, 200, 'purana account nahin raha: naya banta hai'); const l = (await c.get('/api/madaris')).json.list; assert.deepEqual([l.length, l[0].students, l[0].income, l[0].log.qari.length, l[0].log.nazim.length], [1, 0, 0, 0, 0]);
+  const k = await c.naib(1); assert.ok((await k.data()).rev > rev, 'purani copy wali device khud naya data leti hai'); await k.save('students', [{ id: 1, name: 'Naya Bacha', cls: 'Hifz' }]); await s.kill();
+  s = await start(dir, { DATA_RESET: 'naya-1' }); assert.doesNotMatch(s.log(), /sara data naya/); assert.match(s.log(), /students 1/, 'dobara deploy par kuch nahin mitta');
+});
