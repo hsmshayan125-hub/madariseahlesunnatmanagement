@@ -95,6 +95,7 @@ Render > Environment mein `DATA_RESET=` ke aage koi naya lafz (jaise `naya-2027`
 - Khud bane hue madaris ki hadein (Environment mein badal sakte hain): `KHUD_MB` 25 (har madrasa), `KHUD_SAB_MB` 300 (sab mila kar), `KHUD_AI` 40 AI sawal roz (har madrasa), `KHUD_AI_SAB` 200 roz (sab mila kar). Aik internet address se ghante mein 5, sab mila kar din mein 200 naye account.
 - Email ki tasdeeq nahin hoti (Gmail na laga ho to us par kuch nahin bheja ja sakta).
 - Jis ka account pehle se ho (masalan kisi madrase ki website par darkhwast baqi ho) woh bhi management ki website par usi email se apna khali madrasa isi waqt khol sakta hai: wahan kisi ki ijazat nahin lagti.
+- Admin (aur us idare ke Mohtamim) madrase ki website par apne email se aayein to **Open** ka button milta hai: usi waqt us madrase ke Nazim ke taur par andar.
 ## Admin ka link
 Admin purane password ke baghair aik link se apna email aur password rakh sakta hai. 48 hindson/harfon (hex) ka raaz banayein: `node -e "const c=require('crypto'),k=c.randomBytes(24).toString('hex');console.log(k,c.createHash('sha256').update(k).digest('hex'))"`. Doosra hissa Render mein `ADMIN_LINK=` ke aage rakh kar deploy karein, pehla hissa link hai: `https://www.<domain>/join#<raaz>`. Link 7 din aur aik hi dafa chalta hai, aur sirf Admin ko dein.
 ## Password bhool jayein

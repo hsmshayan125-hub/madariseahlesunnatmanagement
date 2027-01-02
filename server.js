@@ -518,10 +518,12 @@ const darList = (me, mid) => db.prepare(`SELECT d.id, d.name, d.role, d.at, d.mi
 const nishani = me => { const M = PT.MARKAZ; if (me.all) return me.only && me.iname && me.iname !== M.n[0] ? { ...M, n: [me.iname, me.iname] } : M; if (me.slug || me.mid === 1 || khud(me)) return PT.ghar(madrasa(me.mid)); return me.iname && me.iname !== M.n[0] ? { ...M, n: [me.iname, me.iname] } : M; };
 // jo jagah is website par nahin khulti us ka naam aur pata
 const kahin = (req, l) => l.filter(r => !PT.yahan(req.site, r)).map(r => ({ place: r.mid ? r.mname : PT.MARKAZ.n[0], role: r.role, url: PT.url(req, r.slug) }));
+// Admin ya Mohtamim apne madrase ki website par: Nazim ki ijazat waise bhi yahi dete hain, is liye apne liye seedha khol sakte hain
+const bare = (uid, m) => m?.active ? spots(uid).find(r => !r.mid && manages({ role: r.role, all: true, only: r.only, mid: 0 }, { role: 'nazim', mid: m.id, idara: m.idara })) : null;
 const PEHLE_SE = 'Is naam aur ilaqe ka madrasa pehle se hai. Ilaqa likhein ya naam thora alag rakhein. Us madrase mein kaam karte hain to us ke Nazim se link mangwayein.';
 const mehman = (req, a, { sab, dar, kaam = '', error = '', b }) => { // andar ka banda, lekin is website par us ki jagah nahin: sahi pata, darkhwast ka haal, ya nayi darkhwast
   const s = req.site, yahi = dar.filter(d => d.mid === s.mid);
-  return loginPage0({ dir: NDIR, ghar: PT.ghar(s.m), madrasa: !!s.mid, mehman: true, apna: !s.mid && !kaam, jagah: kahin(req, sab), intezar: (s.mid ? yahi : dar).map(d => ({ place: d.place, role: d.role })), dar: !!s.mid && !yahi.length && !sab.some(r => !r.mid), kaam, error, b: b || { full: a.name }, login: a.login });
+  return loginPage0({ dir: NDIR, ghar: PT.ghar(s.m), madrasa: !!s.mid, mehman: true, apna: !s.mid && !kaam, khol: !!s.mid && !!bare(a.id, s.m), jagah: kahin(req, sab), intezar: (s.mid ? yahi : dar).map(d => ({ place: d.place, role: d.role })), dar: !!s.mid && !yahi.length && !sab.some(r => !r.mid), kaam, error, b: b || { full: a.name }, login: a.login });
 };
 const LIMIT = Number(env.API_LIMIT) || 900; // aik banda aik minute mein
 
@@ -644,6 +646,14 @@ const server = http.createServer(async (req, res) => {
       const head = { 'Cache-Control': 'private, no-cache', ETag: p.tag, Vary: 'Accept-Encoding, Cookie', 'X-App': '1' };
       if (req.headers['if-none-match'] === p.tag) return send(res, 304, '', 'text/html', head);
       return send(res, 200, enc === 'br' ? p.br : enc ? p.gz : p.raw, 'text/html', enc ? { ...head, 'Content-Encoding': enc } : head);
+    }
+    if (url === '/mera-nazim' && req.method === 'POST' && acct && !me && site.mid) { // management ka banda apne madrase ki website khud kholta hai: Nazim ke taur par
+      const r = bare(acct.id, site.m); if (!r) return go('/');
+      tx(() => {
+        const old = db.prepare('SELECT id FROM rishte WHERE uid=? AND mid=? AND idara=0').get(acct.id, site.mid); db.prepare('DELETE FROM darkhwast WHERE uid=? AND mid=?').run(acct.id, site.mid); if (old) db.prepare('DELETE FROM invites WHERE ms=?').run(old.id);
+        bind(acct.id, { id: old?.id, name: r.name, role: 'nazim', mid: site.mid, idara: 0, ok: 1 }); audit({ id: r.id, name: r.name, role: r.role, mid: site.mid }, 'darkhwast-haan', 'accounts', r.name, undefined, { login: acct.login, role: 'nazim' });
+      });
+      refresh(site.mid); return go('/');
     }
     if (url === '/mera-madrasa' && req.method === 'POST' && acct && !me && !site.mid) { // markaz par kisi ki ijazat nahin chahiye: jis ka account doosri website par hai woh bhi apna khali madrasa isi waqt khol sakta hai
       const f = await form(), b = { full: line(f.get('full'), 60), madrasa: line(f.get('madrasa')), area: line(f.get('area')) }, sab = spots(acct.id), dar = db.prepare('SELECT d.mid, d.role, m.name place FROM darkhwast d JOIN madaris m ON m.id=d.mid WHERE d.uid=? ORDER BY d.id').all(acct.id);
