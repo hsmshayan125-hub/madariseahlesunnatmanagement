@@ -36,7 +36,7 @@
       if (!res.ok) throw new Error('sync failed');
       const s = await res.json();
       if (s.me.id !== SRV.me.id || s.me.role !== SRV.me.role || s.me.cls !== SRV.me.cls || s.me.mid !== mid) return leave();
-      SRV.rev = s.rev; const nayi = (SRV.me.dar || 0) !== (s.me.dar || 0); SRV.me.dar = s.me.dar; if (nayi) { window.pxDar?.(); if (!typing()) render(); } // shamil hone ki nayi darkhwast
+      SRV.rev = s.rev; const nayi = (s.me.dar || 0) - (SRV.me.dar || 0); SRV.me.dar = s.me.dar; if (nayi) { window.pxDar?.(nayi > 0); if (!typing()) render(); } // shamil hone ki nayi darkhwast
       if (s.same) return status(true);
       const now = SRV.local(), m = SRV.apply(s.data, SRV.diff(sent, now)), changed = !SRV.eq(m.db, now.db);
       if (changed) Object.assign(DB, m.db);

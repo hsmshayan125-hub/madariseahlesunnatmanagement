@@ -111,7 +111,7 @@ if (!db.prepare('SELECT 1 FROM rishte LIMIT 1').get()) tx(() => { // ek dafa: ha
   for (const r of db.prepare('SELECT DISTINCT mid FROM rishte WHERE mid>0').all()) K.summary(r.mid);
 });
 db.exec(`CREATE TEMP VIEW amla AS SELECT r.id, r.uid, r.name, r.role, r.cls, r.mid, r.ok, r.seen, COALESCE(m.idara, r.idara) idara, a.login, a.must, a.totp FROM rishte r JOIN accounts a ON a.id=r.uid LEFT JOIN madaris m ON m.id=r.mid`);
-// website ke pate (pata.js) aur darkhwastein: jo madrase ki apni website par khud account banaye us ka account Nazim ya Admin ki ijazat tak kuch nahin dekhta
+// website ke pate (pata.js) aur darkhwastein: jo madrase ki apni website par khud account banaye us ka account ijazat tak kuch nahin dekhta. Darkhwast management ke Admin ke paas jati hai; Naib aur Ustad ki ijazat madrase ka Nazim bhi de sakta hai
 const PT = require('./pata')(db, env);
 db.exec('CREATE TABLE IF NOT EXISTS darkhwast(id INTEGER PRIMARY KEY AUTOINCREMENT, uid INTEGER NOT NULL, mid INTEGER NOT NULL, name TEXT NOT NULL, role TEXT NOT NULL, at TEXT NOT NULL, UNIQUE(uid, mid))');
 if (env.RENDER && !db.prepare("SELECT 1 FROM nishan WHERE k='pate'").get()) { // ek dafa, asli server par: Darul Uloom Memon ki apni website, aur pehle idare ka naam wahi jo asal website ka hai
@@ -484,8 +484,8 @@ function putUser(me, h) {
 // ---------- do website: markaz aur madrase ki apni (pata.js) ----------
 const darkhwast = (uid, mid, b) => { db.prepare('INSERT INTO darkhwast(uid,mid,name,role,at) VALUES(?,?,?,?,?)').run(uid, mid, b.full, b.role, new Date().toISOString()); audit({ name: b.full, role: b.role, mid }, 'darkhwast', 'accounts', b.full, undefined, { login: byId(uid).login }); };
 const bhari = mid => bhara() || db.prepare('SELECT COUNT(*) n FROM darkhwast WHERE mid=?').get(mid).n >= 100;
-const DAR = `FROM darkhwast d JOIN madaris m ON m.id=d.mid JOIN accounts a ON a.id=d.uid WHERE m.active=1 AND (?1=0 OR d.mid=?1) AND (?2=0 OR m.idara=?2)`;
-const darArgs = (me, mid = 0) => [me.many ? mid : me.mid, me.only || 0];
+const DAR = `FROM darkhwast d JOIN madaris m ON m.id=d.mid JOIN accounts a ON a.id=d.uid WHERE m.active=1 AND (?1=0 OR d.mid=?1) AND (?2=0 OR m.idara=?2) AND (?3=1 OR d.role<>'nazim')`; // Nazim banne ki darkhwast sirf management (Admin, Mohtamim) ke paas jati hai
+const darArgs = (me, mid = 0) => [me.many ? mid : me.mid, me.only || 0, rank(me.role) > rank('nazim') ? 1 : 0], darKul = me => { const kls = new Map(); return darList(me).map(d => { if (!kls.has(d.mid)) kls.set(d.mid, K.load(d.mid).db.classes || []); return { ...d, classes: kls.get(d.mid) }; }); }; // darKul: management ke dashboard par class bhi wahin chuni jati hai
 const darList = (me, mid) => db.prepare(`SELECT d.id, d.name, d.role, d.at, d.mid, m.name mname, a.login ${DAR} ORDER BY d.id LIMIT 200`).all(...darArgs(me, mid)), ginti = me => PERM[me.role].includes('staff') ? db.prepare(`SELECT COUNT(*) n ${DAR}`).get(...darArgs(me)).n : 0;
 // app ke andar naam aur logo: markaz walon ka markaz, baqi sab ka apna madrasa
 const nishani = me => { const M = PT.MARKAZ; if (me.all) return me.only && me.iname && me.iname !== M.n[0] ? { ...M, n: [me.iname, me.iname] } : M; if (me.slug || me.mid === 1 || khud(me)) return PT.ghar(madrasa(me.mid)); return me.iname && me.iname !== M.n[0] ? { ...M, n: [me.iname, me.iname] } : M; };
@@ -774,7 +774,7 @@ const server = http.createServer(async (req, res) => {
       if (req.method === 'GET') { // aik madrase ke log. Admin aur Mohtamim: mid diya ho to us madrase ke, warna tamam madaris walay (Admin, Mohtamim)
         const want = Number(new URLSearchParams(req.url.split('?')[1]).get('mid')) || 0; if (me.many && !want) {
           const l = db.prepare(`SELECT id, name, login, role, cls, mid, idara, totp<>'' two, must, ok, seen, (SELECT MAX(exp) FROM invites i WHERE i.uid=amla.uid AND i.exp>? AND (i.ms=amla.id OR (i.ms=0 AND amla.ok=1 AND amla.must=1))) inv, (SELECT name FROM idare WHERE id=amla.idara) iname FROM amla WHERE mid=0 AND (?=0 OR idara=?) ORDER BY name LIMIT 3000`).all(Date.now(), me.only, me.only);
-          return json({ mid: 0, mname: '', iname: me.iname, dar: darList(me), classes: [], idare: me.only ? undefined : db.prepare('SELECT id, name FROM idare ORDER BY id LIMIT 1000').all(), roles: Object.keys(ROLES).filter(r => ROLES[r].all && manages(me, { role: r, mid: 0, idara: me.only })), list: l.map(({ ok, ...u }) => ({ ...u, ...(ok ? { two: !!u.two, must: !!u.must } : { pend: true, two: false, must: true, seen: '', login: u.login.toLowerCase() }), can: u.id !== me.id && manages(me, u) })) });
+          return json({ mid: 0, mname: '', iname: me.iname, dar: darKul(me), classes: [], idare: me.only ? undefined : db.prepare('SELECT id, name FROM idare ORDER BY id LIMIT 1000').all(), roles: Object.keys(ROLES).filter(r => ROLES[r].all && manages(me, { role: r, mid: 0, idara: me.only })), list: l.map(({ ok, ...u }) => ({ ...u, ...(ok ? { two: !!u.two, must: !!u.must } : { pend: true, two: false, must: true, seen: '', login: u.login.toLowerCase() }), can: u.id !== me.id && manages(me, u) })) });
         }
         const m = madrasa(me.many ? want : me.mid); if (!m || !sees(me, m)) return send(res, 403, { error: 'Ijazat nahin' }); const mid = m.id;
         const all = db.prepare("SELECT id, name, login, role, cls, mid, totp<>'' two, must, ok, seen, (SELECT MAX(exp) FROM invites i WHERE i.uid=amla.uid AND i.exp>? AND (i.ms=amla.id OR (i.ms=0 AND amla.ok=1 AND amla.must=1))) inv FROM amla WHERE mid=? ORDER BY name").all(Date.now(), mid);
@@ -794,7 +794,7 @@ const server = http.createServer(async (req, res) => {
         kickAt(r.id); if (!byId(r.uid)) kick(r.uid); refresh(r.mid); return json({ ok: true });
       }
       if (url === '/api/users/darkhwast') { // shamil hone ki darkhwast: ijazat dene wala ohda aur class khud dekh kar lagata hai
-        const d = db.prepare('SELECT d.*, a.login, m.name mname, m.idara, m.active FROM darkhwast d JOIN accounts a ON a.id=d.uid JOIN madaris m ON m.id=d.mid WHERE d.id=?').get(Number(b.id) || 0); if (!d || !manages(me, { role: 'teacher', mid: d.mid, idara: d.idara })) return bad('Yeh darkhwast ab nahin hai.');
+        const d = db.prepare('SELECT d.*, a.login, m.name mname, m.idara, m.active FROM darkhwast d JOIN accounts a ON a.id=d.uid JOIN madaris m ON m.id=d.mid WHERE d.id=?').get(Number(b.id) || 0); if (!d || !manages(me, { role: 'teacher', mid: d.mid, idara: d.idara })) return bad('Yeh darkhwast ab nahin hai.'); if (d.role === 'nazim' && rank(me.role) <= rank('nazim')) return bad('Nazim ki ijazat management ke Admin dete hain.');
         if (!b.yes) { const gaya = tx(() => { audit({ ...me, mid: d.mid }, 'darkhwast-na', 'accounts', d.name, undefined, { login: d.login, role: d.role }); return radd(d); }); if (gaya) kick(d.uid); return json({ ok: true }); }
         const role = PT.TEEN.includes(b.role) ? b.role : d.role, cls = role === 'teacher' ? line(b.cls, 100) : '';
         if (!manages(me, { role, mid: d.mid, idara: d.idara })) return bad('Is ohday ki ijazat Admin dete hain.'); if (!d.active) return bad('Yeh madrasa band hai.');

@@ -131,9 +131,8 @@ ${H} body #gh .px-top{display:flex;justify-content:space-between;align-items:fle
   // bilkul khali madrasa: pehle teen kaam, tarteeb se
   const shuru = () => { if (me.many || !can('admission') || DB.students.length) return ''; const q = [[DB.classes.length, 'classes', L('Add your classes', 'اپنی کلاسیں شامل کریں'), L('For example Hifz, Nazra.', 'مثلاً حفظ، ناظرہ۔'), L('Add Class', 'کلاس شامل کریں'), ",{sub:'new'}"], [0, 'admission', L('Admit the first student', 'پہلا بچہ داخل کریں'), L('Name, father, class and fee.', 'نام، والد، کلاس اور فیس۔'), L('New Admission', 'نیا داخلہ'), ''], can('invite') && [0, 'invite', L('Bring your staff in', 'اپنے عملے کو شامل کریں'), L('Send each person a link on WhatsApp.', 'ہر ایک کو واٹس ایپ پر لنک بھیجیں۔'), L('Create Account', 'نیا اکاؤنٹ'), '']].filter(Boolean), at = q.findIndex(x => !x[0]);
     return `<section class="card gc px-m px-shuru"><h3>${L('Start here', 'یہاں سے شروع کریں')}</h3>${q.map((x, i) => `<div class="px-p"><div><b>${i + 1}. ${x[2]}</b><small>${x[3]}</small></div>${x[0] ? `<span class="px-tag">${L('Done', 'مکمل')}</span>` : `<button type="button" class="px-b${i === at ? ' pri' : ''}" onclick="go('${x[1]}'${x[5]})">${x[4]}</button>`}</div>`).join('')}</section>`; };
-  const darkhwast = () => !(me.dar > 0) || !can('staff') ? '' : `<section class="card gc px-mad"><div><small>${L('Waiting for your permission', 'آپ کی اجازت کے منتظر')}</small><b>${me.dar === 1 ? L('1 person wants to join', '1 شخص شامل ہونا چاہتا ہے') : L(`${fmt(me.dar)} people want to join`, `${fmt(me.dar)} لوگ شامل ہونا چاہتے ہیں`)}</b></div><span class="px-row"><button type="button" class="px-b pri" onclick="go('staff')">${L('See who', 'دیکھیں کون')}</button></span></section>`;
   R.home = () => { // har ohde ka apna dashboard, rang aur shakal aik
-    const top = darkhwast() + spots('') + shuru() + X.myCard(); if (me.many) return Y.platHome(top); if (money) return Y.moneyHome(top);
+    const top = spots('') + shuru() + X.myCard(); if (me.many) return Y.platHome(top); if (money) return Y.moneyHome(top);
     const h = home0(); return me.role === 'nazim' ? Y.nazimHome(top, h) : h.includes('id="gh"') ? h.replace('<section', () => top + '<section') : spots() + shuru() + X.myCard() + h;
   };
   // dashboard apni marzi se: upar neeche karna aur chhupana (is device par yaad rehta hai)
@@ -176,6 +175,7 @@ ${H} body #gh .px-top{display:flex;justify-content:space-between;align-items:fle
     if (fp) { const u = unpaid(); if (u.length) add('fe' + t.slice(0, 7) + u.length, L(`Fees due: ${u.length} students`, `باقی فیس: ${u.length} طلباء`), rs(u.reduce((n, s) => n + +s.fee, 0)), fp); }
     if (can('homework')) DB.homework.filter(h => h.due === t || h.due === day(1)).slice(0, 10).forEach(h => add('hw' + h.id, L(`Homework due: ${h.c}`, `ہوم ورک: ${h.c}`), h.due + ' • ' + String(h.d || '').slice(0, 60), 'homework'));
     if (can('works')) DB.works.filter(w => w.dl && w.dl <= day(3) && w.p < 100).slice(0, 10).forEach(w => add('wk' + w.id + w.dl, L(`Deadline: ${w.t}`, `آخری تاریخ: ${w.t}`), w.dl, 'works'));
+    if (me.dar > 0 && can('staff')) add('dar' + t + me.dar, me.dar === 1 ? L('1 person wants to join', '1 شخص شامل ہونا چاہتا ہے') : L(`${fmt(me.dar)} people want to join`, `${fmt(me.dar)} لوگ شامل ہونا چاہتے ہیں`), L('Waiting for your permission', 'آپ کی اجازت کے منتظر'), 'staff');
     X.news(add, can);
     DB.notices.filter(n => n.date >= day(-7) && (n.to === 'All' || !mine() || n.to === me.cls)).slice(0, 5).forEach(n => add('nt' + n.id, L(`Notice: ${n.title}`, `اعلان: ${n.title}`), String(n.body || '').slice(0, 80), can('notices') ? 'notices' : ''));
     return l;

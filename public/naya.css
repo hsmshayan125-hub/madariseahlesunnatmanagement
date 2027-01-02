@@ -175,7 +175,7 @@ html[dir=rtl] .ny-n{line-height:1.9!important}
 .tour .ny-rail .on i::after{content:""!important;position:absolute!important;inset:0!important;background:var(--ny-r)!important;transform-origin:0 50%!important;animation:nyRail 6s linear both!important}
 html[dir=rtl] .tour .ny-rail .on i::after{transform-origin:100% 50%!important}
 @container (max-width:820px){.ny-l,.ny-r{display:none!important}}
-@media(max-width:820px){#app .ny3{height:480px!important;border-radius:26px!important}#app #gh .ny3{order:-2!important}#app .ny-tag{min-height:34px!important;padding:3px 12px!important;font-size:13px!important}.ny-c{bottom:96px!important}.ny-log{inset:auto 0 12px!important;width:calc(100% - 24px)!important}}
+@media(max-width:820px){#app .ny3{height:480px!important;border-radius:26px!important}#app #gh :is(.px-dar,.ny3){order:-2!important}#app .ny-tag{min-height:34px!important;padding:3px 12px!important;font-size:13px!important}.ny-c{bottom:96px!important}.ny-log{inset:auto 0 12px!important;width:calc(100% - 24px)!important}}
 @media(max-width:380px){#app .ny-o{padding-inline:16px!important}}
 
 /* ---- hazri ---- */

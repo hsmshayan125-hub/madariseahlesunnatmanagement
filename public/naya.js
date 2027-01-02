@@ -60,8 +60,8 @@
     s.append(box); s.setAttribute('aria-label', L('3D madrasa', 'تھری ڈی مدرسہ')); paint();
     if (!asked) (window.requestIdleCallback || (f => setTimeout(f, 250)))(load, { timeout: 1200 }); // pehle number aur button, phir 3D
   }
-  const home0 = R.home, slot = '<section class="gc ny3"></section>';
-  R.home = () => { const h = home0(); return h.includes('<div id="gh"><div>') ? h.replace(/<div id="gh"><div>[\s\S]*?<\/div>/, x => x + slot) : h.includes('<section class="banner">') ? h.replace(/<section class="banner">[\s\S]*?<\/section>/, x => x + slot) : h; };
+  const home0 = R.home, slot0 = '<section class="gc ny3"></section>'; // shamil hone ki darkhwast sab se ooper, phir 3D
+  R.home = () => { const h = home0(), slot = (window.pxDarHome?.() || '') + slot0; return h.includes('<div id="gh"><div>') ? h.replace(/<div id="gh"><div>[\s\S]*?<\/div>/, x => x + slot) : h.includes('<section class="banner">') ? h.replace(/<section class="banner">[\s\S]*?<\/section>/, x => x + slot) : h; };
 
   // ---------- hazri: gol dial, class ke button, aur har bache ka card apni haalat ke rang mein ----------
   const STATE = { Present: 'P', Absent: 'A', Late: 'L', Leave: 'V' }, ring = 2 * Math.PI * 96;

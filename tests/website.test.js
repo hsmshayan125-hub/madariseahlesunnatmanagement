@@ -43,12 +43,21 @@ test('do website: har aik ke apne log, apna data, apna naam', async t => {
 
   await t.test('khud account: ijazat tak kuch nahin, phir sirf apna kaam', async () => {
     const u = par(s, MEMON); for (const bad of [{ full: 'Ustad Bilal' }, { full: 'Ustad Bilal', role: 'admin' }, { full: 'B', role: 'teacher' }]) assert.equal((await khud(par(s, MEMON), 'x@memon.pk', pass(), bad)).code, 400);
-    const p = pass(); assert.equal((await khud(u, 'bilal@memon.pk', p, { full: 'Ustad <b>Bilal', role: 'nazim' })).code, 303); const g = (await u.get('/')).text; assert.match(g, /location\.reload/); for (const x of ['/api/data', '/api/users', '/plus.js', '/api/mera']) assert.equal((await u.get(x)).code, 401, x);
+    const p = pass(); assert.equal((await khud(u, 'bilal@memon.pk', p, { full: 'Ustad <b>Bilal', role: 'teacher' })).code, 303); const g = (await u.get('/')).text; assert.match(g, /location\.reload/); for (const x of ['/api/data', '/api/users', '/plus.js', '/api/mera']) assert.equal((await u.get(x)).code, 401, x);
     assert.equal((await nz.data()).me.dar, 1); assert.equal((await top.data()).me.dar, 1); assert.equal((await nb.data()).me.dar, 0); assert.equal((await nzNoor.data()).me.dar, 0); const d = (await nz.get('/api/users')).json.dar; assert.equal(d.length, 1); assert.equal(d[0].login, 'bilal@memon.pk'); assert.equal((await nzNoor.get('/api/users')).json.dar.length, 0);
     const haan = (c, more) => c.post('/api/users/darkhwast', { id: d[0].id, yes: true, role: 'teacher', cls: 'Hifz', ...more }); assert.ok((await haan(nb)).code >= 400, 'Naib nahin'); assert.equal((await haan(nzNoor)).code, 400, 'doosra Nazim nahin'); assert.equal((await haan(u)).code, 401, 'khud ko nahin');
     assert.equal((await haan(nz, { role: 'nazim' })).code, 400, 'Nazim doosra Nazim nahin bana sakta'); assert.equal((await haan(nz, { cls: '' })).code, 400); assert.equal((await haan(nz, { cls: 'Kahin Nahin' })).code, 400); assert.equal((await haan(nz)).code, 200); assert.equal((await haan(nz)).code, 400, 'aik hi dafa');
     const me = (await u.data()).me; assert.equal(me.role, 'teacher'); assert.equal(me.cls, 'Hifz'); assert.equal((await nz.data()).me.dar, 0); const st = (await u.data()).data.db.students; assert.ok(st.length && st.every(x => x.cls === 'Hifz'));
     const r = par(s, MEMON); await khud(r, 'ghalat@memon.pk', pass(), { full: 'Koi Aur', role: 'naib' }); const id = (await top.get('/api/users')).json.dar[0].id; assert.equal((await q('/api/users/darkhwast', { id, yes: false })).code, 200); assert.equal(look(dir, db => db.prepare("SELECT COUNT(*) n FROM accounts WHERE login='ghalat@memon.pk'").get().n), 0); assert.match((await r.get('/')).text, /action="\/login"/);
+  });
+
+  await t.test('Nazim ki darkhwast sirf management ko jati hai, aur ijazat Admin dete hain', async () => {
+    const u = par(s, MEMON); assert.equal((await khud(u, 'naya.nazim@memon.pk', pass(), { full: 'Naya Nazim', role: 'nazim' })).code, 303);
+    assert.equal((await nz.data()).me.dar, 0, 'madrase ke Nazim ko nahin'); assert.equal((await nz.get('/api/users')).json.dar.length, 0); assert.equal((await top.data()).me.dar, 1);
+    const d = (await top.get('/api/users')).json.dar; assert.equal(d.length, 1); assert.equal(d[0].role, 'nazim'); assert.ok(d[0].classes.includes('Hifz'), 'dashboard par class chunne ke liye');
+    for (const yes of [true, false]) for (const role of ['nazim', 'naib']) assert.equal((await nz.post('/api/users/darkhwast', { id: d[0].id, yes, role })).code, 400, 'Nazim na haan kar sakta hai na inkaar');
+    assert.equal((await u.get('/api/data')).code, 401); assert.equal((await top.post('/api/users/darkhwast', { id: d[0].id, yes: true, role: 'nazim' })).code, 200);
+    const me = (await u.data()).me; assert.equal(me.role, 'nazim'); assert.equal(me.mid, 1); assert.equal((await top.data()).me.dar, 0);
   });
 
   await t.test('aik email, do madaris: har website par apna', async () => {

@@ -45,7 +45,7 @@ Ijazat ek hi jagah likhi hai: `access.js`. Users app ke andar **Users & Roles** 
 
 - Email aur password dono jagah wahi hai, lekin har website par alag se login hota hai. Ghalat website par login karne wale ko sirf us ki sahi website ka link milta hai.
 - Management website par Admin aur Mohtamim ko dakhla, hazri, fees, bachon ki fehrist aur reports nahin dikhte: yeh kaam har madrasa apni website par karta hai (`access.js` mein `PLAT`). Data wahin mehfooz rehta hai, kuch mitaya nahin jata.
-- Madrase ki website par koi khud account banaye to us ki **darkhwast** Nazim aur Admin ke **Users** safhe par aati hai. Ijazat tak use kuch nazar nahin aata. Nazim ka ohda sirf Admin ya Mohtamim de sakte hain.
+- Madrase ki website par koi khud account banaye to us ki **darkhwast management ko jati hai**: Admin (aur Mohtamim) ke dashboard par sab se ooper, **Allow** aur **Refuse** ke sath. Ijazat tak use kuch nazar nahin aata, aur ijazat milte hi us ka safha khud khul jata hai. Nazim banne ki darkhwast sirf management ko nazar aati hai; Naib Nazim aur Ustad ko madrase ka apna Nazim bhi ijazat de sakta hai.
 - Jis madrase ki apni website ho us par Accounts ke naye account nahin bante. Pehle se bane hue chalte rehte hain.
 
 ### Kisi aur madrase ko apni website dena
