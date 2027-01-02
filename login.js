@@ -1,7 +1,7 @@
 // Login page aur us se pehle ka home page (naya design). Server par render hota hai; home page public/naya/home.js banati hai.
 // logo alag file: page foran khulta hai, aur logo browser aik hi dafa utarta hai
 const png = f => `/${f}?v=${require('crypto').createHash('sha256').update(require('fs').readFileSync(require('path').join(__dirname, 'public', f))).digest('hex').slice(0, 16)}`;
-const LOGO = png('logo.png'), ICON = png('icon.png');
+const LOGO = png('logo.png'), ICON = png('icon.png'); // madrase ka apna; management ka sabz logo public/naya/markaz.webp aur markaz.png hai
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 
 // Roman Urdu wohi hai jo hamesha se page par hai. Upar wale button se Urdu ya English chunne par page ye lafz dikhata hai.
@@ -32,7 +32,7 @@ const PAHUNCHAO = boot => `<script>if(localStorage.srv_base){const s=document.cr
 // logo ke gird ghoomta hua sitaron ka halqa
 const rect = (x, y, r, a, c) => `<path d="M${(x - r).toFixed(1)} ${(y - r).toFixed(1)}h${2 * r}v${2 * r}h${-2 * r}z" transform="rotate(${a} ${x.toFixed(1)} ${y.toFixed(1)})" fill="${c}"/>`;
 const around = (n, r, f) => Array.from({ length: n }, (_, i) => { const a = i / n * 2 * Math.PI; return f(300 + r * Math.cos(a), 300 + r * Math.sin(a), Math.round(i / n * 360), i); }).join('');
-const RING = `<svg viewBox="0 0 600 600" aria-hidden="true"><circle cx="300" cy="300" r="272" fill="#fff"/><g>${around(24, 284, (x, y, a, i) => { const c = i % 2 ? '#14295c' : '#cf1f32'; return rect(x, y, 11, a, c) + rect(x, y, 11, a + 45, c) + rect(x, y, 4, a, '#fff'); })}<circle cx="300" cy="300" r="260" fill="none" stroke="#f0b848" stroke-width="2"/></g></svg>`;
+const ring = (one, two, line) => `<svg viewBox="0 0 600 600" aria-hidden="true"><circle cx="300" cy="300" r="272" fill="#fff"/><g>${around(24, 284, (x, y, a, i) => { const c = i % 2 ? one : two; return rect(x, y, 11, a, c) + rect(x, y, 11, a + 45, c) + rect(x, y, 4, a, '#fff'); })}<circle cx="300" cy="300" r="260" fill="none" stroke="${line}" stroke-width="2"/></g></svg>`, RING = ring('#14295c', '#cf1f32', '#f0b848'), SABZ = ring('#0f5a36', '#c9a24a', '#c9a24a');
 
 // Sirf aik form: email aur password. Email naya ho to account banta hai (naya: naam aur madrasa poochna), pehle se ho to wahi khulta hai. mail: purana "admin" account apna email leta hai.
 // accept: account pehle se hai, nayi jagah ka invite maujooda password se qubool. choose: aik se zyada jagah ho to login ke baad chunna.
@@ -68,7 +68,7 @@ module.exports = function loginPage({ dir = '/naya/', home = false, setup = fals
 <p class="has">${t('has')}</p>`}
 <details><summary>${t('forgot')}</summary><p>${t('forgot2')}</p></details></div>`;
   home = home && !setup && !step && !error; const g = home && esc(JSON.stringify({ n: ghar.n, t: ghar.t, apna: ghar.apna, madrasa, upar, sab: sab || [], logo: LOGO }));
-  return `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#fdf8ec"><title>${esc(ghar.n[0])}</title><link rel="icon" href="${ICON}">
+  return `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#fdf8ec"><title>${esc(ghar.n[0])}</title><link rel="icon" href="${ghar.apna ? ICON : dir + 'markaz.png'}">
 <style>
 @font-face{font-family:"Inter Tight";font-weight:100 900;font-display:swap;src:url(${dir}inter.woff2) format("woff2")}@font-face{font-family:"Noto Nastaliq Urdu";font-weight:400 500;font-display:swap;src:url(${dir}nastaliq-400.woff2) format("woff2")}@font-face{font-family:"Noto Nastaliq Urdu";font-weight:600 700;font-display:swap;src:url(${dir}nastaliq-600.woff2) format("woff2")}
 :root{--ink:#0b1f4b;--a:#14295c;--r:#cf1f32;--g:#f0b848;--mut:#4b5877;--line:#dce3f0;--bd:#9aa8c6;--out:cubic-bezier(.16,1,.3,1)}
@@ -77,7 +77,7 @@ body{margin:0;background:#fff;color:var(--ink);color-scheme:light;font:16px/1.5 
 button,input{font:inherit;color:inherit}button{cursor:pointer}h1,h2,h3,p,figure{margin:0}a{color:inherit}:focus-visible{outline:3px solid var(--g);outline-offset:2px}
 .ur{font-family:"Inter Tight","Noto Nastaliq Urdu","Jameel Noori Nastaleeq",serif;line-height:2.1}
 .pill{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:4px 20px;border-radius:99px;border:1px solid transparent;font-weight:600;text-decoration:none;white-space:nowrap;transition:transform .2s var(--out),background .2s,border-color .2s}.pill:active{transform:scale(.97)}.pill[disabled]{opacity:.5;cursor:not-allowed}
-.pill.dark{background:var(--ink);color:#fff}.pill.dark:hover{background:#1b3a80}.pill.red{background:var(--r);color:#fff}.pill.red:hover{background:#ac1626}.pill.ghost{background:rgba(255,255,255,.82);border-color:#cfd8ea}.pill.ghost:hover{border-color:var(--ink)}.pill.big{min-height:52px;padding:4px 26px}
+.pill.dark{background:var(--ink);color:#fff}.pill.dark:hover{background:#1b3a80}.pill.red{background:var(--r);color:#fff}.pill.red:hover{background:#ac1626}.pill.ghost{background:rgba(255,255,255,.82);border-color:#cfd8ea}.pill.ghost:hover{border-color:var(--ink)}.pill.big{min-height:52px;padding:4px 26px}.sabz{--r:#0f5a36}.sabz .pill.red:hover{background:#0a4327}
 html.home #v-login,html:not(.home) #v-home{display:none}#v-home{min-height:100svh;background:#f8f4ea}
 #v-login{min-height:100vh;min-height:100svh;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);align-items:center;gap:30px;padding:84px max(24px,5vw) 40px;position:relative;overflow:hidden;background:radial-gradient(50% 60% at 28% 50%,#fff 0,#fdf8ec 55%,#eef3fc 100%)}
 .lt{position:absolute;z-index:3;inset:16px 24px auto;display:flex;justify-content:space-between;gap:10px}.lt .lang{margin-inline-start:auto}
@@ -95,8 +95,8 @@ html.home #v-login,html:not(.home) #v-home{display:none}#v-home{min-height:100sv
 @media(max-width:820px){#v-login{grid-template-columns:minmax(0,1fr);padding:74px 16px 30px;gap:14px;align-content:start}.lg{width:min(230px,64vw)}.side{gap:10px}.gp{justify-self:center;padding:20px;border-radius:26px}.gp h1{font-size:28px}}
 #login{scroll-margin-top:100vh}@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>${home ? `<script>try{if(location.hash!=='#login'&&(location.hash||!localStorage.getItem('naya_login')))document.documentElement.className='home'}catch(e){}</script><link rel="stylesheet" href="${dir}home.css"><link rel="modulepreload" href="${dir}home.js">` : ''}
-<body>${home ? `<div id="v-home" data-g="${g}"></div>` : ''}<main id="v-login"><div class="lt">${home ? `<a class="pill ghost" href="#home">${t('home')}</a>` : ''}<button type="button" class="pill ghost lang" id="zaban" hidden>اردو</button></div>
-<div class="side"><div class="lg">${RING}${ghar.apna ? `<img width="640" height="570" src="${LOGO}" alt="${esc(ghar.n[0])}">` : `<img width="640" height="370" src="${dir}nishan.webp" alt="">`}</div><p>${ghar.apna ? '' : `<b dir="auto" data-t="naam">${esc(ghar.n[0])}</b>`}<span data-t="tag">${esc(ghar.t[0])}</span></p><div class="gt"><img src="${dir}gmark.webp" alt="" width="56" height="56"><span><b dir="ltr">G<i>Tech</i></b><small dir="ltr">Innovative Software Solutions</small></span></div></div>
+<body${ghar.apna ? '' : ' class="sabz"'}>${home ? `<div id="v-home" data-g="${g}"></div>` : ''}<main id="v-login"><div class="lt">${home ? `<a class="pill ghost" href="#home">${t('home')}</a>` : ''}<button type="button" class="pill ghost lang" id="zaban" hidden>اردو</button></div>
+<div class="side"><div class="lg">${ghar.apna ? `${RING}<img width="640" height="570" src="${LOGO}" alt="${esc(ghar.n[0])}">` : `${SABZ}<img width="720" height="720" src="${dir}markaz.webp" alt="${esc(ghar.n[0])}">`}</div><p>${ghar.apna ? '' : `<b dir="auto" data-t="naam">${esc(ghar.n[0])}</b>`}<span data-t="tag">${esc(ghar.t[0])}</span></p><div class="gt"><img src="${dir}gmark.webp" alt="" width="56" height="56"><span><b dir="ltr">G<i>Tech</i></b><small dir="ltr">Innovative Software Solutions</small></span></div></div>
 ${panel}</main>
 <script>{const TX=${JSON.stringify(Object.fromEntries(Object.entries(X).filter(([k]) => ['home', 'tag', 'naam', 'show', 'hide'].includes(k) || panel.includes(`data-t="${k}"`) || panel.includes(`data-p="${k}"`)))).replace(/</g, '\\u003c')},$=i=>document.getElementById(i),V=$('v-login'),get=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
 const put=(e,k)=>{e.dataset.t=k;e.textContent=TX[k][get('madarsa_lang')==='ur'?2:get('madarsa_lang')==='en'?1:0]};

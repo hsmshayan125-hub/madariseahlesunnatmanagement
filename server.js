@@ -387,7 +387,7 @@ const MEDIA = new Map([...fs.readdirSync(path.join(__dirname, 'public', 'm')).fi
 }));
 // naya design: public/naya ki files (home page, login aur 3D madrasa). Login se pehle bhi khulti hain: in mein sirf design hai, koi data nahin.
 // pata /naya/<nishan>/file hai: koi file badle to nishan badal jata hai, is liye browser hamesha rakh sakta hai
-const NTYPE = { js: 'text/javascript', css: 'text/css', jpg: 'image/jpeg', webp: 'image/webp', woff2: 'font/woff2' };
+const NTYPE = { js: 'text/javascript', css: 'text/css', jpg: 'image/jpeg', webp: 'image/webp', png: 'image/png', woff2: 'font/woff2' };
 const NAYA = new Map(fs.readdirSync(path.join(__dirname, 'public', 'naya')).filter(f => NTYPE[f.split('.').pop()]).sort().map(f => { const raw = fs.readFileSync(path.join(__dirname, 'public', 'naya', f)), type = NTYPE[f.split('.').pop()]; return [f, { raw, type, gz: /^text/.test(type) ? zlib.gzipSync(raw) : null }]; }));
 const NTAG = crypto.createHash('sha256').update(Buffer.concat([...NAYA].flatMap(([f, x]) => [Buffer.from(f), x.raw]))).digest('hex').slice(0, 12), NDIR = `/naya/${NTAG}/`;
 function sendNaya(req, res, url) {

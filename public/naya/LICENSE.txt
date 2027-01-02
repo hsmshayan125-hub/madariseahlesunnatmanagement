@@ -1,3 +1,4 @@
 three.js and room.js (RoomEnvironment): MIT License, Copyright 2010-2024 Three.js Authors, https://github.com/mrdoob/three.js
 inter.woff2 (Inter Tight): SIL Open Font License 1.1, Copyright 2022 The Inter Project Authors, https://github.com/rsms/inter-tight
 nastaliq-400.woff2, nastaliq-600.woff2 (Noto Nastaliq Urdu): SIL Open Font License 1.1, Copyright The Noto Project Authors, https://github.com/notofonts/nastaliq
+home.js ke line wale nishan (ICON): Lucide, ISC License, Copyright 2026 Lucide Icons and Contributors, https://github.com/lucide-icons/lucide (kuch nishan Feather se: MIT License, Copyright 2013-present Cole Bemis)

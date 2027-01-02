@@ -14,7 +14,7 @@ test('do website: har aik ke apne log, apna data, apna naam', async t => {
 
   await t.test('pata: madrasa 1 ki website khud lag jati hai, anjaan pata asal website par', async () => {
     const m = (await par(s, MEMON).get('/')).text, w = (await par(s, WWW).get('/')).text; assert.match(m, /<title>Darul Uloom Memon</); assert.match(w, /<title>Madaris-e-Ahle Sunnat</);
-    assert.match(w, /https:\/\/darululoommemon\.madariseahlesunnatmanagement\.com/, 'asal website par madrasa nazar aata hai'); assert.doesNotMatch(m, /nishan\.webp" alt/);
+    assert.match(w, /https:\/\/darululoommemon\.madariseahlesunnatmanagement\.com/, 'asal website par madrasa nazar aata hai'); assert.match(w, /markaz\.webp/, 'management ka apna sabz logo'); assert.match(w, /rel="icon" href="[^"]*markaz\.png"/); assert.doesNotMatch(m, /markaz\.(webp|png)/, 'madrase ki website par madrase ka apna logo'); const ic = /rel="icon" href="(\/icon\.png\?v=\w+)"/.exec(m); assert.ok(ic); assert.equal((await par(s, MEMON).get(ic[1])).code, 200);
     for (const h of ['kuch-nahin.' + D, 'a.b.' + D]) { const r = await par(s, h).get('/'); assert.equal(r.code, 302, h); assert.equal(r.head.get('location'), `https://${WWW}/`); } assert.equal((await par(s, 'kuch-nahin.' + D).get('/healthz')).code, 200);
     const l = (await top.get('/api/madaris')).json; assert.equal(l.list[0].pata, 'darululoommemon'); assert.equal(l.idare[0].name, 'Madaris-e-Ahle Sunnat'); assert.equal((await top.data()).me.ghar.n[0], 'Madaris-e-Ahle Sunnat');
   });
