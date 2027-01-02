@@ -160,6 +160,12 @@ if (!count()) {
 }
 // APP_PASSWORD online server par rakhna zaroori nahin: sirf bilkul khali server ki pehli dafa, ya Admin apna password bhool jaye to ADMIN_RESET=1 ke saath ek dafa
 if (env.ADMIN_RESET === '1' && env.APP_PASSWORD) boss(markNow(env.APP_PASSWORD));
+// ADMIN_LINK: Admin apna email aur password aik link se khud rakhta hai. Yahan sirf raaz ka sha256 hota hai, raaz sirf link mein. 7 din, aik dafa, aur wahi nishan dobara deploy par nahin chalta.
+if (/^[a-f0-9]{64}$/.test(env.ADMIN_LINK || '') && db.prepare("SELECT v FROM nishan WHERE k='admin-link'").get()?.v !== env.ADMIN_LINK) {
+  const d = db.prepare("SELECT uid FROM rishte WHERE role='director' AND mid=0 AND idara=0 AND ok=1 ORDER BY id LIMIT 1").get();
+  if (d) tx(() => { db.prepare('DELETE FROM invites WHERE uid=? AND ms=0').run(d.uid); db.prepare('INSERT INTO invites(id,uid,exp,ms) VALUES(?,?,?,0)').run(env.ADMIN_LINK, d.uid, Date.now() + 7 * 864e5); db.prepare("UPDATE accounts SET totp='' WHERE id=?").run(d.uid); db.prepare("INSERT OR REPLACE INTO nishan VALUES('admin-link',?)").run(env.ADMIN_LINK); });
+  console.log(d ? 'ADMIN_LINK: Admin ka link tayyar, 7 din.' : 'ADMIN_LINK: Admin ka account nahin mila.');
+}
 
 // roz ki hazri mein sainkron satrein hoti hain: record (audit) mein class ki aik satar
 function brief(log) {
@@ -191,7 +197,7 @@ const bhara = () => fs.statSync(path.join(DATA, 'madarsa.db')).size > KHUD.sab *
 function naya(s, b) { // tx ke andar
   let i = idara(khudIdara())?.id;
   if (!i) { i = db.prepare('SELECT MAX(id)+1 id FROM idare').get().id; db.prepare('INSERT INTO idare(id,name,at) VALUES(?,?,?)').run(i, 'Online madaris', new Date().toISOString()); db.prepare("INSERT OR REPLACE INTO nishan VALUES('khud',?)").run(String(i)); }
-  const me = { name: b.full, role: 'sarbarah', mid: 0 }, mid = addMadrasa(me, { name: b.madrasa, area: b.area, idara: i }), uid = saveAccount({ name: b.full, login: s.login, role: 'sarbarah', mid }, { ...s.sec, must: false });
+  const me = { name: b.full, role: 'sarbarah', mid: 0 }, mid = addMadrasa(me, { name: b.madrasa, area: b.area, idara: i }), uid = s.uid || saveAccount({ name: b.full, login: s.login, role: 'sarbarah', mid }, { ...s.sec, must: false }); // s.uid: account pehle se hai (doosri website par), yahan apna madrasa khol raha hai
   bind(uid, { name: b.full, role: 'sarbarah', mid, idara: 0, ok: 1 }); audit({ ...me, mid }, 'account-naya', 'accounts', b.full, undefined, { login: s.login }); return { uid, mid };
 }
 function editMadrasa(me, old, m) {
@@ -322,6 +328,27 @@ function qubool(u, r) { // rukniyat shuru. Pehle ka pada hua password wala link 
 }
 // apna password khud badla: purane password wale link aur baqi sab jagah ke login khatam
 const ownPass = (me, s, keep) => { db.prepare('UPDATE accounts SET salt=?, hash=?, must=0 WHERE id=?').run(s.salt, s.hash, me.uid); db.prepare('DELETE FROM invites WHERE uid=? AND ms=0').run(me.uid); kick(me.uid, keep); audit(me, 'password'); };
+// "admin" ki jagah apna naam, email aur password: purane password se andar aa kar (/mera-email), ya ADMIN_LINK wale link se (key). {uid} ya {error}
+async function adminEmail(me, f, ip, key = '') {
+  const full = line(f.get('full'), 60), l = (f.get('email') || '').trim(), p = (f.get('password') || '').slice(0, 200), x = byLogin(l), again = error => ({ error, full, l });
+  if (full.length < 2) return again('Apna naam likhein.'); if (!P.EMAIL.test(l) || l.length > 120) return again('Sahi email likhein.'); if (!key && p !== f.get('again')) return again('Dono password aik jaise nahin.');
+  if (many('login:' + ip, 40)) return again('Bohat ghalat koshishein hui hain. 15 minute baad try karein.');
+  const wahi = !!x && await P.check(x, p), weak = wahi ? '' : P.weak(p, { role: 'director', words: [full, l] }) || (await P.check(me, p) ? 'Purana password nahin, naya password banayein.' : ''); // email ka account pehle se ho to us ka apna password
+  if (x && !wahi && bara(x.id) !== 'director') { over('login:' + ip, 40, 9e5); return again('Is email ka account pehle se hai. Us ka wahi password likhein, ya doosra email.'); }
+  if (weak) return again(weak); const sec = wahi ? null : await P.mark(p);
+  if (key && invited(key)?.u.id !== me.uid) return again('Yeh link ab kaam nahin karta.');
+  const uid = tx(() => {
+    const to = x?.id || me.uid; if (sec) db.prepare('UPDATE accounts SET salt=?, hash=?, must=0 WHERE id=?').run(sec.salt, sec.hash, to);
+    if (!x) db.prepare('UPDATE accounts SET login=? WHERE id=?').run(l, to);
+    else { // us email ke account mein Admin ki jagah bhi shamil; khali "admin" account hat gaya
+      for (const r of db.prepare('SELECT id, mid, idara FROM rishte WHERE uid=?').all(me.uid)) db.prepare(db.prepare('SELECT 1 FROM rishte WHERE uid=? AND mid=? AND idara=?').get(to, r.mid, r.idara) ? 'DELETE FROM rishte WHERE id=?2 AND ?1>0' : 'UPDATE rishte SET uid=?1, ok=1 WHERE id=?2').run(to, r.id);
+      for (const t of ['devices', 'invites', 'sessions']) db.prepare(`DELETE FROM ${t} WHERE uid=?`).run(me.uid); db.prepare('DELETE FROM accounts WHERE id=?').run(me.uid);
+    }
+    db.prepare("UPDATE rishte SET name=? WHERE uid=? AND role='director'").run(full, to); db.prepare('DELETE FROM invites WHERE uid=? AND ms=0').run(to); mirror(to);
+    audit({ ...me, name: full }, 'login-badla', 'accounts', full, { login: me.login }, { login: l }); return to;
+  });
+  kick(me.uid); if (sec) kick(uid); return { uid };
+}
 const gmailOn = () => !!(env.GMAIL_USER && env.GMAIL_APP_PASSWORD);
 async function mail(to, subject, text, attachments) {
   const t = require('nodemailer').createTransport({ service: 'gmail', auth: { user: env.GMAIL_USER, pass: env.GMAIL_APP_PASSWORD.replace(/\s/g, '') } });
@@ -491,9 +518,10 @@ const darList = (me, mid) => db.prepare(`SELECT d.id, d.name, d.role, d.at, d.mi
 const nishani = me => { const M = PT.MARKAZ; if (me.all) return me.only && me.iname && me.iname !== M.n[0] ? { ...M, n: [me.iname, me.iname] } : M; if (me.slug || me.mid === 1 || khud(me)) return PT.ghar(madrasa(me.mid)); return me.iname && me.iname !== M.n[0] ? { ...M, n: [me.iname, me.iname] } : M; };
 // jo jagah is website par nahin khulti us ka naam aur pata
 const kahin = (req, l) => l.filter(r => !PT.yahan(req.site, r)).map(r => ({ place: r.mid ? r.mname : PT.MARKAZ.n[0], role: r.role, url: PT.url(req, r.slug) }));
+const PEHLE_SE = 'Is naam aur ilaqe ka madrasa pehle se hai. Ilaqa likhein ya naam thora alag rakhein. Us madrase mein kaam karte hain to us ke Nazim se link mangwayein.';
 const mehman = (req, a, { sab, dar, kaam = '', error = '', b }) => { // andar ka banda, lekin is website par us ki jagah nahin: sahi pata, darkhwast ka haal, ya nayi darkhwast
   const s = req.site, yahi = dar.filter(d => d.mid === s.mid);
-  return loginPage0({ dir: NDIR, ghar: PT.ghar(s.m), madrasa: !!s.mid, mehman: true, jagah: kahin(req, sab), intezar: (s.mid ? yahi : dar).map(d => ({ place: d.place, role: d.role })), dar: !!s.mid && !yahi.length && !sab.some(r => !r.mid), kaam, error, b: b || { full: a.name }, login: a.login });
+  return loginPage0({ dir: NDIR, ghar: PT.ghar(s.m), madrasa: !!s.mid, mehman: true, apna: !s.mid && !kaam, jagah: kahin(req, sab), intezar: (s.mid ? yahi : dar).map(d => ({ place: d.place, role: d.role })), dar: !!s.mid && !yahi.length && !sab.some(r => !r.mid), kaam, error, b: b || { full: a.name }, login: a.login });
 };
 const LIMIT = Number(env.API_LIMIT) || 900; // aik banda aik minute mein
 
@@ -547,7 +575,7 @@ const server = http.createServer(async (req, res) => {
           if (bhari(site.mid)) return again('Abhi bohat si darkhwastein baqi hain. Apne Nazim se link mangwayein.', 429); steps.delete(token);
           const uid = tx(() => { const id = saveAccount({ name: b.full, login: s.login, role: b.role, mid: site.mid }, { ...s.sec, must: false }); darkhwast(id, site.mid, b); return id; }); return go('/', { 'Set-Cookie': enter(req, byId(uid)) });
         }
-        let x; try { x = tx(() => naya(s, b)); } catch (e) { if (/list mein hai/.test(e.message)) return again('Is naam aur ilaqe ka madrasa pehle se hai. Ilaqa likhein ya naam thora alag rakhein. Us madrase mein kaam karte hain to us ke Nazim se link mangwayein.'); throw e; }
+        let x; try { x = tx(() => naya(s, b)); } catch (e) { if (/list mein hai/.test(e.message)) return again(PEHLE_SE); throw e; }
         steps.delete(token); refresh(x.mid); return go('/', { 'Set-Cookie': enter(req, byId(x.uid)) });
       }
       const name = (f.get('name') || '').trim().slice(0, 120), pass = (f.get('password') || '').slice(0, 200), low = name.toLowerCase();
@@ -580,6 +608,11 @@ const server = http.createServer(async (req, res) => {
       if (r ? !(r.mid ? madrasa(r.mid)?.active : !r.idara || db.prepare('SELECT 1 FROM madaris WHERE idara=? AND active=1').get(r.idara)) : !spots(u.id).length) return page(loginPage({ error: 'Aap ka madrasa band kar diya gaya hai. Admin se rabta karein.' }), 403);
       // naya password sirf tab: password wala link ho, ya account bilkul naya ho aur abhi kahin shamil na hua ho. Warna maujooda password lazmi.
       const naya = !r || (!!u.must && !db.prepare('SELECT 1 FROM rishte WHERE uid=? AND ok=1').get(u.id)), again = (error, code = 400) => page(loginPage({ ...(naya ? { fresh: r?.name || u.name } : { accept: { place: r.mid ? jagah(r) : idara(r.idara)?.name || PT.MARKAZ.n[0], role: ROLES[r.role].en } }), login: u.login, join: key, error }), code);
+      if (!r && low === 'admin' && bara(u.id) === 'director') { // pehla Admin: isi safhe par apna email aur password, purane password ki zarurat nahin
+        if (site.mid) return page(loginPage({ join: true, kahan: `${PT.url(req)}/join#${key}` })); if (p === null) return page(loginPage({ mail: true, join: key }));
+        const x = await adminEmail({ uid: u.id, login: u.login, hash: u.hash, salt: u.salt, name: u.name, role: 'director', mid: 0 }, f, ip, key); if (x.error) return page(loginPage({ mail: true, join: key, login: x.l, b: { full: x.full }, error: x.error }), 400);
+        endSession(sid); const n = byId(x.uid); if (!n.totp) return go('/', { 'Set-Cookie': enter(req, n) }); const token = crypto.randomBytes(24).toString('hex'); steps.set(token, { uid: n.id, exp: Date.now() + 5 * 60e3, n: 0 }); return page(loginPage({ code: token }));
+      }
       if (p === null) return again('', 200);
       if (naya) {
         const w = p !== f.get('again') ? 'Dono password aik jaise nahin.' : P.weak(p, { role: bara(u.id), words: [r?.name || u.name, u.login] }); if (w) return again(w);
@@ -612,6 +645,14 @@ const server = http.createServer(async (req, res) => {
       if (req.headers['if-none-match'] === p.tag) return send(res, 304, '', 'text/html', head);
       return send(res, 200, enc === 'br' ? p.br : enc ? p.gz : p.raw, 'text/html', enc ? { ...head, 'Content-Encoding': enc } : head);
     }
+    if (url === '/mera-madrasa' && req.method === 'POST' && acct && !me && !site.mid) { // markaz par kisi ki ijazat nahin chahiye: jis ka account doosri website par hai woh bhi apna khali madrasa isi waqt khol sakta hai
+      const f = await form(), b = { full: line(f.get('full'), 60), madrasa: line(f.get('madrasa')), area: line(f.get('area')) }, sab = spots(acct.id), dar = db.prepare('SELECT d.mid, d.role, m.name place FROM darkhwast d JOIN madaris m ON m.id=d.mid WHERE d.uid=? ORDER BY d.id').all(acct.id);
+      const again = (error, code = 400) => page(mehman(req, acct, { sab, dar, error, b }), code);
+      if (b.full.length < 2) return again('Apna naam likhein.'); if (b.madrasa.length < 3) return again('Madrase ka naam likhein.');
+      if (bhara() || over('naya:' + ip, Number(env.NAYA_IP) || 5, 36e5) || over('naya-din', Number(env.NAYA_DIN) || 200, 864e5)) return again('Abhi bohat zyada naye account ban rahe hain. Thori der baad dobara koshish karein.', 429);
+      let x; try { x = tx(() => naya({ uid: acct.id, login: acct.login }, b)); } catch (e) { if (/list mein hai/.test(e.message)) return again(PEHLE_SE); throw e; }
+      refresh(x.mid); return go('/');
+    }
     if (url === '/darkhwast' && req.method === 'POST' && acct && !me && site.m?.active) { // account pehle se hai, is madrase mein nahin: shamil hone ki darkhwast
       const f = await form(), b = { full: line(f.get('full'), 60), role: f.get('role') || '' }, sab = spots(acct.id), dar = db.prepare('SELECT mid FROM darkhwast WHERE uid=?').all(acct.id);
       if (dar.some(d => d.mid === site.mid) || sab.some(r => !r.mid)) return go('/');
@@ -630,23 +671,7 @@ const server = http.createServer(async (req, res) => {
     if (me.must) return send(res, 403, { error: 'Pehle apna naya password banayein.', must: true });
     if (url === '/mera-email' && req.method === 'POST') { // "admin" ki jagah apna naam, email aur naya password. Is ke baad "admin" se koi andar nahin aa sakta.
       if (me.role !== 'director' || me.login.toLowerCase() !== 'admin') return go('/');
-      const f = await form(), full = line(f.get('full'), 60), l = (f.get('email') || '').trim(), p = (f.get('password') || '').slice(0, 200), x = byLogin(l), again = error => page(loginPage({ mail: true, login: l, b: { full }, error }), 400);
-      if (full.length < 2) return again('Apna naam likhein.'); if (!P.EMAIL.test(l) || l.length > 120) return again('Sahi email likhein.'); if (p !== f.get('again')) return again('Dono password aik jaise nahin.');
-      if (many('login:' + ip, 40)) return again('Bohat ghalat koshishein hui hain. 15 minute baad try karein.');
-      const wahi = !!x && await P.check(x, p), weak = wahi ? '' : P.weak(p, { role: 'director', words: [full, l] }) || (await P.check(me, p) ? 'Purana password nahin, naya password banayein.' : ''); // email ka account pehle se ho to us ka apna password
-      if (x && !wahi && bara(x.id) !== 'director') { over('login:' + ip, 40, 9e5); return again('Is email ka account pehle se hai. Us ka wahi password likhein, ya doosra email.'); }
-      if (weak) return again(weak); const sec = wahi ? null : await P.mark(p);
-      const uid = tx(() => {
-        const to = x?.id || me.uid; if (sec) db.prepare('UPDATE accounts SET salt=?, hash=?, must=0 WHERE id=?').run(sec.salt, sec.hash, to);
-        if (!x) db.prepare('UPDATE accounts SET login=? WHERE id=?').run(l, to);
-        else { // us email ke account mein Admin ki jagah bhi shamil; khali "admin" account hat gaya
-          for (const r of db.prepare('SELECT id, mid, idara FROM rishte WHERE uid=?').all(me.uid)) db.prepare(db.prepare('SELECT 1 FROM rishte WHERE uid=? AND mid=? AND idara=?').get(to, r.mid, r.idara) ? 'DELETE FROM rishte WHERE id=?2 AND ?1>0' : 'UPDATE rishte SET uid=?1, ok=1 WHERE id=?2').run(to, r.id);
-          for (const t of ['devices', 'invites', 'sessions']) db.prepare(`DELETE FROM ${t} WHERE uid=?`).run(me.uid); db.prepare('DELETE FROM accounts WHERE id=?').run(me.uid);
-        }
-        db.prepare("UPDATE rishte SET name=? WHERE uid=? AND role='director'").run(full, to); db.prepare('DELETE FROM invites WHERE uid=? AND ms=0').run(to); mirror(to);
-        audit({ ...me, name: full }, 'login-badla', 'accounts', full, { login: me.login }, { login: l }); return to;
-      });
-      kick(me.uid); if (sec) kick(uid); return go('/', { 'Set-Cookie': enter(req, byId(uid)) });
+      const x = await adminEmail(me, await form(), ip); return x.error ? page(loginPage({ mail: true, login: x.l, b: { full: x.full }, error: x.error }), 400) : go('/', { 'Set-Cookie': enter(req, byId(x.uid)) });
     }
     if (url === '/madrasa' && req.method === 'POST') { const id = Number((await form()).get('m')), r = spots(me.uid).find(x => x.id === id && PT.yahan(site, x)); if (r) sit(ses, sid, r); return go('/'); } // sirf apni rukniyaton mein se
     if (me.pick) return send(res, 403, { error: 'Pehle madrasa chunein.', choose: true });

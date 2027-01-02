@@ -83,3 +83,17 @@ test('Gtech AI: har madrasa naam se, apni ijazat mein, aur AI band ho to sada ja
   code = 500; let was = seen.length; r = await ask(c, 'Madrasa Anwar ul Quran mein kitne talba hain'); assert.equal(seen.length, was + 2); assert.equal(r.sada, 'band'); assert.match(r.text, /^Madrasa Anwar-ul-Quran: /); code = 200; r = await ask(c, 'z', 'wapas'); assert.equal(r.text, 'wapas');
   code = 401; await ask(c, 'z'); was = seen.length; code = 200; r = await ask(c, 'kitne talba hain'); assert.equal(seen.length, was); assert.equal(r.sada, 'band'); assert.match(s.log(), /AI ka masla: AI 401/);
 });
+
+test('ADMIN_LINK: Admin link se apna email aur password rakhta hai, purane password ke baghair; aik dafa, aur purana "admin" khatam', async t => {
+  const dir = folder(), p = pass(), key = require('crypto').randomBytes(24).toString('hex'), ADMIN_LINK = require('crypto').createHash('sha256').update(key).digest('hex'), join = (c, o) => c.post('/join', enc({ token: key, ...o }));
+  let s = await start(dir, { APP_PASSWORD: p, ADMIN_LINK }); t.after(() => s.kill()); assert.match(s.log(), /ADMIN_LINK: Admin ka link tayyar/); assert.ok(!s.log().includes(key));
+  const c = client(s), f = await join(c, {}); assert.equal(f.code, 200); assert.match(f.text, /name="email"/); assert.doesNotMatch(f.text, /value="admin"/); const w = pass(), me = { full: 'Haji Sahib', email: 'haji@gmail.com' };
+  assert.notEqual((await client(s).post('/join', enc({ token: '0'.repeat(48), ...me, password: w }))).code, 303, 'andaze wala link nahin');
+  for (const bad of [{ ...me, password: 'chota1' }, { ...me, password: p }, { ...me, email: 'admin', password: w }, { ...me, full: '', password: w }]) { const r = await join(client(s), bad); assert.equal(r.code, 400); assert.equal(sid(r), ''); }
+  // jis ne pehle hi is email se account bana liya ho: wahi account Admin banta hai, lekin sirf us ke apne password se
+  const pehle = await banao(s, 'haji@gmail.com', w, 'Haji Sahib', 'Madrasa Haji'); assert.equal(pehle.r.code, 303); assert.equal((await join(client(s), { ...me, password: pass() })).code, 400);
+  const r = await join(c, { ...me, password: w }); assert.equal(r.code, 303); c.cookie = sid(r); const a = client(s); assert.equal(await a.login('haji@gmail.com', w), 303); assert.match((await a.get('/')).text, /name="m"/, 'do jagah: chunna');
+  const m = /name="m" value="(\d+)"><b><bdi>Tamam/.exec((await a.get('/')).text)?.[1]; assert.ok(m); await a.post('/madrasa', enc({ m })); assert.equal((await a.data()).me.role, 'director'); assert.equal((await a.get('/api/madaris')).json.list.length, 2);
+  assert.equal((await client(s).post('/login', enc({ name: 'admin', password: p }))).code, 401, 'purana naam aur password band'); assert.equal((await join(client(s), { ...me, password: w })).code, 401, 'link aik hi dafa');
+  await s.kill(); s = await start(dir, { APP_PASSWORD: p, ADMIN_LINK }); assert.doesNotMatch(s.log(), /ADMIN_LINK/); assert.equal((await client(s).post('/join', enc({ token: key }))).code, 401, 'dobara deploy par wahi link nahin jagta');
+});

@@ -60,6 +60,15 @@ test('do website: har aik ke apne log, apna data, apna naam', async t => {
     const me = (await u.data()).me; assert.equal(me.role, 'nazim'); assert.equal(me.mid, 1); assert.equal((await top.data()).me.dar, 0);
   });
 
+  await t.test('management par kisi ki ijazat nahin chahiye: wahi email wahan isi waqt apna madrasa kholta hai', async () => {
+    const pw2 = pass(), u = par(s, MEMON); assert.equal((await khud(u, 'intezar@memon.pk', pw2, { full: 'Hafiz Intezar', role: 'nazim' })).code, 303); const w = par(s, WWW); assert.equal(await w.login('intezar@memon.pk', pw2, ip()), 303);
+    const g = (await w.get('/')).text; assert.match(g, /action="\/mera-madrasa"/); assert.doesNotMatch(g, /location\.reload/, 'likhte hue safha khud nahin badalta'); assert.equal((await w.get('/api/data')).code, 401);
+    assert.equal((await w.post('/mera-madrasa', enc({ full: 'Hafiz Intezar', madrasa: 'x' }), { ...form, ...ip() })).code, 400); assert.equal((await u.post('/mera-madrasa', enc({ full: 'Hafiz Intezar', madrasa: 'Madrasa Intezar' }), { ...form, ...ip() })).code, 401, 'madrase ki website par nahin');
+    assert.equal((await w.post('/mera-madrasa', enc({ full: 'Hafiz Intezar', madrasa: 'Madrasa Intezar', area: 'Malir' }), { ...form, ...ip() })).code, 303); const me = (await w.data()).me; assert.equal(me.role, 'sarbarah'); assert.equal(me.mname, 'Madrasa Intezar'); assert.ok(me.mid > 1);
+    assert.equal((await u.get('/api/data')).code, 401, 'doosre madrase ki ijazat is se nahin milti'); assert.ok((await w.get('/api/madaris')).code >= 400); const d = (await top.get('/api/users')).json.dar.find(x => x.login === 'intezar@memon.pk'); assert.ok(d); assert.equal((await q('/api/users/darkhwast', { id: d.id, yes: false })).code, 200);
+    assert.equal((await w.data()).me.role, 'sarbarah', 'wahan inkaar se apna madrasa nahin jata');
+  });
+
   await t.test('aik email, do madaris: har website par apna', async () => {
     const y = par(s, MEMON); await y.login('nazim@noor.pk', pw, ip()); assert.equal((await y.post('/darkhwast', enc({ full: 'Nazim Noor', role: 'superadmin' }), form)).code, 400); assert.equal((await y.post('/darkhwast', enc({ full: 'Nazim Noor', role: 'naib' }), form)).code, 303); assert.equal((await y.post('/darkhwast', enc({ full: 'Nazim Noor', role: 'naib' }), form)).code, 303);
     const d = (await nz.get('/api/users')).json.dar; assert.equal(d.length, 1, 'do dafa bhejne se bhi aik hi'); assert.equal((await nz.post('/api/users/darkhwast', { id: d[0].id, yes: true, role: 'naib' })).code, 200); const a = (await y.data()).me; assert.equal(a.role, 'naib'); assert.equal(a.mid, 1);
