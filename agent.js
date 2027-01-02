@@ -135,7 +135,7 @@ function query(store, me, a, staff = []) {
   if (table === 'unpaid_fees') {
     if (!RULES[me.role].read.includes('accounts')) return { error: 'ijazat nahin' };
     const m = a.month || today().slice(0, 7);
-    rows = db.students.filter(s => !s.free && Number(s.fee) > 0 && !db.accounts.some(x => x.type === 'Fees' && String(x.sid) === String(s.id) && (String(x.desc).includes(m) || String(x.date).startsWith(m))));
+    rows = db.students.filter(s => !s.free && Number(s.fee) > 0 && !db.accounts.some(x => x.type === 'Fees' && String(x.sid) === String(s.id) && KH.feeMon(x) === m));
   } else if (table === 'staff') { // login wale log aur un ki aik din ki hazri
     rows = KH.people(db, staff, a.from || today()).filter(x => head(me.role) || String(x.uid) === String(me.id)).map(x => ({ ...x, role: ROLES[x.role]?.en || x.role }));
   } else {

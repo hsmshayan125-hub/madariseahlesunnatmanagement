@@ -1,6 +1,6 @@
 // Gtech AI ka apna dimagh (AI key ke baghair bhi): Urdu, Roman Urdu aur English samajhta hai, Urdu mein jawab deta hai.
 // Likhne wale kaam sirf "ہاں" ke baad (server lagata hai).
-const { RULES, rank } = require('./access');
+const { RULES, rank } = require('./access'), { feeMon } = require('./khulasa');
 const { norm, tokens, amounts, match, eq, light, isU } = require('./zaban');
 const dayAt = (n = 0) => new Date(Date.now() + 18e6 + n * 864e5).toISOString().slice(0, 10), today = () => dayAt(); // Karachi ka din; app bhi yahi tareeqa use karti hai
 const low = v => String(v ?? '').toLowerCase().trim();
@@ -31,7 +31,7 @@ const SUBJECTS = { 'قرآن': 'Quran', 'اردو': 'Urdu', 'دینیات': 'Dee
 const SUB_UR = Object.fromEntries(Object.entries(SUBJECTS).map(([u, e]) => [e, u]));
 const HELP = [['احمد کی فیس جمع کرو', 'فیس'], ['یوسف صاحب نے زکوٰۃ کے ایک لاکھ دیے', 'آمدن'], ['5 ہزار روپے راشن کا خرچہ لکھو', 'خرچ'], ['احمد آج غیر حاضر ہے', 'حاضری'], ['زید خان کو داخل کرو', 'داخلہ'], ['زکوٰۃ فنڈ میں کتنے پیسے ہیں', 'سوال'], ['سلیم صاحب سے 2500 روپے قرض لیا', 'قرض'], ['رزلٹ کھولو', 'صفحہ']];
 
-const feePaid = (db, sid, m) => db.accounts.some(a => a.kind === 'Income' && a.type === 'Fees' && String(a.sid) === String(sid) && (String(a.desc || '').includes(m) || String(a.date || '').startsWith(m)));
+const feePaid = (db, sid, m) => db.accounts.some(a => a.kind === 'Income' && a.type === 'Fees' && String(a.sid) === String(sid) && feeMon(a) === m);
 // duplicate: block = bilkul nahin, warn = "ہاں" se pehle batana
 function duplicate(db, op) {
   const r = op.rec;
@@ -509,7 +509,7 @@ function handle(input, db, me, ses) {
     fixatt() { can('satt'); const { r } = person(['students']), m = db.satt.find(z => String(z.sid) === String(r.id) && z.date === date); if (!s.status) return need('status', `${r.name} کی آج کی حاضری ${m ? `«${STATUS[m.status]}» لگی ہے` : 'ابھی نہیں لگی'}۔ درست کیا ہے: حاضر، غیر حاضر، لیٹ یا چھٹی؟`); f = { act: 'att', s: { ...s, more: [] } }; return handleFrame(); },
     showatt() { see('satt'); const { r } = person(['students']), l = db.satt.filter(z => String(z.sid) === String(r.id)), c = z => l.filter(y => y.status === z).length; return say(l.length ? `${r.name}: کل حاضر ${c('Present')}، غیر حاضر ${c('Absent')}، لیٹ ${c('Late')}، چھٹی ${c('Leave')}۔` : `${r.name} کی ابھی کوئی حاضری درج نہیں ہے۔`, l.sort((a, b) => a.date < b.date ? 1 : -1).slice(0, 31).map(z => [z.date, STATUS[z.status] || z.status])); },
     leavecount() { see('satt'); const { r } = person(['students']), l = db.satt.filter(z => String(z.sid) === String(r.id) && String(z.date).startsWith(s.period)), c = z => l.filter(y => y.status === z).length; return say(`${r.name} نے اس مہینے ${c('Leave')} چھٹیاں کیں اور ${c('Absent')} دن غیر حاضر رہے۔`); },
-    absentees() { see('satt'); const c = s.cls || s.clsAsk ? klass() : '', l = db.satt.filter(z => z.date === date && (!c || z.cls === c)), a = l.filter(z => z.status !== 'Present' && z.status !== 'Late'); return say(!l.length ? `${c ? c + ' کلاس کی ' : ''}آج کی حاضری ابھی نہیں لگی۔` : a.length ? `${c ? c + ' کلاس میں ' : ''}آج ${a.length} بچے نہیں آئے۔` : `${c ? c + ' کلاس میں ' : ''}آج سب حاضر ہیں۔`, a.map(z => [stu(z.sid)?.name || '-', z.cls || '', STATUS[z.status]])); },
+    absentees() { see('satt'); const c = s.cls || s.clsAsk ? klass() : '', l = db.satt.filter(z => z.date === date && (!c || z.cls === c)), a = l.filter(z => z.status !== 'Present' && z.status !== 'Late'); return say(!l.length ? `${c ? c + ' کلاس کی ' : ''}آج کی حاضری ابھی نہیں لگی۔` : a.length ? `${c ? c + ' کلاس میں ' : ''}آج ${a.length} بچے نہیں آئے، ${l.length - a.length} حاضر ہیں۔` : `${c ? c + ' کلاس میں ' : ''}آج سب حاضر ہیں۔`, a.map(z => [stu(z.sid)?.name || '-', z.cls || '', STATUS[z.status]])); },
     leave() {
       const { r, t } = person(['students', 'teachers'], { ask: 'کس کی چھٹی لکھوں؟ نام بتائیے۔' });
       if (t === 'students' && s.today && RULES[me.role].write.includes('satt')) { f = { act: 'att', s: { ...s, status: 'Leave', more: [] } }; return handleFrame(); }

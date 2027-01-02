@@ -1,5 +1,6 @@
 // Database sync + Gmail
 (() => {
+  const L = (e, u) => localStorage.getItem('madarsa_lang') === 'ur' ? u : e;
   const set = Storage.prototype.setItem, mid = SRV.me.mid;
   let timer, busy = false, again = false, poll = null; const here = m => m?.mid === mid && m.id === SRV.me.id;
   // page chhorne se pehle "likha hua reh jayega" wala sawal na aaye
@@ -43,7 +44,7 @@
       SRV.store(m); localStorage.setItem('srv_base', JSON.stringify(SRV.sig(s.data))); localStorage.setItem('srv_rev', s.rev);
       AUTH = m.auth;
       if (changed && !typing()) render();
-      if (s.denied) alert('Kuch badlao server ne qabool nahin kiye (ijazat nahin ya data ghalat).');
+      if (s.denied) alert(L('Some changes were not accepted (your role does not allow them, or something is wrong in them).', 'کچھ تبدیلیاں قبول نہیں ہوئیں (اجازت نہیں، یا ان میں کچھ غلط ہے)۔'));
       status(true);
     } catch (e) { if (poll?.signal.aborted && poll.signal.reason === 'naya') again = true; else { console.error(e); status(false); } }
     finally { busy = false; poll = null; if (again) { again = false; later(); } }
@@ -53,16 +54,16 @@
   // login, password aur users ab server sambhalta hai
   logout = async () => {
     await sync();
-    if (!CONN) return A('Internet nahin hai. Logout internet aane par hoga. Aap ka kaam is device par mehfooz hai.');
-    if (waiting() && !confirm('Kuch data server par save nahin hua. Phir bhi logout?')) return;
+    if (!CONN) return A(L('There is no internet. You can log out when it is back. Your work is safe on this device.', 'انٹرنیٹ نہیں ہے۔ لاگ آؤٹ انٹرنیٹ آنے پر ہوگا۔ آپ کا کام اس ڈیوائس پر محفوظ ہے۔'));
+    if (waiting() && !confirm(L('Some data is not saved on the server yet. Log out anyway?', 'کچھ ڈیٹا سرور پر محفوظ نہیں ہوا۔ پھر بھی لاگ آؤٹ؟'))) return;
     leave('/logout');
   };
   // apni doosri rukniyat (doosra madrasa ya ohda) kholna: pehle is madrase ka kaam server tak pahunchna zaroori
   SRV.open = async (id, url = '/api/madrasa') => {
     await sync();
-    if (!CONN || waiting()) return alert('Pehle internet check karein: is madrase ka kuch kaam abhi server tak nahin pahuncha.');
+    if (!CONN || waiting()) return alert(L('Check the internet first: some work of this madrasa has not reached the server yet.', 'پہلے انٹرنیٹ چیک کریں: اس مدرسے کا کچھ کام ابھی سرور تک نہیں پہنچا۔'));
     const r = await api(url, 'POST', { id });
-    if (!r.ok) return alert((await r.json()).error || 'Madrasa nahin khula.');
+    if (!r.ok) { const j = await r.json(); return alert(L(j.en, j.ur) || j.error || L('The madrasa did not open.', 'مدرسہ نہیں کھلا۔')); }
     SRV.wipe(); leave('/');
   };
   chPw = chPin = () => go('mera');
@@ -89,10 +90,10 @@
   };
   q('x').onclick = () => box.close();
   async function post(url, body) {
-    q('st').textContent = 'Bhej raha hai...';
+    q('st').textContent = L('Sending…', 'بھیج رہا ہے…');
     q('send').disabled = q('bak').disabled = true;
-    try { const r = await api(url, 'POST', body), j = await r.json(); q('st').textContent = r.ok ? 'Email chali gayi ✔' : j.error; }
-    catch { q('st').textContent = 'Internet / server check karein'; }
+    try { const r = await api(url, 'POST', body), j = await r.json(); q('st').textContent = r.ok ? L('Email sent ✔', 'ای میل چلی گئی ✔') : L(j.en, j.ur) || j.error; }
+    catch { q('st').textContent = L('Check the internet or the server', 'انٹرنیٹ یا سرور چیک کریں'); }
     q('send').disabled = q('bak').disabled = false;
   }
   q('send').onclick = () => post('/api/email', { to: q('to').value.trim(), subject: q('sub').value, text: q('msg').value });

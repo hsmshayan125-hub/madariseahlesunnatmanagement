@@ -1,4 +1,4 @@
-// naya design: dashboard ke upar 3D madrasa (har hissa aik safha kholta hai) aur hazri ka gol dial.
+// naya design: dashboard ke upar do saada card (hazri aur hisaab) aur hazri ka gol dial.
 // Kaam, data aur ijazat wahi purani hain: yeh file sirf shakal banati hai. Rang aur naap naya.css mein hain.
 (() => {
   const { L, me, $q, $a, data, rs, day } = window.KIT, here = s => s === 'Present' || s === 'Late', money = ['accounts', 'accmanager'].includes(me.role), sum = (l, f) => l.reduce((n, x) => n + (Number(x[f]) || 0), 0);
@@ -34,31 +34,21 @@
     return { present: p, marked: money ? 0 : at.length, students: st.length, inc: paisa ? inc : null, exp, wrote, due: due.length, feedue: sum(due, 'fee'), parts };
   }
 
-  // ---------- 3D madrasa: aik hi dafa banta hai, har render par wahi wapas apni jagah lagta hai ----------
-  const X = { part: 'all', tour: false }, box = document.createElement('div'); box.className = 'ny-in';
-  box.innerHTML = '<div class="ny-c"></div><div class="ny-l"></div><div class="ny-r"></div><div class="ny-log"></div>';
-  let F = null, board = null, asked = false;
-  const ORDER = ['gate', 'dome', 'left', 'right', 'tower', 'apart'];
-  const set = o => { Object.assign(X, o); paint(); };
-  const props = () => ({ part: X.part, tour: X.tour, tags: F.parts.filter(p => can(p[3])).map(p => ({ k: p[0], t: p[4] === ' ' ? p[1] : p[1] + ' ' + (p[4] || p[2]) })), pick: k => set({ part: X.part === k ? 'all' : k, tour: false }), next: () => { const i = ORDER.indexOf(X.part); set(i === ORDER.length - 1 ? { part: 'all', tour: false } : { part: ORDER[i + 1] }); } });
+  // ---------- do card: har render par wahi wapas apni jagah lagte hain ----------
+  const box = document.createElement('div'); box.className = 'ny-in'; box.innerHTML = '<div class="ny-l"></div><div class="ny-r"></div>'; let F = null;
   const cells = (on, all, hot) => { const n = 24, a = all ? Math.round(on / all * n) : 0; return `<div class="ny-cl" aria-hidden="true">${Array.from({ length: n }, (_, i) => `<i class="${i < a ? 'on' : all && hot ? 'hot' : ''}"></i>`).join('')}</div>`; };
   const two = (a, b) => { const m = Math.max(1, a, b); return `<div class="ny-bars"><span><i style="width:${a / m * 100}%"></i></span><span class="out"><i style="width:${b / m * 100}%"></i></span></div>`; };
   const card = (k, t, big, sub, more) => `<button type="button" class="ny-card" data-go="${k}"><span class="ny-h">${t}</span><b>${big}</b>${more}<span class="ny-s">${sub}</span></button>`;
   function paint() {
-    if (!F) return; const ps = F.parts.filter(p => can(p[3])), now = ps.find(p => p[0] === X.part), idx = ORDER.filter(k => k === 'apart' || ps.some(p => p[0] === k));
+    if (!F) return; const ps = F.parts.filter(p => can(p[3]));
     const gate = ps.find(p => p[0] === 'gate'), right = ps.find(p => p[0] === 'right'), dome = ps.find(p => p[0] === 'dome');
     $q('.ny-l', box).innerHTML = F.many ? card('madaris', gate[1], fmt(F.many.students), `${L(`in ${fmt(F.many.n)} madaris`, `${fmt(F.many.n)} مدارس میں`)}<em>${L('Nazim', 'ناظم')} ${fmt(F.many.nazim)}</em><em>${L('Naib Nazim', 'نائب ناظم')} ${fmt(F.many.naib)}</em><em>${L('Qari', 'قاری')} ${fmt(F.many.qari)}</em>`, '') : money ? card(gate[3], L('Fees due', 'باقی فیس'), fmt(F.due), rs(F.feedue), cells(F.students - F.due, F.students, 1)) : card(gate[3], gate[1], F.marked ? pct(F.present, F.marked) + '<small>%</small>' : '—', F.marked ? L(`${fmt(F.present)} of ${fmt(F.marked)} present`, `${fmt(F.marked)} میں سے ${fmt(F.present)} حاضر`) : L('Not marked today', 'آج نہیں لگی'), cells(F.present, F.marked, 1));
     $q('.ny-r', box).innerHTML = F.inc === null ? (dome ? card('daily', dome[1], fmt(F.wrote), L(`of ${fmt(F.students)} written today`, `${fmt(F.students)} میں سے آج لکھی گئی`), cells(F.wrote, F.students)) : '') : right ? card(right[3], L('This month', 'اس ماہ'), rs(F.inc - F.exp), `<em class="in">${L('In', 'آمدن')} ${rs(F.inc)}</em><em class="out">${L('Out', 'خرچ')} ${rs(F.exp)}</em>`, two(F.inc, F.exp)) : '';
-    const name = now ? now[1] : X.part === 'apart' ? L('Every part', 'ہر حصہ') : L('The madrasa, part by part', 'مدرسہ، حصہ بہ حصہ'), sub = now ? now[2] : X.part === 'apart' ? L('Each one is a page of the app', 'ہر ایک ایپ کا ایک صفحہ ہے') : L('Press a part, or play the tour', 'کوئی حصہ دبائیں، یا سیر چلائیں');
-    $q('.ny-log', box).innerHTML = `<button type="button" class="ny-p" data-tour aria-label="${X.tour ? L('Stop the tour', 'سیر روکیں') : L('Play the tour', 'سیر چلائیں')}"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="${X.tour ? 'M6 4h4v16H6zM14 4h4v16h-4z' : 'M7 4l13 8-13 8z'}"/></svg></button><div class="ny-n"><b>${name}</b><span>${sub}</span></div>${now ? `<button type="button" class="ny-o" data-go="${now[3]}">${L('Open', 'کھولیں')}</button>` : ''}<div class="ny-rail">${idx.map(k => { const p = ps.find(x => x[0] === k); return `<button type="button" data-k="${k}" class="${X.part === k ? 'on' : ''}" aria-label="${p ? p[1] : L('Every part', 'ہر حصہ')}"><i></i></button>`; }).join('')}</div>`;
-    box.classList.toggle('tour', X.tour); board?.update(props());
   }
-  box.onclick = e => { const b = e.target.closest('[data-go],[data-k],[data-tour]'); if (!b || !box.contains(b)) return; const d = b.dataset; if (d.go) return go(d.go); if (d.k) return set({ part: X.part === d.k ? 'all' : d.k, tour: false }); set(X.tour ? { tour: false } : { tour: true, part: 'gate' }); };
-  const load = () => { if (asked) return; asked = true; const host = $q('.ny-c', box); import(NDIR + 'part3d.js').then(m => { board = m.part3d(host, props()); }).catch(() => { host.classList.add('plain'); host.style.backgroundImage = `url(${NDIR}madrasa.jpg)`; }); };
+  box.onclick = e => { const b = e.target.closest('[data-go]'); if (b && box.contains(b)) go(b.dataset.go); };
   function attach() {
     const s = $q('.ny3'); if (!s) return; F = facts(); if (!F) return s.remove();
-    s.append(box); s.setAttribute('aria-label', L('3D madrasa', 'تھری ڈی مدرسہ')); paint();
-    if (!asked) (window.requestIdleCallback || (f => setTimeout(f, 250)))(load, { timeout: 1200 }); // pehle number aur button, phir 3D
+    s.append(box); s.setAttribute('aria-label', L('Today', 'آج')); paint();
   }
   const home0 = R.home, slot = '<section class="gc ny3"></section>';
   R.home = () => { const h = home0(); return h.includes('<div id="gh"><div>') ? h.replace(/<div id="gh"><div>[\s\S]*?<\/div>/, x => x + slot) : h.includes('<section class="banner">') ? h.replace(/<section class="banner">[\s\S]*?<\/section>/, x => x + slot) : h; };

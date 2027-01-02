@@ -91,7 +91,7 @@ ${H} body #gh .px-top{display:flex;justify-content:space-between;align-items:fle
   const post = async (url, body) => { // {ok, ...} ya wajah dikha kar null
     let r, j; try { r = await SRV.api(url, 'POST', body); j = await r.json(); } catch { A(L('No internet. Nothing was changed.', 'انٹرنیٹ نہیں ہے۔ کچھ نہیں بدلا۔')); return null; }
     if (r.ok) return j;
-    await ask(L('Could not save', 'محفوظ نہیں ہوا'), j.error || 'Server', L('OK', 'ٹھیک ہے'), ''); return null;
+    await ask(L('Could not save', 'محفوظ نہیں ہوا'), L(j.en, j.ur) || j.error || 'Server', L('OK', 'ٹھیک ہے'), ''); return null;
   };
 
   // ---------- menu aur ijazat ----------
@@ -137,7 +137,7 @@ ${H} body #gh .px-top{display:flex;justify-content:space-between;align-items:fle
     const h = home0(); return me.role === 'nazim' ? Y.nazimHome(top, h) : h.includes('id="gh"') ? h.replace('<section', () => top + '<section') : spots() + shuru() + X.myCard() + h;
   };
   // dashboard apni marzi se: upar neeche karna aur chhupana (is device par yaad rehta hai)
-  const BLOCK = { ny3: ['3D madrasa', 'تھری ڈی مدرسہ'], 'px-meri': ['My attendance', 'میری حاضری'], 'px-mad': ['Madaris', 'مدارس'], pipe: ['Overview', 'جائزہ'], 'px-sab': ['Every madrasa', 'ہر مدرسہ'], dash: ['Buttons', 'بٹن'], ask: ['Search', 'تلاش'], goal: ['Attendance', 'حاضری'], two: ['Summary', 'خلاصہ'] };
+  const BLOCK = { ny3: ['Today', 'آج'], 'px-meri': ['My attendance', 'میری حاضری'], 'px-mad': ['Madaris', 'مدارس'], pipe: ['Overview', 'جائزہ'], 'px-sab': ['Every madrasa', 'ہر مدرسہ'], dash: ['Buttons', 'بٹن'], ask: ['Search', 'تلاش'], goal: ['Attendance', 'حاضری'], two: ['Summary', 'خلاصہ'] };
   let arranging = false;
   const nameOf = b => Object.keys(BLOCK).find(k => b.classList.contains(k));
   function arrange() {

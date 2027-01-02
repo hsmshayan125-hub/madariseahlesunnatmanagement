@@ -338,7 +338,9 @@ setInterval(() => { const r = few().map(K.rev).join(); if (gmailOn() && r && r !
 const CSP = "default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self' data: blob:; worker-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'; object-src 'none'";
 const SAFE = { 'Content-Security-Policy': CSP, 'X-Content-Type-Options': 'nosniff', 'X-Frame-Options': 'DENY', 'Referrer-Policy': 'same-origin', 'X-Robots-Tag': 'noindex, nofollow',
   'Permissions-Policy': 'camera=(self), microphone=(self), geolocation=(), payment=(), usb=()', 'Cross-Origin-Opener-Policy': 'same-origin-allow-popups', 'Cross-Origin-Resource-Policy': 'same-origin', ...(env.RENDER && { 'Strict-Transport-Security': 'max-age=31536000' }) };
+const PG = require('./paigham');
 const send = (res, code, body, type = 'application/json', extra = {}) => {
+  if (code >= 400 && typeof body?.error === 'string') { const [en, ur] = PG(body.error); if (en !== body.error) body = { ...body, en, ur }; } // wajah app ki zaban mein
   res.writeHead(code, { 'Content-Type': type + '; charset=utf-8', 'Cache-Control': 'no-store', ...SAFE, ...extra });
   res.end(typeof body === 'string' || Buffer.isBuffer(body) ? body : JSON.stringify(body));
 };

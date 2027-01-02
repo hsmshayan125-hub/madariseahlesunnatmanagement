@@ -18,9 +18,10 @@ function people(d, staff, day) {
 }
 const record = (d, u, used) => (d.teachers || []).find(t => !used?.has(t.id) && low(t.name) === low(u.name));
 
+const feeMon = a => a.mon || /(20\d\d-\d\d)$/.exec(String(a.desc || '').trim())?.[1] || String(a.date || '').slice(0, 7); // fees KIS mahine ki hai, na ke kab di
 // har bache ki is mahine ki fees: di, baqi ya muft
 function fees(d, month) {
-  const paid = new Set((d.accounts || []).filter(a => a.kind === 'Income' && a.type === 'Fees' && a.sid != null && (String(a.desc || '').includes(month) || String(a.date || '').startsWith(month))).map(a => String(a.sid)));
+  const paid = new Set((d.accounts || []).filter(a => a.kind === 'Income' && a.type === 'Fees' && a.sid != null && feeMon(a) === month).map(a => String(a.sid)));
   return (d.students || []).map(s => ({ id: s.id, name: s.name, father: s.father || '', roll: s.roll || '', cls: s.cls || '', fee: s.free ? 0 : num(s.fee), free: !!s.free || !(num(s.fee) > 0), paid: paid.has(String(s.id)) }));
 }
 const money = (d, month) => {
@@ -53,4 +54,4 @@ function register(d, staff, month, cls) {
   return { month, days: new Set((d.satt || []).filter(x => String(x.date || '').startsWith(month) && (!cls || x.cls === cls)).map(x => x.date)).size, students: (d.students || []).filter(x => !cls || x.cls === cls).map(x => ({ id: x.id, name: x.name, roll: x.roll || '', cls: x.cls, ...(s.get(String(x.id)) || none) })),
     staff: people(d, staff, '').map(x => ({ name: x.name, role: x.role, cls: x.cls, ...(x.uid && h.get(String(x.uid)) || t.get(String(x.tid)) || none) })) };
 }
-module.exports = { COLS, DAY, MONTH, people, record, fees, ginti, jaiza, register, bache, here };
+module.exports = { feeMon, COLS, DAY, MONTH, people, record, fees, ginti, jaiza, register, bache, here };

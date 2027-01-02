@@ -3,6 +3,7 @@ const { view, apply } = require('./access');
 const { norm, bol, match } = require('./zaban');
 const madadgar = require('./madadgar');
 const agent = require('./agent');
+const EN = require('./angrezi');
 
 const word = s => norm(s).replace(/[.!?۔؟،,]+/g, ' ').replace(/\s+/g, ' ').trim();
 const set = s => new Set(s.split('|').map(word));
@@ -34,10 +35,13 @@ module.exports = ({ load, save, ops, env = {}, audit = () => {} }) => {
     const id = hit.size === 1 ? [...hit.keys()][0] : dunya.kahan || (l.length === 1 ? l[0].id : 0), who = id && dunya.at(id), cut = hit.size === 1 ? hit.get(id) : [];
     if (who) { const rest = cut.length ? said.replace(cut.join(' '), ' ').replace(/\s+/g, ' ').trim() : said, out = offline(who, ses, rest || 'رپورٹ'); return { ...out, text: who.mname + ': ' + out.text }; }
     const s = all.sab, rs = n => Number(n || 0).toLocaleString('en-US');
+    if (EN.angrezi(said)) return { type: 'answer', en: true, text: `${rs(all.count)} madaris: ${rs(s.students)} students, ${rs(s.nazim)} Nazim, ${rs(s.naib)} Naib Nazim and ${rs(s.qari)} Qari. This month: income Rs ${rs(s.income)}, expenses Rs ${rs(s.expense)}, balance Rs ${rs(s.income - s.expense)}. To ask about one madrasa, write its name too.`, rows: l.slice(0, 15).map(m => [m.name, rs(m.students), rs(m.income - m.expense)]) };
     return { type: 'answer', text: `تمام ${all.count || 0} مدارس میں ${rs(s.students)} بچے، ${rs(s.nazim)} ناظم، ${rs(s.naib)} نائب ناظم اور ${rs(s.qari)} قاری ہیں۔ اس ماہ آمدن ${rs(s.income)} روپے، خرچ ${rs(s.expense)} روپے، بیلنس ${rs(s.income - s.expense)} روپے۔ کسی ایک مدرسے کی بات ہو تو اس کا نام بھی لیں۔`, rows: l.slice(0, 15).map(m => [m.name, rs(m.students), rs(m.income - m.expense)]) };
   }
   function offline(me, ses, said) {
+    let en = null; if (!ses.draft && EN.angrezi(said)) { const db = view(load(me), me).db, r = EN.jawab(said, db, me); if (!r.roman) return { ...r, en: true }; said = r.roman; en = db; } else if (!ses.draft) { const r = EN.sabaq(said, view(load(me), me).db, me); if (r) return r; }
     const out = madadgar.parse(said, view(load(me), me).db, me, ses);
+    if (en && out.type === 'confirm') { const l = EN.likha(out.changes, en); if (l.every(Boolean)) out.text = l.join('\n') + '\nShall I save it?'; }
     if (out.type !== 'confirm') return out;
     const b = agent.build(load(me), me, out.changes);
     if (b.error) return { type: 'answer', text: b.error };
@@ -64,7 +68,7 @@ module.exports = ({ load, save, ops, env = {}, audit = () => {} }) => {
       return { ...simple(), sada: 'band' };
     } finally { ses.busy = false; }
   }
-  const spoken = r => ({ ...r, say: bol([r.text, r.warn].filter(Boolean).join('۔ ')) }); // "say" = bolne wala matn
+  const spoken = r => r.en || !/[\u0600-\u06ff]/.test(r.text) ? { ...r, say: r.text } : ({ ...r, say: bol([r.text, r.warn].filter(Boolean).join('۔ ')) }); // "say" = bolne wala matn
   const jaanch = () => agent.jaanch(env).then(() => { state = { ok: true, at: Date.now() }; console.log('Gtech AI theek hai'); }, e => { state = { ok: false, at: Date.now(), why: e.message.slice(0, 200) }; console.error('Gtech AI ka masla:', e.message); });
   return { ask: async (...a) => spoken(await ask(...a)), confirm: (...a) => spoken(confirm(...a)), jaanch, state: () => state };
 };
