@@ -5,7 +5,7 @@ const ROLES = {
   director: { rank: 100, en: 'Admin Director', all: true },
   admin: { rank: 90, en: 'Admin', all: true },
   principal: { rank: 70, en: 'Mohtamim (Nazim-e-Ala)', all: true }, // apne idare ke tamam madaris ka zimmedar; madrasa add ya band sirf Admin
-  sarbarah: { rank: 55, en: 'Sarbarah (Head)' }, // jis ne khud email se account aur apna madrasa banaya: apne madrase ka sara kaam akela bhi kar sakta hai
+  sarbarah: { rank: 55, en: 'Nazim' }, // woh Nazim jis ne start par khud apna madrasa khola: apne madrase ka sara kaam akela bhi kar sakta hai
   nazim: { rank: 50, en: 'Nazim / Principal' },
   naib: { rank: 40, en: 'Naib Nazim / Vice Principal' },
   teacher: { rank: 10, en: 'Qari / Ustad' },

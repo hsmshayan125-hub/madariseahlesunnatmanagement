@@ -36,7 +36,8 @@
       if (!res.ok) throw new Error('sync failed');
       const s = await res.json();
       if (s.me.id !== SRV.me.id || s.me.role !== SRV.me.role || s.me.cls !== SRV.me.cls || s.me.mid !== mid) return leave();
-      SRV.rev = s.rev; const nayi = (s.me.dar || 0) - (SRV.me.dar || 0); SRV.me.dar = s.me.dar; if (nayi) { window.pxDar?.(nayi > 0); if (!typing()) render(); } // shamil hone ki nayi darkhwast
+      SRV.rev = s.rev; const naye = (s.me.naye || 0) - (SRV.me.naye || 0), pehle = SRV.me.log, qadam = SRV.me.qadam !== s.me.qadam; Object.assign(SRV.me, { naye: s.me.naye, log: s.me.log, qadam: s.me.qadam });
+      if (naye || qadam || JSON.stringify(pehle) !== JSON.stringify(s.me.log)) { window.pxKhabar?.(naye > 0, pehle); if (!typing()) render(); } // naya madrasa khula, ya Nazim ke link se koi shamil hua
       if (s.same) return status(true);
       const now = SRV.local(), m = SRV.apply(s.data, SRV.diff(sent, now)), changed = !SRV.eq(m.db, now.db);
       if (changed) Object.assign(DB, m.db);

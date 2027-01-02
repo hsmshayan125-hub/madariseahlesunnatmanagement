@@ -25,7 +25,7 @@
 | Admin Director | Tamam madaris, tamam users. Sab se bara. Pehla account `admin` yehi hai: pehli dafa andar aate hi us ka email lagta hai. |
 | Admin | Tamam madaris, un ke fund, bachon ki ginti aur un ke log dekhna, naya madrasa add ya band karna, Mohtamim aur neeche walon ke account |
 | Mohtamim (Nazim-e-Ala) | Apne idare ke tamam madaris dekhna, un ke Nazim aur amle ke account. Madrasa add ya band nahin kar sakta |
-| Sarbarah | Jis ne khud account banaya: sirf apne naye madrase ka sab kuch, aur us ke amle ke account |
+| Nazim (apna madrasa khud khola) | `sarbarah`: sirf apne naye madrase ka sab kuch, aur us ke amle ke account |
 | Nazim / Principal | Apne madrase ka sab kuch, aur us ke Naib, Ustad aur Accounts ke account |
 | Naib Nazim / Vice Principal | Apne madrase ka poora nizam: fees, fund, record, programs |
 | Qari / Ustad | Sirf apni class |
@@ -37,16 +37,28 @@ Ijazat ek hi jagah likhi hai: `access.js`. Users app ke andar **Users & Roles** 
 ## Kai madaris
 **Madaris** page par ek ek kar ke, ya ek saath kai (har line par `Naam, Ilaqa`) add karein. Har madrase ka data alag table mein rehta hai (`store`, `store_2`, ...).
 
-## Do tarah ki website (aik hi app)
+## Teen tarah ki website (aik hi app)
 | Pata | Kis ke liye | Andar kya hai |
 |---|---|---|
-| `www.madariseahlesunnatmanagement.com` | Admin, Mohtamim, aur woh madaris jin ki apni website nahin | har madrase ka card: kitne bachay, is maah ka fund, Nazim, Naib Nazim aur Qari ke naam; aur users |
-| `<pata>.madariseahlesunnatmanagement.com` (jaise `darululoommemon`) | us madrase ke Nazim, Naib Nazim, Ustad | sirf usi madrase ka data |
+| `www.madariseahlesunnatmanagement.com` (private) | Admin, Mohtamim, aur woh madaris jin ki apni website nahin | har madrase ka card: kitne bachay, is maah ka fund, Nazim, Naib Nazim aur Qari ke naam; aur users |
+| `<pata>.madariseahlesunnatmanagement.com` (jaise `darululoommemon`, private) | us madrase ke Nazim, Naib Nazim, Ustad | sirf usi madrase ka data |
+| `start.madariseahlesunnatmanagement.com` | har Nazim jo apna madrasa kholna chahe | home page aur **Create account**. Yahan bana madrasa isi pate par chalta hai (`www` par bhi) |
 
 - Email aur password dono jagah wahi hai, lekin har website par alag se login hota hai. Ghalat website par login karne wale ko sirf us ki sahi website ka link milta hai.
 - Management website par Admin aur Mohtamim ko dakhla, hazri, fees, bachon ki fehrist aur reports nahin dikhte: yeh kaam har madrasa apni website par karta hai (`access.js` mein `PLAT`). Data wahin mehfooz rehta hai, kuch mitaya nahin jata.
-- Madrase ki website par koi khud account banaye to us ki **darkhwast management ko jati hai**: Admin (aur Mohtamim) ke dashboard par sab se ooper, **Allow** aur **Refuse** ke sath. Ijazat tak use kuch nazar nahin aata, aur ijazat milte hi us ka safha khud khul jata hai. Nazim banne ki darkhwast sirf management ko nazar aati hai; Naib Nazim aur Ustad ko madrase ka apna Nazim bhi ijazat de sakta hai.
+- **Private** ka matlab: `www` aur madrase ki website par bahar wala account nahin bana sakta. Naya account sirf link se: Admin ya Nazim ka invite link, ya Nazim ke do link.
 - Jis madrase ki apni website ho us par Accounts ke naye account nahin bante. Pehle se bane hue chalte rehte hain.
+
+### Naya madrasa: char qadam
+1. Nazim `start` par email aur password likhta hai, phir apna naam aur madrase ka naam. Madrasa isi waqt khul jata hai, aur Admin ko ghanti (bell) aur dashboard par khabar jati hai.
+2. Nazim dashboard se **Naib Nazim ka link** bhejta hai. Aik hi bande ke liye.
+3. **Ustad ka link**: sab ustadon ke liye aik hi. Har ustad apni class khud likhta hai; class na ho to ban jati hai.
+4. Bachon ka dakhla.
+
+Dono link 7 din chalte hain, database mein un ka sirf nishan rehta hai (`khule`), aur Nazim **Users** se unhein kisi bhi waqt band kar sakta hai. Link wala apna naam, email aur password khud likhta hai; jis ka account pehle se ho woh apna wahi password deta hai. Ohda link se lagta hai, likhne wale se nahin.
+
+`start` ke liye DNS mein aik dafa `CNAME`, naam `start`, target Render wali service ka pata, aur Render > Settings > Custom Domains mein `start.madariseahlesunnatmanagement.com`. Jab tak yeh na ho wahi safha `www.madariseahlesunnatmanagement.com/start` par hai.
+
 
 ### Kisi aur madrase ko apni website dena
 1. Domain ki DNS mein naya record: `CNAME`, naam `madrasanoor`, target Render wali service ka pata (`....onrender.com`).
@@ -89,12 +101,12 @@ Render > Environment mein `DATA_RESET=` ke aage koi naya lafz (jaise `naya-2027`
 - Har upload par GitHub Actions (`.github/workflows/check.yml`) khud jaanchta hai: ohday aur ijazat, madaris ka alag rehna, server ko achanak band karna, backup wapas lana, 1000 jumle AI ke, aur code ya purani history mein koi password to nahin.
 - 3 dafa ghalat password par 30 second ka intezar. Mera Account > Devices se kisi aik device ko logout kiya ja sakta hai.
 - Admin: Mera Account > Security check portal ko ajnabi ki tarah aazmata hai. Activity par likha aata hai ke record mukammal hai ya bahar se badla gaya. `tests/hamla.test.js` har upload par yahi darwaze khud aazmata hai.
-- Login page par sirf **Create account** hai: email aur password. Email naya ho to naam aur madrase ka naam poochh kar account ban jata hai. Email pehle se ho to usi se andar khul jata hai.
-- Khud banaya hua account ("Sarbarah") apna alag, khali madrasa pata hai ("Online madaris"). Woh kisi aur madrase ko nahin dekh sakta. Admin use dekh sakte hain, Mohtamim nahin.
-- Jo log pehle se kisi madrase mein kaam karte hain un ko Nazim app ke andar se link bhejte hain, password woh khud banate hain.
+- Account sirf `start` par khud banta hai: email naya ho to naam aur madrase ka naam poochh kar ban jata hai, pehle se ho to usi se andar khul jata hai.
+- Khud khola hua madrasa alag aur khali hota hai (idara "Online madaris"). Us ka Nazim kisi aur madrase ko nahin dekh sakta. Admin use dekh sakte hain, Mohtamim nahin.
+- Jo log pehle se kisi madrase mein kaam karte hain un ko Nazim app ke andar se link bhejta hai, password woh khud banate hain.
 - Khud bane hue madaris ki hadein (Environment mein badal sakte hain): `KHUD_MB` 25 (har madrasa), `KHUD_SAB_MB` 300 (sab mila kar), `KHUD_AI` 40 AI sawal roz (har madrasa), `KHUD_AI_SAB` 200 roz (sab mila kar). Aik internet address se ghante mein 5, sab mila kar din mein 200 naye account.
 - Email ki tasdeeq nahin hoti (Gmail na laga ho to us par kuch nahin bheja ja sakta).
-- Jis ka account pehle se ho (masalan kisi madrase ki website par darkhwast baqi ho) woh bhi management ki website par usi email se apna khali madrasa isi waqt khol sakta hai: wahan kisi ki ijazat nahin lagti.
+- Jis ka account pehle se kisi madrase mein ho woh bhi `start` par usi email se apna khali madrasa isi waqt khol sakta hai.
 - Admin (aur us idare ke Mohtamim) madrase ki website par apne email se aayein to **Open** ka button milta hai: usi waqt us madrase ke Nazim ke taur par andar.
 ## Admin ka link
 Admin purane password ke baghair aik link se apna email aur password rakh sakta hai. 48 hindson/harfon (hex) ka raaz banayein: `node -e "const c=require('crypto'),k=c.randomBytes(24).toString('hex');console.log(k,c.createHash('sha256').update(k).digest('hex'))"`. Doosra hissa Render mein `ADMIN_LINK=` ke aage rakh kar deploy karein, pehla hissa link hai: `https://www.<domain>/join#<raaz>`. Link 7 din aur aik hi dafa chalta hai, aur sirf Admin ko dein.

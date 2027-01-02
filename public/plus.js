@@ -3,7 +3,7 @@
 (() => {
   const L = (e, u) => lang === 'ur' ? u : e, me = SRV.me, LS = localStorage, $q = (s, r = document) => r.querySelector(s), $a = (s, r = document) => [...r.querySelectorAll(s)];
   const get = (k, d) => { try { return JSON.parse(LS.getItem(k)) ?? d; } catch { return d; } }, put = (k, v) => LS.setItem(k, JSON.stringify(v));
-  const RU = { director: 'ایڈمن ڈائریکٹر', admin: 'ایڈمن', principal: 'مہتمم (ناظمِ اعلیٰ)', sarbarah: 'سربراہ', nazim: 'ناظم / پرنسپل', naib: 'نائب ناظم / وائس پرنسپل', teacher: 'قاری / استاد', accmanager: 'اکاؤنٹس مینیجر', accounts: 'اکاؤنٹس' };
+  const RU = { director: 'ایڈمن ڈائریکٹر', admin: 'ایڈمن', principal: 'مہتمم (ناظمِ اعلیٰ)', sarbarah: 'ناظم', nazim: 'ناظم / پرنسپل', naib: 'نائب ناظم / وائس پرنسپل', teacher: 'قاری / استاد', accmanager: 'اکاؤنٹس مینیجر', accounts: 'اکاؤنٹس' };
   const roleName = r => L(ROLE[r] || r, RU[r] || r), side = r => r === 'accounts' || r === 'accmanager', money = side(me.role);
   const now = () => Date.now(), day = (n = 0) => new Date(now() + 18e6 + n * 864e5).toISOString().slice(0, 10);
 
@@ -95,7 +95,7 @@ ${H} body #gh .px-top{display:flex;justify-content:space-between;align-items:fle
   };
 
   // ---------- menu aur ijazat ----------
-  const PNAME = { director: ['Admin Portal', 'ایڈمن پورٹل'], admin: ['Admin Portal', 'ایڈمن پورٹل'], principal: ['Mohtamim Portal', 'مہتمم پورٹل'], sarbarah: ['Madrasa Portal', 'مدرسہ پورٹل'], nazim: ['Nazim Portal', 'ناظم پورٹل'], naib: ['Naib Nazim Portal', 'نائب ناظم پورٹل'], teacher: ['Ustad Portal', 'استاد پورٹل'] }, pname = () => L(...(PNAME[me.role] || ['Accounts Portal', 'اکاؤنٹس پورٹل'])); window.pxName = pname;
+  const PNAME = { director: ['Admin Portal', 'ایڈمن پورٹل'], admin: ['Admin Portal', 'ایڈمن پورٹل'], principal: ['Mohtamim Portal', 'مہتمم پورٹل'], sarbarah: ['Nazim Portal', 'ناظم پورٹل'], nazim: ['Nazim Portal', 'ناظم پورٹل'], naib: ['Naib Nazim Portal', 'نائب ناظم پورٹل'], teacher: ['Ustad Portal', 'استاد پورٹل'] }, pname = () => L(...(PNAME[me.role] || ['Accounts Portal', 'اکاؤنٹس پورٹل'])); window.pxName = pname;
   const mineH = me.role === 'teacher' || money;
   // har safha: naam, nishan, Urdu naam, aur aik line ke yahan kya hota hai
   const PN = {
@@ -128,13 +128,25 @@ ${H} body #gh .px-top{display:flex;justify-content:space-between;align-items:fle
 
   // ---------- home ----------
   const home0 = R.home, spots = (c = 'card ') => me.many || !(me.spots > 1) ? '' : `<section class="${c}gc px-mad"><div><small>${L('Madrasa open now', 'ابھی کھلا مدرسہ')}</small><b>${esc(me.mname)}</b></div><span class="px-row"><button class="px-b pri" onclick="pxSwitch()">${L('Change madrasa', 'مدرسہ بدلیں')}</button></span></section>`; // aik login, kai madaris
-  // bilkul khali madrasa: pehle teen kaam, tarteeb se
-  const shuru = () => { if (me.many || !can('admission') || DB.students.length) return ''; const q = [[DB.classes.length, 'classes', L('Add your classes', 'اپنی کلاسیں شامل کریں'), L('For example Hifz, Nazra.', 'مثلاً حفظ، ناظرہ۔'), L('Add Class', 'کلاس شامل کریں'), ",{sub:'new'}"], [0, 'admission', L('Admit the first student', 'پہلا بچہ داخل کریں'), L('Name, father, class and fee.', 'نام، والد، کلاس اور فیس۔'), L('New Admission', 'نیا داخلہ'), ''], can('invite') && [0, 'invite', L('Bring your staff in', 'اپنے عملے کو شامل کریں'), L('Send each person a link on WhatsApp.', 'ہر ایک کو واٹس ایپ پر لنک بھیجیں۔'), L('Create Account', 'نیا اکاؤنٹ'), '']].filter(Boolean), at = q.findIndex(x => !x[0]);
-    return `<section class="card gc px-m px-shuru"><h3>${L('Start here', 'یہاں سے شروع کریں')}</h3>${q.map((x, i) => `<div class="px-p"><div><b>${i + 1}. ${x[2]}</b><small>${x[3]}</small></div>${x[0] ? `<span class="px-tag">${L('Done', 'مکمل')}</span>` : `<button type="button" class="px-b${i === at ? ' pri' : ''}" onclick="go('${x[1]}'${x[5]})">${x[4]}</button>`}</div>`).join('')}</section>`; };
+  // char qadam, tarteeb se: madrasa khula, Naib Nazim, Ustad, bachay. Nazim ko us waqt tak jab tak kuch baqi ho. Naib Nazim ko sirf khali madrase mein: class, phir pehla bacha
+  const TIK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>';
+  const qadam = (q, title) => { const done = q.filter(x => x[0]).length, at = q.findIndex(x => !x[0]);
+    return `<section class="card gc px-m px-qad"><div class="px-qh"><h3>${title}</h3><b>${L(`${done} of ${q.length} done`, `${q.length} میں سے ${done} مکمل`)}</b></div><div class="px-bar" role="img" aria-label="${Math.round(done / q.length * 100)}%"><i style="width:${done / q.length * 100}%"></i></div><ol>${q.map((x, i) => `<li class="${x[0] ? 'ok' : i === at ? 'ab' : ''}"><i>${x[0] ? TIK : fmt(i + 1)}</i><div><b>${x[1]}</b><small>${x[2]}</small></div>${x[3] ? `<button type="button" class="px-b${i === at ? ' pri' : ''}" onclick="${x[4]}">${x[3]}</button>` : ''}</li>`).join('')}</ol>${done > 2 ? `<button type="button" class="px-b px-qx" onclick="pxQadamBas()">${L('Hide these steps', 'یہ قدم چھپائیں')}</button>` : ''}</section>`; };
+  const naamon = l => esc(l.slice(0, 3).join(L(', ', '، '))) + (l.length > 3 ? L(` and ${l.length - 3} more`, ` اور ${l.length - 3} مزید`) : '');
+  const shuru = () => { const g = me.log, n = DB.students.length, add = can('admission'); if (me.many || (!g && (!add || n))) return '';
+    const bache = (k, t, s) => n ? [n, t, L(`${fmt(n)} children`, `${fmt(n)} بچے`), add && L('New Admission', 'نیا داخلہ'), "go('admission')"] : !add ? [0, t, L('The Naib Nazim admits them.', 'داخلہ نائب ناظم کرتا ہے۔')] : DB.classes.length || !k ? [0, t, s, L('New Admission', 'نیا داخلہ'), "go('admission')"] : [0, t, L('First add a class, for example Hifz. Then the admission opens.', 'پہلے ایک کلاس بنائیں، مثلاً حفظ۔ پھر داخلہ کھل جائے گا۔'), L('Add Class', 'کلاس شامل کریں'), "go('classes',{sub:'new'})"];
+    if (!g) return qadam([[DB.classes.length, L('Add your classes', 'اپنی کلاسیں شامل کریں'), L('For example Hifz, Nazra.', 'مثلاً حفظ، ناظرہ۔'), L('Add Class', 'کلاس شامل کریں'), "go('classes',{sub:'new'})"], bache(0, L('Admit the first student', 'پہلا بچہ داخل کریں'), L('Name, father, class and fee.', 'نام، والد، کلاس اور فیس۔'))], L('Start here', 'یہاں سے شروع کریں'));
+    if ((g.naib.length && g.teacher.length && n) || get('madarsa_qadam', 0) === me.mid) return '';
+    return qadam([[1, L('The madrasa is open', 'مدرسہ کھل گیا'), esc(me.mname)],
+      [g.naib.length, L('Naib Nazim', 'نائب ناظم'), g.naib.length ? naamon(g.naib) : L('Send them this link. They open it and join at once.', 'انہیں یہ لنک بھیجیں۔ وہ کھولتے ہی شامل ہو جائیں گے۔'), !g.naib.length && L('Send link', 'لنک بھیجیں'), "pxKhula('naib')"],
+      [g.teacher.length, L('Ustads', 'استاد'), g.teacher.length ? naamon(g.teacher) : L('One link for all the Ustads.', 'سب استادوں کے لیے ایک ہی لنک۔'), L('Send link', 'لنک بھیجیں'), "pxKhula('teacher')"],
+      bache(1, L('Children', 'بچے'), L('Name, father, class and fee.', 'نام، والد، کلاس اور فیس۔'))], L('Four steps and your madrasa is ready', 'چار قدم اور آپ کا مدرسہ تیار')); };
+  window.pxQadamBas = () => { put('madarsa_qadam', me.mid); render(); };
   R.home = () => { // har ohde ka apna dashboard, rang aur shakal aik
-    const top = spots('') + shuru() + X.myCard(); if (me.many) return Y.platHome(top); if (money) return Y.moneyHome(top);
-    const h = home0(); return me.role === 'nazim' ? Y.nazimHome(top, h) : h.includes('id="gh"') ? h.replace('<section', () => top + '<section') : spots() + shuru() + X.myCard() + h;
+    const top = spots('') + X.myCard(); if (me.many) return Y.platHome(top); if (money) return Y.moneyHome(top);
+    const h = home0(); return me.role === 'nazim' ? Y.nazimHome(top, h) : h.includes('id="gh"') ? h.replace('<section', () => top + '<section') : spots() + X.myCard() + h;
   };
+  window.pxOpar = () => me.many ? window.pxNaye?.() || '' : shuru(); // dashboard par sab se ooper (naya.js)
   // dashboard apni marzi se: upar neeche karna aur chhupana (is device par yaad rehta hai)
   const BLOCK = { ny3: ['3D madrasa', 'تھری ڈی مدرسہ'], 'px-meri': ['My attendance', 'میری حاضری'], 'px-mad': ['Madaris', 'مدارس'], pipe: ['Overview', 'جائزہ'], 'px-sab': ['Every madrasa', 'ہر مدرسہ'], dash: ['Buttons', 'بٹن'], ask: ['Search', 'تلاش'], goal: ['Attendance', 'حاضری'], two: ['Summary', 'خلاصہ'] };
   let arranging = false;
@@ -175,7 +187,7 @@ ${H} body #gh .px-top{display:flex;justify-content:space-between;align-items:fle
     if (fp) { const u = unpaid(); if (u.length) add('fe' + t.slice(0, 7) + u.length, L(`Fees due: ${u.length} students`, `باقی فیس: ${u.length} طلباء`), rs(u.reduce((n, s) => n + +s.fee, 0)), fp); }
     if (can('homework')) DB.homework.filter(h => h.due === t || h.due === day(1)).slice(0, 10).forEach(h => add('hw' + h.id, L(`Homework due: ${h.c}`, `ہوم ورک: ${h.c}`), h.due + ' • ' + String(h.d || '').slice(0, 60), 'homework'));
     if (can('works')) DB.works.filter(w => w.dl && w.dl <= day(3) && w.p < 100).slice(0, 10).forEach(w => add('wk' + w.id + w.dl, L(`Deadline: ${w.t}`, `آخری تاریخ: ${w.t}`), w.dl, 'works'));
-    if (me.dar > 0 && can('staff')) add('dar' + t + me.dar, me.dar === 1 ? L('1 person wants to join', '1 شخص شامل ہونا چاہتا ہے') : L(`${fmt(me.dar)} people want to join`, `${fmt(me.dar)} لوگ شامل ہونا چاہتے ہیں`), L('Waiting for your permission', 'آپ کی اجازت کے منتظر'), 'staff');
+    if (me.naye > 0) add('naye' + t + me.naye, me.naye === 1 ? L('A new madrasa has joined', 'ایک نیا مدرسہ شامل ہوا') : L(`${fmt(me.naye)} new madaris have joined`, `${fmt(me.naye)} نئے مدارس شامل ہوئے`), L('See the top of the dashboard', 'ڈیش بورڈ پر سب سے اوپر دیکھیں'), 'home');
     X.news(add, can);
     DB.notices.filter(n => n.date >= day(-7) && (n.to === 'All' || !mine() || n.to === me.cls)).slice(0, 5).forEach(n => add('nt' + n.id, L(`Notice: ${n.title}`, `اعلان: ${n.title}`), String(n.body || '').slice(0, 80), can('notices') ? 'notices' : ''));
     return l;
